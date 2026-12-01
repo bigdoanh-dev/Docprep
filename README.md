@@ -2,9 +2,9 @@
 
 ## Module đánh giá năng lực độc lập
 
-Module [dgnl](dgnl/README.md) chứa thuật toán Node.js và 14 bộ mock JSON, không có giao diện, không gọi AI/DB và chưa tích hợp vào FastAPI hiện tại. Các chỉ số cố định trong mã: cửa sổ 40, tối thiểu 5 câu / 2 lượt / 80% tại từng mức Bloom.
+Module [dgnl](dgnl/README.md) chứa bộ tính thuần Python, API FastAPI và 14 bộ mock JSON; không có giao diện, không gọi AI/DB. Module chạy độc lập với backend hiện tại. Các chỉ số cố định trong mã: cửa sổ 40, tối thiểu 5 câu / 2 lượt / 80% tại từng mức Bloom.
 
-Chạy từ gốc repo bằng `node dgnl/cli.mjs`; kết quả tại `dgnl/output/profiles.json` và `dgnl/output/audit.json`. Kiểm thử riêng bằng `npm.cmd --prefix dgnl test`.
+Cài dependency bằng `python -m pip install -r dgnl/requirements-dev.txt`. Chạy API bằng `python -m uvicorn dgnl.api:app --host 127.0.0.1 --port 8010`, xem Swagger tại `http://127.0.0.1:8010/docs`. CLI: `python -m dgnl`; kiểm thử: `python -m pytest dgnl/tests -q`. Xem [hướng dẫn API và đầu ra](dgnl/README.md).
 
 Frontend tại `src/` đã ghép các cập nhật từ `main` (`18ac4cf`) vào nhánh `feat/alpha-v1-backend-2`, giữ phần tích hợp backend Phase 1. Nhánh `feat/alpha-v1-backend` được giữ nguyên tại `13fb683`. Xem [ghi chú ghép frontend và kết quả kiểm tra](docs/phase1/frontend-merge.md).
 

@@ -2,7 +2,7 @@
 
 ## 1. Phạm vi
 
-Phiên bản chính sách: `dgnl-fixed-bloom-v1`. Nền logic là demo 3.4. Các ngưỡng cố định ở `src/policy.mjs`; không nhận cấu hình từ input.
+Phiên bản chính sách: `dgnl-fixed-bloom-v1`. Nền logic là demo 3.4. Các ngưỡng cố định ở `policy.py`; không nhận cấu hình từ input.
 
 Kết quả gồm hai hồ sơ: Quiz nghiệp vụ/Ôn → `learningProfile`; Test/Thi thử → `mockExamProfile`. Mỗi hồ sơ có `topics[]`, không phải mỗi bài thi là một hồ sơ. Một Test nhiều chủ đề được tách bằng chủ đề của từng câu. Không nhập Chat, Quiz chatbot hoặc điểm chấm AI vào bằng chứng.
 
@@ -127,3 +127,16 @@ Nếu có baselineAsOf, tính lại mẫu tại mốc cũ để so tỷ lệ. H�
 Chưa có đo thời gian ôn tích cực, khoảng ôn đầy đủ theo sổ sự kiện, điểm nhớ lại sau trì hoãn, nhận diện nhầm lẫn bằng nội dung tự do hoặc kiểm định tương đương đề. Không thêm các trường đó vào input rồi mặc định chúng đã tác động công thức.
 
 Các chỉ số cố định hiện chỉ để chạy thử. Khi đổi phương pháp cần đổi phiên bản chính sách và kiểm định trên dữ liệu phù hợp, không biến ngưỡng thử nghiệm thành chuẩn đánh giá năng lực chính thức.
+
+
+## 9. Triển khai Python và FastAPI
+
+Hàm `engine.assess_profiles()` là Python thuần, không đọc file, không gọi mạng/Node.js/LLM và không sửa input. `schemas.py` kiểm kiểu bằng Pydantic; `validation.py` kiểm tham chiếu và quy tắc nghiệp vụ. `bloom.py` tính từng mức, `structured.py` chấm lý do/bước giải.
+
+`POST /v1/dgnl/assess` nhận snapshot schema 3.0 và trả hai hồ sơ cùng bằng chứng, báo cáo, đối chiếu và chẩn đoán. Endpoint đồng bộ được FastAPI chạy trong thread pool; các request độc lập, không cập nhật trạng thái dùng chung hoặc DB.
+
+Ứng dụng `dgnl.api:app` giới hạn body POST 2 MiB trước khi parse. Sai kiểu hoặc liên kết trả 422, sai Content-Type trả 415, vượt giới hạn trả 413. Khi dùng lại router trong app khác, cần thêm middleware và exception handler tương ứng. Phiên bản thử nghiệm chưa cung cấp xác thực hoặc lưu trữ; adapter thật phải xác minh người học và nguồn từ hệ thống.
+
+`GET /v1/dgnl/policy` chỉ đọc chính sách; không có API đổi ngưỡng. Danh mục mock chỉ cho phép đọc 14 file đã khai báo. CLI `python -m dgnl` đọc/ghi JSON, không khởi động HTTP.
+
+Kiểm thử hồi quy đối chiếu phép tính, trạng thái, mẫu được chọn và báo cáo của 14 mock với tham chiếu từ bản Node commit `1dd8c8f`. Bỏ qua câu chữ trình bày và mã phiên bản hồ sơ; giữ số liệu và hash quy tắc. Chạy kiểm thử Python không cần Node. Workflow DGNL FastAPI chạy riêng trên Python 3.13, không dùng DB.

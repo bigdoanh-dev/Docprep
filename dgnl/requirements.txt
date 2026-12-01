@@ -1,0 +1,5 @@
+# Match the existing DocPrep backend API stack.
+fastapi==0.143.0
+pydantic==2.14.0
+starlette==1.7.0
+uvicorn>=0.30,<1

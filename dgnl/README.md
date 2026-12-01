@@ -1,23 +1,50 @@
-# Module DGNL — logic và mock JSON
+# DGNL — Python / FastAPI
 
-Module Node.js ES Modules, tách từ demo DGNL 3.4, cập nhật **02/12/2026**. Gồm thuật toán xác định, 14 bộ mock, hàm nhận JSON và CLI xuất hai hồ sơ. Không có HTML/CSS, HTTP server hoặc thư viện ngoài; không gọi LLM hay database.
+Module đánh giá năng lực theo quy tắc cố định, gồm bộ tính Python, API FastAPI, CLI và 14 bộ mock JSON. Không giao diện, database hoặc LLM. Không cần Node.js. Module chạy độc lập; backend nghiệp vụ hiện tại không bị thay đổi.
 
-Đặt tại `dgnl/` trong repo DocPrep. Backend hiện tại của repo là Python; module này giữ Node.js như demo gốc, **chưa được nối vào FastAPI/Elo/FSRS hay dữ liệu thật**. Không có migration hoặc thay đổi quy trình chấm đang vận hành. Đây là module tính toán độc lập để thử và đối chiếu thuật toán.
+## 1. Cài đặt và chạy API
 
-## 1. Chạy từ gốc repo
-
-Cần Node.js 20 trở lên; repo frontend hiện tại đã yêu cầu phiên bản Node mới hơn mức này. Không cần chạy npm install trong module.
+Từ **gốc repo**, dùng Python 3.13:
 
 ```powershell
-node dgnl/cli.mjs
+python -m venv .venv-dgnl
+.\.venv-dgnl\Scripts\Activate.ps1
+python -m pip install -r dgnl/requirements-dev.txt
+python -m uvicorn dgnl.api:app --host 127.0.0.1 --port 8010
 ```
 
-Lệnh mặc định đọc `dgnl/mock/hai-ho-so-bloom-ro-rang.json`, tạo:
+Mở Swagger: **http://127.0.0.1:8010/docs**. Chỉ cần chạy module này, không cần frontend, Redis, PostgreSQL hoặc các dịch vụ AI. API dùng dữ liệu snapshot trong request, chưa lưu hồ sơ vào database.
 
-- `dgnl/output/profiles.json`: hai hồ sơ theo chủ đề, mỗi hồ sơ có mức Bloom B1–B5 khi đủ căn cứ.
-- `dgnl/output/audit.json`: hai hồ sơ, chính sách cố định, bằng chứng, các phép tính và lý do.
+| Endpoint | Chức năng |
+|---|---|
+| `GET /health` | Kiểm tra app và phiên bản chính sách |
+| `GET /v1/dgnl/policy` | Đọc các ngưỡng cố định |
+| `GET /v1/dgnl/scenarios` | Danh mục 14 mock và tình huống |
+| `GET /v1/dgnl/scenarios/{filename}` | Đọc JSON của một mock trong danh mục |
+| `POST /v1/dgnl/assess` | Nhận snapshot và tính hai hồ sơ |
 
-CLI cũng in ra tên chủ đề và mức Bloom của cả hai hồ sơ. `output/` là kết quả sinh ra, được bỏ qua bởi Git.
+Gửi bộ mock mặc định bằng PowerShell:
+
+```powershell
+$assessment = Invoke-RestMethod -Method Post `
+  -Uri http://127.0.0.1:8010/v1/dgnl/assess `
+  -ContentType 'application/json; charset=utf-8' `
+  -InFile dgnl/mock/hai-ho-so-bloom-ro-rang.json
+$assessment.profiles | ConvertTo-Json -Depth 100
+```
+
+API trả `422` khi sai schema/liên kết nghiệp vụ, `415` khi body không phải JSON, `413` khi vượt 2 MiB. Input có `policy` hoặc kết quả tự khai như `score`, `correct`, `estimatedBloomLevel` trên phản hồi sẽ bị từ chối. Đây là API thử thuật toán với dữ liệu mô phỏng; cần xác thực và adapter xác minh dữ liệu từ hệ thống trước khi tích hợp dữ liệu người học thật.
+
+## 2. Hai hồ sơ đầu ra
+
+- `profiles.learningProfile`: Quiz nghiệp vụ và Ôn tập.
+- `profiles.mockExamProfile`: Test/Thi thử, có thêm báo cáo toàn bài gần nhất.
+
+Mỗi hồ sơ có `topics[]`. Mỗi chủ đề có `metrics`, `bloomEvidence`, `bloomEstimate`, `structuredEvidence`, `baseline`. Một bài Test gồm nhiều chủ đề được tách theo chủ đề của từng câu; điểm toàn bài không được cộng thêm vào Bloom.
+
+Trong `bloomEstimate`, `estimatedBloomLevel` là mức tổng kết, `displayLabel` là tên đọc được, `levels` chứa N/M/K/R và các điều kiện kiểm tra, `nextTarget` là mức tiếp theo cần củng cố. Không trộn Ôn/Test thành một mức.
+
+Kết quả mock mặc định:
 
 | Chủ đề | Ôn tập | Test |
 |---|---|---|
@@ -25,97 +52,84 @@ CLI cũng in ra tên chủ đề và mức Bloom của cả hai hồ sơ. `outpu
 | Dịch tễ học | B3 · Vận dụng | B1 · Nhớ |
 | Sức khỏe môi trường | B5 · Đánh giá | B3 · Vận dụng |
 
-Đây là kết quả tính từ mock, không phải giá trị ghi cứng vào đầu ra. Ngưỡng cố định; thay câu trả lời sẽ thay kết quả tương ứng.
+Ngoài `profiles`, response còn có `evidence` giải thích từng bản trả lời được chọn/loại, `diagnostics` đếm từng bước, `activityReports` báo cáo bài và `comparisons` đối chiếu cùng chủ đề.
 
-## 2. Chỉ số đã cố định
+Đầu ra tính từ câu trả lời; thay đáp án sẽ thay kết quả. Thiếu dữ liệu hoặc không có mức đáp ứng thì mức là `null` kèm lý do, không tự gán B1. Nhãn Bloom của câu và kết quả demo chưa được kiểm định; đầu ra giữ `experimental_not_validated`.
 
-Tất cả nằm tại [src/policy.mjs](src/policy.mjs):
+## 3. Chính sách cố định
 
-| Chỉ số | Giá trị | Ý nghĩa |
-|---|---:|---|
-| Cửa sổ bằng chứng | 40 | Tối đa 40 đơn vị mới tự làm cho một chủ đề/hồ sơ, trước khi chia Bloom |
-| Mẫu mỗi mức | 5 | Tối thiểu năm mẫu ở chính mức được xét |
-| Lượt mỗi mức | 2 | Tối thiểu hai runId khác nhau ở chính mức đó |
-| Tỷ lệ đúng mỗi mức | 80% | Đủ N/K rồi mới xét tỷ lệ, lấy mức cao nhất đáp ứng |
-| Đủ số liệu mô tả | 5 mẫu / 2 lượt | Kiểm số liệu toàn chủ đề; khác kiểm riêng mỗi mức |
-| Dung sai cơ cấu Ôn/Test | 0,2 | Chênh tỷ trọng tối đa ở từng nhóm độ khó và từng mức Bloom |
-| Chênh lệch để gợi ý đối chiếu | 0,15 | Tương ứng 15 điểm phần trăm, chỉ sau khi kiểm khả năng so sánh |
-| Báo cáo Test gần nhất | 10 | Giới hạn báo cáo toàn bài trong hồ sơ Test |
+Tất cả ngưỡng nằm ở [policy.py](policy.py), dùng dataclass bất biến. Không đọc cấu hình từ JSON, biến môi trường hoặc tham số CLI.
 
-Giới hạn kỹ thuật cố định: 5.000 phản hồi, 2.500 câu, 1.000 hoạt động. CLI giới hạn file đầu vào 2 MiB. Không nhận tham số thay ngưỡng qua JSON, CLI hoặc biến môi trường. Input có `policy` sẽ bị từ chối dù giá trị giống mặc định. Muốn thay chính sách phải sửa mã, cập nhật phiên bản chính sách và kiểm thử.
+| Chỉ số | Giá trị |
+|---|---:|
+| Cửa sổ mỗi chủ đề/hồ sơ, trước khi chia mức | 40 mẫu tự làm mới |
+| Tối thiểu ở chính mức được xét | 5 câu độc lập |
+| Số lượt tại chính mức đó | 2 |
+| Tỷ lệ đúng tại chính mức đó | ≥ 80% |
+| Đủ số liệu mô tả toàn chủ đề | 5 mẫu / 2 lượt |
+| Dung sai tỷ trọng độ khó và Bloom khi đối chiếu | 0,2 |
+| Chênh lệch gợi ý đối chiếu | 15 điểm phần trăm |
+| Báo cáo Test gần nhất | 10 |
 
-## 3. Đánh giá một bộ JSON khác
+Giới hạn input: 5.000 phản hồi, 2.500 câu, 1.000 hoạt động; HTTP/CLI giới hạn 2 MiB. Câu lặp, có gợi ý, thiếu nhật ký hoặc nguồn Chat/Quiz chatbot không thành bằng chứng tự làm mới. Điểm chấm AI không được nhận. Thay chính sách cần sửa mã, đổi phiên bản và kiểm thử lại.
 
-```powershell
-node dgnl/cli.mjs --input dgnl/mock/on-tot-thi-thap.json
-node dgnl/cli.mjs --input dgnl/mock/hai-ho-so-bloom-ro-rang.json --output dgnl/output/profiles.json --audit dgnl/output/audit.json
-```
-
-Đường dẫn input/output chỉ định qua CLI được hiểu theo thư mục đang chạy. Khi bỏ cờ, đường dẫn mặc định luôn theo thư mục module. Input/output/audit phải khác nhau.
-
-Các mock được chuyển từ bản 3.4 và đã bỏ `policy`. Module chỉ nhận `schemaVersion: "3.0"`, không mang theo engine/adapter cũ 1.0. Danh sách bộ dữ liệu và tình huống nằm tại [mock/scenarios.json](mock/scenarios.json).
-
-## 4. Gọi hàm trong Node.js
-
-Từ một file ESM tại gốc repo:
-
-```js
-import {readFile} from 'node:fs/promises';
-import {assessProfiles, InputError} from './dgnl/index.mjs';
-
-const input=JSON.parse(await readFile('./dgnl/mock/hai-ho-so-bloom-ro-rang.json','utf8'));
-try {
-  const result=assessProfiles(input);
-  const learning=result.profiles.learningProfile;
-  const test=result.profiles.mockExamProfile;
-  console.log(learning.topics[0].bloomEstimate.displayLabel);
-  console.log(test.topics[0].bloomEstimate.displayLabel);
-} catch(error) {
-  if(error instanceof InputError) console.error(error.issues);
-  else throw error;
-}
-```
-
-Hàm đồng bộ, không mutate input, không tự đọc/ghi file hoặc truy cập mạng. Chỉ CLI đọc/ghi JSON. Ví dụ chạy được sẵn:
+## 4. CLI và hàm Python
 
 ```powershell
-node dgnl/examples/use-module.mjs
+python -m dgnl
+python -m dgnl --input dgnl/mock/on-tot-thi-thap.json
+python -m dgnl --input dgnl/mock/hai-ho-so-bloom-ro-rang.json --output dgnl/output/profiles.json --audit dgnl/output/audit.json
+python -m dgnl.examples.use_module
 ```
+
+Mặc định CLI đọc mock có Bloom rõ ràng, ghi `dgnl/output/profiles.json` và `dgnl/output/audit.json`. Các đường dẫn chỉ định tính theo thư mục chạy; ba file phải khác nhau. Kết quả sinh ra được bỏ qua bởi Git.
+
+Gọi trực tiếp trong Python:
+
+```python
+import json
+from pathlib import Path
+from dgnl import InputError, assess_profiles
+
+payload = json.loads(Path("dgnl/mock/hai-ho-so-bloom-ro-rang.json").read_text(encoding="utf-8"))
+try:
+    result = assess_profiles(payload)
+    print(result["profiles"]["learningProfile"]["topics"][0]["bloomEstimate"]["displayLabel"])
+except InputError as error:
+    print(error.issues)
+```
+
+Hàm đồng bộ, không sửa input, không đọc/ghi file, không gọi mạng hoặc subprocess. Router tái sử dụng ở `dgnl.router.router`; khi gắn vào app khác cần thêm giới hạn body và exception handler như [api.py](api.py). Chưa tự gắn router vào app nghiệp vụ để tránh kéo theo các dependency DB/AI.
 
 ## 5. Cấu trúc
 
 ```text
 dgnl/
-  index.mjs                  API công khai
-  cli.mjs                    Đọc JSON và xuất kết quả
-  src/
-    policy.mjs               Toàn bộ chỉ số cố định
-    errors.mjs               InputError có danh sách lỗi
-    profile-engine.mjs       Validation, nguồn, chống trùng, mẫu, hai hồ sơ
-    question-bloom.mjs       Nhãn câu và thống kê B1–B5
-    bloom-rule-summary.mjs   Công thức, mức tổng kết và mục tiêu tiếp theo
-    structured-evidence.mjs  Chấm lý do/bước giải có phiên bản
-  mock/                      14 bộ JSON + danh mục
-  docs/algorithm.md          Luồng và công thức chi tiết
-  tests/                     Kiểm thử logic và CLI, không cần DB
-  scripts/verify-mock.mjs     Kiểm toàn bộ mock
-  examples/use-module.mjs    Ví dụ gọi API
-  output/                    Kết quả sau khi chạy CLI
+  __init__.py           Hàm assess_profiles công khai
+  __main__.py           CLI đọc/ghi JSON
+  api.py                Ứng dụng FastAPI độc lập, giới hạn body và lỗi
+  router.py             Endpoint đánh giá, policy và mock
+  schemas.py            Hợp đồng JSON bằng Pydantic
+  validation.py         Kiểm tham chiếu, phiên bản, người học, thời điểm
+  engine.py             Chống trùng, nguồn, chấm, chọn mẫu và hai hồ sơ
+  bloom.py              N/M/K/R, xét mức B1–B5
+  structured.py         Chấm lý do/bước giải có phiên bản
+  policy.py             Chỉ số cố định
+  mock/                 14 mock JSON và danh mục
+  docs/algorithm.md     Luồng và công thức chi tiết
+  tests/                Kiểm thử engine, API, CLI và đối chiếu bản cũ
+  scripts/verify_mock.py
 ```
 
 ## 6. Kiểm thử
 
-Từ gốc repo:
-
 ```powershell
-npm.cmd --prefix dgnl test
-npm.cmd --prefix dgnl run verify:mock
+python -m pytest dgnl/tests -q
+python -m dgnl.scripts.verify_mock
 ```
 
-Các kiểm thử chỉ dùng Node.js và JSON, không khởi động backend, không chạy migration, không chạm database và không cần frontend. Có kiểm ngưỡng 80%, thiếu mẫu/lượt, các nguồn bị loại, câu lặp, hỗ trợ, chống trùng/revision, bản nộp/cutoff, phân tách chủ đề, chấm chi tiết và hợp đồng CLI.
+Kiểm thử riêng, không cần DB hoặc chạy toàn bộ backend. Bao gồm ngưỡng biên, câu lặp, hỗ trợ, nguồn AI/chatbot, revision/cutoff, tách chủ đề, bài thi tổng hợp, phần lý do/bước giải, API và CLI. `tests/fixtures/node-reference.json` lưu kết quả tính tham chiếu của cả 14 mock từ commit Node `1dd8c8f` để đối chiếu sau khi chuyển sang Python; không cần Node khi chạy kiểm thử.
 
-## 7. Phạm vi kết luận
+CI [DGNL FastAPI](https://github.com/bigdoanh-dev/Docprep/actions/workflows/dgnl.yml) chạy riêng trên Python 3.13. Trên máy hiện tại, Application Control chặn Python; kết quả thực thi được kiểm tra bằng workflow trên GitHub.
 
-Nhãn Bloom và nhóm phụ thuộc của mock do người viết khai báo để thử phần mềm, chưa được kiểm định. Đầu ra giữ `experimental_not_validated`. Không gán B1 vì chưa có dữ liệu, không gán B2 chỉ vì B3 chưa đạt, không suy mọi mức thấp hơn từ một mức cao. Câu Chat/Quiz chatbot hoặc điểm chấm AI không vào đánh giá.
-
-Thời gian ôn tích cực, khoảng ôn theo sự kiện, chuỗi phản hồi đầy đủ và nhánh duy trì kiến thức trong tài liệu mở rộng trước đó chưa được thêm vào công thức của module này. Xem [thuật toán hiện hành](docs/algorithm.md) để biết chính xác dữ liệu đang được dùng.
+Chi tiết dữ liệu định tính/định lượng, công thức và giới hạn: [docs/algorithm.md](docs/algorithm.md).
