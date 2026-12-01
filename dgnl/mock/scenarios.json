@@ -1,0 +1,145 @@
+[
+  {
+    "file": "hai-ho-so-bloom-ro-rang.json",
+    "title": "Hai hồ sơ có mức Bloom rõ ràng",
+    "group": "Bắt đầu ở đây",
+    "description": "Mỗi chủ đề và hồ sơ có sáu câu ở mỗi mức B1–B5, qua hai lượt. Đọc mức hiện tại, căn cứ và mức cần củng cố tiếp.",
+    "expected": [
+      "Sàng lọc: Ôn B4, Test B2.",
+      "Dịch tễ học: Ôn B3, Test B1.",
+      "Sức khỏe môi trường: Ôn B5, Test B3.",
+      "Test là hai bài tổng hợp ba chủ đề; không cộng điểm toàn bài vào Bloom."
+    ]
+  },
+  {
+    "file": "on-tot-thi-thap.json",
+    "title": "Ôn tốt, kết quả thi thấp hơn",
+    "group": "Bắt đầu ở đây",
+    "description": "So sánh cùng chủ đề và cơ cấu độ khó để nhìn thấy khoảng cách giữa ôn và thi.",
+    "expected": [
+      "Sàng lọc: Ôn 10/12, Test 6/12.",
+      "Hai nguồn chatbot bị loại.",
+      "Ôn Sàng lọc đáp ứng B3; Test B3 chưa đạt và không tự suy B1/B2 khi chưa có mẫu."
+    ]
+  },
+  {
+    "file": "thi-nhieu-chu-de.json",
+    "title": "Một bài thi, nhiều chủ đề",
+    "group": "Tách đúng hai hồ sơ",
+    "description": "Hai bài Test tổng hợp được phân theo từng câu; một bài vẫn là một lượt đo.",
+    "expected": [
+      "Chỉ hồ sơ Test có dữ liệu.",
+      "Mỗi bài có ba chủ đề; số lượt mỗi chủ đề là hai."
+    ]
+  },
+  {
+    "file": "lap-lai-nhieu.json",
+    "title": "Đúng nhiều vì làm lại",
+    "group": "Kiểm bằng chứng",
+    "description": "Có thêm 18 lượt trả lời đúng, nhưng đều là những câu đã gặp.",
+    "expected": [
+      "Số mẫu tự làm mới vẫn là sáu.",
+      "Lượt làm lại được giữ riêng, không thay kết quả đầu."
+    ]
+  },
+  {
+    "file": "dung-sau-goi-y.json",
+    "title": "Đúng sau khi xem gợi ý",
+    "group": "Kiểm bằng chứng",
+    "description": "Tất cả câu đều đúng nhưng trước mỗi lần nộp đã có gợi ý.",
+    "expected": [
+      "Có điểm bài; không có mẫu tự làm mới.",
+      "Không lấy 100% để suy Bloom."
+    ]
+  },
+  {
+    "file": "thieu-nhat-ky.json",
+    "title": "Thiếu lịch sử và nhật ký",
+    "group": "Kiểm bằng chứng",
+    "description": "Nguồn bài làm hợp lệ nhưng chưa đủ thông tin để xác định tự làm và chưa gặp.",
+    "expected": [
+      "Giữ trạng thái chưa rõ.",
+      "Không mặc định tất cả là mẫu độc lập."
+    ]
+  },
+  {
+    "file": "it-mau.json",
+    "title": "Đúng 100% nhưng ít mẫu",
+    "group": "Dữ liệu chưa đủ",
+    "description": "Ba câu đúng trong một lượt chưa đáp ứng điều kiện trình bày tỷ lệ ổn định.",
+    "expected": [
+      "Tỷ lệ vẫn là 100%, kèm ba mẫu/một lượt.",
+      "Cần thêm câu mới và lượt đo."
+    ]
+  },
+  {
+    "file": "sai-mot-cau-co-ban.json",
+    "title": "Đang làm tốt, sai một câu dễ",
+    "group": "Đối chiếu điều kiện",
+    "description": "Sau 12 câu đúng xuất hiện một câu dễ sai; giữ sai và xem toàn bộ bằng chứng.",
+    "expected": [
+      "Tỷ lệ mới 12/13, không bỏ câu sai.",
+      "Không tự hạ nhiều mức hoặc suy nguyên nhân."
+    ]
+  },
+  {
+    "file": "chua-co-do-kho.json",
+    "title": "Chưa có nhãn độ khó",
+    "group": "Dữ liệu chưa đủ",
+    "description": "Câu hỏi hợp lệ nhưng độ khó đang để chưa xác định.",
+    "expected": [
+      "Vẫn có tỷ lệ toàn mẫu.",
+      "Không mặc định độ khó trung bình hoặc đối chiếu cơ cấu đề."
+    ]
+  },
+  {
+    "file": "bai-ngan-va-dai.json",
+    "title": "Bài 20 phút và bài 60 phút",
+    "group": "Đối chiếu điều kiện",
+    "description": "Hai bài có cùng cơ cấu nhãn độ khó, kết quả thấp hơn ở bài dài.",
+    "expected": [
+      "Báo cáo riêng từng bài và thời lượng.",
+      "Chênh lệch chưa chứng minh mệt mỏi."
+    ]
+  },
+  {
+    "file": "bo-trong-va-loi.json",
+    "title": "Bỏ trống, lỗi và gửi trùng",
+    "group": "Kiểm bằng chứng",
+    "description": "Phân biệt lỗi kỹ thuật, chưa hiển thị, thiếu bản nộp và đáp án sai.",
+    "expected": [
+      "Một thông báo trùng được gộp.",
+      "Lỗi không bị coi là sai kiến thức."
+    ]
+  },
+  {
+    "file": "gioi-a-yeu-b.json",
+    "title": "Giỏi chủ đề A, yếu chủ đề B",
+    "group": "Tách đúng hai hồ sơ",
+    "description": "Kết quả Sàng lọc tốt không được dùng để điền thay Dịch tễ học.",
+    "expected": [
+      "Hai chủ đề có tỷ lệ riêng.",
+      "Test chưa có dữ liệu; không ghi 0%."
+    ]
+  },
+  {
+    "file": "nguoi-hoc-moi.json",
+    "title": "Người học mới",
+    "group": "Dữ liệu chưa đủ",
+    "description": "Chưa có lịch sử bài làm; không tự suy năng lực từ thông tin hồ sơ.",
+    "expected": [
+      "Hai hồ sơ vẫn được xuất.",
+      "Tỷ lệ và Bloom đều chưa xác định."
+    ]
+  },
+  {
+    "file": "cau-hoi-bloom-1-5.json",
+    "title": "Câu hỏi có Bloom B1–B5",
+    "group": "Bloom của từng câu",
+    "description": "Đọc năm dạng yêu cầu khác nhau; độ khó và Bloom là hai nhãn riêng.",
+    "expected": [
+      "Mỗi câu Quiz và Test có nhãn B1–B5 theo yêu cầu nhiệm vụ.",
+      "Có kết quả theo mức ở hai hồ sơ; một câu đúng không tự xác nhận mức người học."
+    ]
+  }
+]

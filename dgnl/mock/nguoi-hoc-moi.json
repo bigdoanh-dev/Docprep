@@ -1,0 +1,1046 @@
+{
+  "schemaVersion": "3.0",
+  "learner": {
+    "id": "hoc-vien-an"
+  },
+  "asOf": "2026-11-30T23:59:00.000Z",
+  "bank": {
+    "topics": [
+      {
+        "id": "sang-loc"
+      },
+      {
+        "id": "dich-te"
+      },
+      {
+        "id": "moi-truong"
+      }
+    ],
+    "questions": [],
+    "bloomFrameworkVersion": "bloom-cognitive-subset-1-5-project-v1",
+    "knowledgeComponents": [
+      {
+        "id": "sang-loc-ratio",
+        "topicId": "sang-loc",
+        "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "sang-loc-combined",
+        "topicId": "sang-loc",
+        "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "sang-loc-critique",
+        "topicId": "sang-loc",
+        "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
+      },
+      {
+        "id": "dich-te-ratio",
+        "topicId": "dich-te",
+        "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "dich-te-combined",
+        "topicId": "dich-te",
+        "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "dich-te-critique",
+        "topicId": "dich-te",
+        "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
+      },
+      {
+        "id": "moi-truong-ratio",
+        "topicId": "moi-truong",
+        "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "moi-truong-combined",
+        "topicId": "moi-truong",
+        "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "moi-truong-critique",
+        "topicId": "moi-truong",
+        "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
+      }
+    ],
+    "scoringRules": [
+      {
+        "id": "sang-loc-ratio-single",
+        "version": 1,
+        "topicId": "sang-loc",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "sang-loc-ratio-single",
+        "version": 2,
+        "topicId": "sang-loc",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "sang-loc-ratio-combined",
+        "version": 1,
+        "topicId": "sang-loc",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "sang-loc-ratio-combined",
+        "version": 2,
+        "topicId": "sang-loc",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "dich-te-ratio-single",
+        "version": 1,
+        "topicId": "dich-te",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "dich-te-ratio-single",
+        "version": 2,
+        "topicId": "dich-te",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "dich-te-ratio-combined",
+        "version": 1,
+        "topicId": "dich-te",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "dich-te-ratio-combined",
+        "version": 2,
+        "topicId": "dich-te",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "moi-truong-ratio-single",
+        "version": 1,
+        "topicId": "moi-truong",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "moi-truong-ratio-single",
+        "version": 2,
+        "topicId": "moi-truong",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "moi-truong-ratio-combined",
+        "version": 1,
+        "topicId": "moi-truong",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "moi-truong-ratio-combined",
+        "version": 2,
+        "topicId": "moi-truong",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      }
+    ]
+  },
+  "activities": [],
+  "responses": [],
+  "presentation": {
+    "learnerName": "Nguyễn An",
+    "topics": [
+      {
+        "id": "sang-loc",
+        "label": "Sàng lọc"
+      },
+      {
+        "id": "dich-te",
+        "label": "Dịch tễ học"
+      },
+      {
+        "id": "moi-truong",
+        "label": "Sức khỏe môi trường"
+      }
+    ],
+    "questions": [],
+    "activities": [],
+    "title": "Người học mới",
+    "description": "Chưa có lịch sử bài làm; không tự suy năng lực từ thông tin hồ sơ."
+  },
+  "reporting": {
+    "questions": [],
+    "activities": []
+  }
+}

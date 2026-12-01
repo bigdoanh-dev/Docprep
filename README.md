@@ -1,5 +1,11 @@
 # AI Tutor / DocPrep
 
+## Module đánh giá năng lực độc lập
+
+Module [dgnl](dgnl/README.md) chứa thuật toán Node.js và 14 bộ mock JSON, không có giao diện, không gọi AI/DB và chưa tích hợp vào FastAPI hiện tại. Các chỉ số cố định trong mã: cửa sổ 40, tối thiểu 5 câu / 2 lượt / 80% tại từng mức Bloom.
+
+Chạy từ gốc repo bằng `node dgnl/cli.mjs`; kết quả tại `dgnl/output/profiles.json` và `dgnl/output/audit.json`. Kiểm thử riêng bằng `npm.cmd --prefix dgnl test`.
+
 Frontend tại `src/` đã ghép các cập nhật từ `main` (`18ac4cf`) vào nhánh `feat/alpha-v1-backend-2`, giữ phần tích hợp backend Phase 1. Nhánh `feat/alpha-v1-backend` được giữ nguyên tại `13fb683`. Xem [ghi chú ghép frontend và kết quả kiểm tra](docs/phase1/frontend-merge.md).
 
 Để chạy frontend mới với backend Phase 1 trên Windows, mở Docker Desktop rồi chạy `npm.cmd run dev:full` tại gốc repo. Lệnh chuẩn bị backend và dữ liệu local, kiểm tra API thật rồi mở Vite tại **http://127.0.0.1:5190/dang-nhap**. Khi backend đã chạy, dùng `npm.cmd run dev:full -- -SkipSetup` để chỉ mở frontend. Script tự đặt proxy theo cổng Phase 1 trong `.env.phase1`; mặc định là `18880`. Xem [hướng dẫn kết nối và kiểm tra](docs/phase1/frontend-connection.md).

@@ -1,0 +1,2187 @@
+{
+  "schemaVersion": "3.0",
+  "learner": {
+    "id": "hoc-vien-an"
+  },
+  "asOf": "2026-11-30T23:59:00.000Z",
+  "bank": {
+    "topics": [
+      {
+        "id": "sang-loc"
+      },
+      {
+        "id": "dich-te"
+      },
+      {
+        "id": "moi-truong"
+      }
+    ],
+    "questions": [
+      {
+        "id": "q-mock_exam-sang-loc-1-1",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "easy",
+        "familyId": "family-q-mock_exam-sang-loc-1-1",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-ratio"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-single",
+          "version": 2
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-3",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "hard",
+        "familyId": "family-q-mock_exam-sang-loc-1-3",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-combined"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-combined",
+          "version": 1
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-5",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "medium",
+        "familyId": "family-q-mock_exam-sang-loc-1-5",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-ratio"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-single",
+          "version": 1
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-7",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "easy",
+        "familyId": "family-q-mock_exam-sang-loc-1-7",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-ratio"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-single",
+          "version": 1
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-9",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "hard",
+        "familyId": "family-q-mock_exam-sang-loc-1-9",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-combined"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-combined",
+          "version": 2
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-11",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "medium",
+        "familyId": "family-q-mock_exam-sang-loc-1-11",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-ratio"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-single",
+          "version": 1
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-2",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "medium",
+        "familyId": "family-q-mock_exam-sang-loc-2-2",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-ratio"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-single",
+          "version": 1
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-4",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "easy",
+        "familyId": "family-q-mock_exam-sang-loc-2-4",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-ratio"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-single",
+          "version": 1
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-6",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "hard",
+        "familyId": "family-q-mock_exam-sang-loc-2-6",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-combined"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-combined",
+          "version": 2
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-8",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "medium",
+        "familyId": "family-q-mock_exam-sang-loc-2-8",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-ratio"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-single",
+          "version": 1
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-10",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "easy",
+        "familyId": "family-q-mock_exam-sang-loc-2-10",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-ratio"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-single",
+          "version": 1
+        }
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-12",
+        "version": 1,
+        "topicId": "sang-loc",
+        "difficultyLabel": "hard",
+        "familyId": "family-q-mock_exam-sang-loc-2-12",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          },
+          {
+            "id": "d"
+          }
+        ],
+        "correctOptionId": "a",
+        "bloomLevel": "B3",
+        "knowledgeComponentIds": [
+          "sang-loc-combined"
+        ],
+        "scoringRuleRef": {
+          "id": "sang-loc-ratio-combined",
+          "version": 1
+        }
+      }
+    ],
+    "bloomFrameworkVersion": "bloom-cognitive-subset-1-5-project-v1",
+    "knowledgeComponents": [
+      {
+        "id": "sang-loc-ratio",
+        "topicId": "sang-loc",
+        "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "sang-loc-combined",
+        "topicId": "sang-loc",
+        "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "sang-loc-critique",
+        "topicId": "sang-loc",
+        "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
+      },
+      {
+        "id": "dich-te-ratio",
+        "topicId": "dich-te",
+        "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "dich-te-combined",
+        "topicId": "dich-te",
+        "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "dich-te-critique",
+        "topicId": "dich-te",
+        "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
+      },
+      {
+        "id": "moi-truong-ratio",
+        "topicId": "moi-truong",
+        "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "moi-truong-combined",
+        "topicId": "moi-truong",
+        "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
+      },
+      {
+        "id": "moi-truong-critique",
+        "topicId": "moi-truong",
+        "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
+      }
+    ],
+    "scoringRules": [
+      {
+        "id": "sang-loc-ratio-single",
+        "version": 1,
+        "topicId": "sang-loc",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "sang-loc-ratio-single",
+        "version": 2,
+        "topicId": "sang-loc",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "sang-loc-ratio-combined",
+        "version": 1,
+        "topicId": "sang-loc",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "sang-loc-ratio-combined",
+        "version": 2,
+        "topicId": "sang-loc",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "dich-te-ratio-single",
+        "version": 1,
+        "topicId": "dich-te",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "dich-te-ratio-single",
+        "version": 2,
+        "topicId": "dich-te",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "dich-te-ratio-combined",
+        "version": 1,
+        "topicId": "dich-te",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "dich-te-ratio-combined",
+        "version": 2,
+        "topicId": "dich-te",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "moi-truong-ratio-single",
+        "version": 1,
+        "topicId": "moi-truong",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "moi-truong-ratio-single",
+        "version": 2,
+        "topicId": "moi-truong",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "moi-truong-ratio-combined",
+        "version": 1,
+        "topicId": "moi-truong",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "moi-truong-ratio-combined",
+        "version": 2,
+        "topicId": "moi-truong",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "mock_exam-sang-loc-1",
+      "learnerId": "hoc-vien-an",
+      "mode": "mock_exam",
+      "origin": "business",
+      "sourceVerified": true,
+      "runId": "run-mock_exam-sang-loc-1",
+      "startedAt": "2026-11-03T08:00:00.000Z",
+      "submittedAt": "2026-11-03T08:40:00.000Z",
+      "questionRefs": [
+        {
+          "id": "q-mock_exam-sang-loc-1-1",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-1-3",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-1-5",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-1-7",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-1-9",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-1-11",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "mock_exam-sang-loc-2",
+      "learnerId": "hoc-vien-an",
+      "mode": "mock_exam",
+      "origin": "business",
+      "sourceVerified": true,
+      "runId": "run-mock_exam-sang-loc-2",
+      "startedAt": "2026-11-04T08:00:00.000Z",
+      "submittedAt": "2026-11-04T08:40:00.000Z",
+      "questionRefs": [
+        {
+          "id": "q-mock_exam-sang-loc-2-2",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-2-4",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-2-6",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-2-8",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-2-10",
+          "version": 1
+        },
+        {
+          "id": "q-mock_exam-sang-loc-2-12",
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "responses": [
+    {
+      "id": "answer-q-mock_exam-sang-loc-1-1",
+      "eventId": "event-q-mock_exam-sang-loc-1-1",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-1",
+      "questionId": "q-mock_exam-sang-loc-1-1",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:01:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [
+          "reverse"
+        ],
+        "stepResponses": [
+          {
+            "stepId": "numerator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "denominator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "calculation",
+            "selectedOptionId": "ratio"
+          }
+        ]
+      }
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-1-3",
+      "eventId": "event-q-mock_exam-sang-loc-1-3",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-1",
+      "questionId": "q-mock_exam-sang-loc-1-3",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:02:00.000Z",
+      "status": "blank",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-1-5",
+      "eventId": "event-q-mock_exam-sang-loc-1-5",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-1",
+      "questionId": "q-mock_exam-sang-loc-1-5",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:03:00.000Z",
+      "status": "technical_error",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-1-7",
+      "eventId": "event-q-mock_exam-sang-loc-1-7",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-1",
+      "questionId": "q-mock_exam-sang-loc-1-7",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:04:00.000Z",
+      "status": "not_presented",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-1-11",
+      "eventId": "event-q-mock_exam-sang-loc-1-11",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-1",
+      "questionId": "q-mock_exam-sang-loc-1-11",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:06:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [
+          "part_over_whole"
+        ],
+        "stepResponses": [
+          {
+            "stepId": "numerator",
+            "selectedOptionId": "marked"
+          },
+          {
+            "stepId": "denominator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "calculation",
+            "selectedOptionId": "ratio"
+          }
+        ]
+      }
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-2-2",
+      "eventId": "event-q-mock_exam-sang-loc-2-2",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-2",
+      "questionId": "q-mock_exam-sang-loc-2-2",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:01:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [
+          "part_over_whole"
+        ],
+        "stepResponses": [
+          {
+            "stepId": "numerator",
+            "selectedOptionId": "marked"
+          }
+        ]
+      }
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-2-4",
+      "eventId": "event-q-mock_exam-sang-loc-2-4",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-2",
+      "questionId": "q-mock_exam-sang-loc-2-4",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:02:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [
+          "reverse"
+        ],
+        "stepResponses": [
+          {
+            "stepId": "numerator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "denominator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "calculation",
+            "selectedOptionId": "ratio"
+          }
+        ]
+      }
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-2-6",
+      "eventId": "event-q-mock_exam-sang-loc-2-6",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-2",
+      "questionId": "q-mock_exam-sang-loc-2-6",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:03:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [
+          "part_over_whole"
+        ],
+        "stepResponses": [
+          {
+            "stepId": "numerator",
+            "selectedOptionId": "marked"
+          },
+          {
+            "stepId": "denominator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "calculation",
+            "selectedOptionId": "subtract"
+          }
+        ]
+      }
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-2-8",
+      "eventId": "event-q-mock_exam-sang-loc-2-8",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-2",
+      "questionId": "q-mock_exam-sang-loc-2-8",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:04:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [],
+        "stepResponses": [
+          {
+            "stepId": "numerator",
+            "selectedOptionId": "marked"
+          },
+          {
+            "stepId": "denominator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "calculation",
+            "selectedOptionId": "ratio"
+          }
+        ]
+      }
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-2-10",
+      "eventId": "event-q-mock_exam-sang-loc-2-10",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-2",
+      "questionId": "q-mock_exam-sang-loc-2-10",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:05:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [],
+        "stepResponses": []
+      }
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-2-12",
+      "eventId": "event-q-mock_exam-sang-loc-2-12",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-2",
+      "questionId": "q-mock_exam-sang-loc-2-12",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:06:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [
+          "part_over_whole"
+        ],
+        "stepResponses": [
+          {
+            "stepId": "numerator",
+            "selectedOptionId": "marked"
+          },
+          {
+            "stepId": "denominator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "calculation",
+            "selectedOptionId": "ratio"
+          }
+        ]
+      }
+    },
+    {
+      "id": "answer-q-mock_exam-sang-loc-1-1",
+      "eventId": "event-q-mock_exam-sang-loc-1-1",
+      "revision": 1,
+      "activityId": "mock_exam-sang-loc-1",
+      "questionId": "q-mock_exam-sang-loc-1-1",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:01:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": [],
+      "structuredAnswer": {
+        "selectedReasonIds": [
+          "reverse"
+        ],
+        "stepResponses": [
+          {
+            "stepId": "numerator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "denominator",
+            "selectedOptionId": "people"
+          },
+          {
+            "stepId": "calculation",
+            "selectedOptionId": "ratio"
+          }
+        ]
+      }
+    }
+  ],
+  "presentation": {
+    "learnerName": "Nguyễn An",
+    "topics": [
+      {
+        "id": "sang-loc",
+        "label": "Sàng lọc"
+      },
+      {
+        "id": "dich-te",
+        "label": "Dịch tễ học"
+      },
+      {
+        "id": "moi-truong",
+        "label": "Sức khỏe môi trường"
+      }
+    ],
+    "questions": [
+      {
+        "id": "q-mock_exam-sang-loc-1-1",
+        "version": 1,
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "10%"
+          },
+          {
+            "id": "b",
+            "text": "20%"
+          },
+          {
+            "id": "c",
+            "text": "5%"
+          },
+          {
+            "id": "d",
+            "text": "30%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-3",
+        "version": 1,
+        "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 20 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "20%"
+          },
+          {
+            "id": "b",
+            "text": "30%"
+          },
+          {
+            "id": "c",
+            "text": "15%"
+          },
+          {
+            "id": "d",
+            "text": "40%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-5",
+        "version": 1,
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 30 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "30%"
+          },
+          {
+            "id": "b",
+            "text": "40%"
+          },
+          {
+            "id": "c",
+            "text": "25%"
+          },
+          {
+            "id": "d",
+            "text": "50%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-7",
+        "version": 1,
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 40 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "40%"
+          },
+          {
+            "id": "b",
+            "text": "50%"
+          },
+          {
+            "id": "c",
+            "text": "35%"
+          },
+          {
+            "id": "d",
+            "text": "60%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-9",
+        "version": 1,
+        "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 15 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "17.5%"
+          },
+          {
+            "id": "b",
+            "text": "27.5%"
+          },
+          {
+            "id": "c",
+            "text": "12.5%"
+          },
+          {
+            "id": "d",
+            "text": "37.5%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-11",
+        "version": 1,
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "25%"
+          },
+          {
+            "id": "b",
+            "text": "35%"
+          },
+          {
+            "id": "c",
+            "text": "20%"
+          },
+          {
+            "id": "d",
+            "text": "45%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-2",
+        "version": 1,
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 15 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "15%"
+          },
+          {
+            "id": "b",
+            "text": "25%"
+          },
+          {
+            "id": "c",
+            "text": "10%"
+          },
+          {
+            "id": "d",
+            "text": "35%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-4",
+        "version": 1,
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "25%"
+          },
+          {
+            "id": "b",
+            "text": "35%"
+          },
+          {
+            "id": "c",
+            "text": "20%"
+          },
+          {
+            "id": "d",
+            "text": "45%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-6",
+        "version": 1,
+        "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 35 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "27.5%"
+          },
+          {
+            "id": "b",
+            "text": "37.5%"
+          },
+          {
+            "id": "c",
+            "text": "22.5%"
+          },
+          {
+            "id": "d",
+            "text": "47.5%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-8",
+        "version": 1,
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "10%"
+          },
+          {
+            "id": "b",
+            "text": "20%"
+          },
+          {
+            "id": "c",
+            "text": "5%"
+          },
+          {
+            "id": "d",
+            "text": "30%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-10",
+        "version": 1,
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 20 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "20%"
+          },
+          {
+            "id": "b",
+            "text": "30%"
+          },
+          {
+            "id": "c",
+            "text": "15%"
+          },
+          {
+            "id": "d",
+            "text": "40%"
+          }
+        ]
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-12",
+        "version": 1,
+        "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 30 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
+        "options": [
+          {
+            "id": "a",
+            "text": "25%"
+          },
+          {
+            "id": "b",
+            "text": "35%"
+          },
+          {
+            "id": "c",
+            "text": "20%"
+          },
+          {
+            "id": "d",
+            "text": "45%"
+          }
+        ]
+      }
+    ],
+    "activities": [
+      {
+        "id": "mock_exam-sang-loc-1",
+        "label": "Thi thử Sàng lọc · lượt 1"
+      },
+      {
+        "id": "mock_exam-sang-loc-2",
+        "label": "Thi thử Sàng lọc · lượt 2"
+      }
+    ],
+    "title": "Bỏ trống, lỗi và gửi trùng",
+    "description": "Phân biệt lỗi kỹ thuật, chưa hiển thị, thiếu bản nộp và đáp án sai."
+  },
+  "reporting": {
+    "questions": [
+      {
+        "id": "q-mock_exam-sang-loc-1-1",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-3",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-5",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-7",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-9",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-1-11",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-2",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-4",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-6",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-8",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-10",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "q-mock_exam-sang-loc-2-12",
+        "version": 1,
+        "points": 1
+      }
+    ],
+    "activities": [
+      {
+        "id": "mock_exam-sang-loc-1",
+        "timeLimitSeconds": 2400
+      },
+      {
+        "id": "mock_exam-sang-loc-2",
+        "timeLimitSeconds": 2400
+      }
+    ]
+  }
+}

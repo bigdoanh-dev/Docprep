@@ -1,0 +1,1489 @@
+{
+  "schemaVersion": "3.0",
+  "learner": {
+    "id": "hoc-vien-bloom-demo"
+  },
+  "asOf": "2026-11-30T23:59:00.000Z",
+  "bank": {
+    "bloomFrameworkVersion": "bloom-cognitive-subset-1-5-project-v1",
+    "topics": [
+      {
+        "id": "sang-loc"
+      }
+    ],
+    "questions": [
+      {
+        "id": "learning-bloom-1-B1",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B1",
+        "difficultyLabel": "hard",
+        "familyId": "learning-bloom-1-B1",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-1-B2",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B2",
+        "difficultyLabel": "easy",
+        "familyId": "learning-bloom-1-B2",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-1-B3",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B3",
+        "difficultyLabel": "medium",
+        "familyId": "learning-bloom-1-B3",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-1-B4",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B4",
+        "difficultyLabel": "easy",
+        "familyId": "learning-bloom-1-B4",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-1-B5",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B5",
+        "difficultyLabel": "medium",
+        "familyId": "learning-bloom-1-B5",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B1",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B1",
+        "difficultyLabel": "hard",
+        "familyId": "learning-bloom-2-B1",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B2",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B2",
+        "difficultyLabel": "easy",
+        "familyId": "learning-bloom-2-B2",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B3",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B3",
+        "difficultyLabel": "medium",
+        "familyId": "learning-bloom-2-B3",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B4",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B4",
+        "difficultyLabel": "easy",
+        "familyId": "learning-bloom-2-B4",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B5",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B5",
+        "difficultyLabel": "medium",
+        "familyId": "learning-bloom-2-B5",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B1",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B1",
+        "difficultyLabel": "hard",
+        "familyId": "mock_exam-bloom-1-B1",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B2",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B2",
+        "difficultyLabel": "easy",
+        "familyId": "mock_exam-bloom-1-B2",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B3",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B3",
+        "difficultyLabel": "medium",
+        "familyId": "mock_exam-bloom-1-B3",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B4",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B4",
+        "difficultyLabel": "easy",
+        "familyId": "mock_exam-bloom-1-B4",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B5",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B5",
+        "difficultyLabel": "medium",
+        "familyId": "mock_exam-bloom-1-B5",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B1",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B1",
+        "difficultyLabel": "hard",
+        "familyId": "mock_exam-bloom-2-B1",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B2",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B2",
+        "difficultyLabel": "easy",
+        "familyId": "mock_exam-bloom-2-B2",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B3",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B3",
+        "difficultyLabel": "medium",
+        "familyId": "mock_exam-bloom-2-B3",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B4",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B4",
+        "difficultyLabel": "easy",
+        "familyId": "mock_exam-bloom-2-B4",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B5",
+        "version": 1,
+        "topicId": "sang-loc",
+        "bloomLevel": "B5",
+        "difficultyLabel": "medium",
+        "familyId": "mock_exam-bloom-2-B5",
+        "validity": "approved",
+        "format": "single_choice",
+        "options": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          },
+          {
+            "id": "c"
+          }
+        ],
+        "correctOptionId": "a",
+        "knowledgeComponentIds": [
+          "ratio-interpretation"
+        ]
+      }
+    ],
+    "knowledgeComponents": [
+      {
+        "id": "ratio-interpretation",
+        "topicId": "sang-loc",
+        "label": "Khái niệm, tính tỷ lệ và giới hạn kết luận từ dữ liệu mô phỏng"
+      }
+    ]
+  },
+  "activities": [
+    {
+      "id": "learning-bloom-1",
+      "learnerId": "hoc-vien-bloom-demo",
+      "mode": "quiz",
+      "origin": "business",
+      "sourceVerified": true,
+      "runId": "learning-bloom-1",
+      "startedAt": "2026-11-03T08:00:00.000Z",
+      "submittedAt": "2026-11-03T08:20:00.000Z",
+      "questionRefs": [
+        {
+          "id": "learning-bloom-1-B1",
+          "version": 1
+        },
+        {
+          "id": "learning-bloom-1-B2",
+          "version": 1
+        },
+        {
+          "id": "learning-bloom-1-B3",
+          "version": 1
+        },
+        {
+          "id": "learning-bloom-1-B4",
+          "version": 1
+        },
+        {
+          "id": "learning-bloom-1-B5",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "learning-bloom-2",
+      "learnerId": "hoc-vien-bloom-demo",
+      "mode": "review",
+      "origin": "business",
+      "sourceVerified": true,
+      "runId": "learning-bloom-2",
+      "startedAt": "2026-11-04T08:00:00.000Z",
+      "submittedAt": "2026-11-04T08:20:00.000Z",
+      "questionRefs": [
+        {
+          "id": "learning-bloom-2-B1",
+          "version": 1
+        },
+        {
+          "id": "learning-bloom-2-B2",
+          "version": 1
+        },
+        {
+          "id": "learning-bloom-2-B3",
+          "version": 1
+        },
+        {
+          "id": "learning-bloom-2-B4",
+          "version": 1
+        },
+        {
+          "id": "learning-bloom-2-B5",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "mock_exam-bloom-1",
+      "learnerId": "hoc-vien-bloom-demo",
+      "mode": "mock_exam",
+      "origin": "business",
+      "sourceVerified": true,
+      "runId": "mock_exam-bloom-1",
+      "startedAt": "2026-11-05T08:00:00.000Z",
+      "submittedAt": "2026-11-05T08:20:00.000Z",
+      "questionRefs": [
+        {
+          "id": "mock_exam-bloom-1-B1",
+          "version": 1
+        },
+        {
+          "id": "mock_exam-bloom-1-B2",
+          "version": 1
+        },
+        {
+          "id": "mock_exam-bloom-1-B3",
+          "version": 1
+        },
+        {
+          "id": "mock_exam-bloom-1-B4",
+          "version": 1
+        },
+        {
+          "id": "mock_exam-bloom-1-B5",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "id": "mock_exam-bloom-2",
+      "learnerId": "hoc-vien-bloom-demo",
+      "mode": "mock_exam",
+      "origin": "business",
+      "sourceVerified": true,
+      "runId": "mock_exam-bloom-2",
+      "startedAt": "2026-11-06T08:00:00.000Z",
+      "submittedAt": "2026-11-06T08:20:00.000Z",
+      "questionRefs": [
+        {
+          "id": "mock_exam-bloom-2-B1",
+          "version": 1
+        },
+        {
+          "id": "mock_exam-bloom-2-B2",
+          "version": 1
+        },
+        {
+          "id": "mock_exam-bloom-2-B3",
+          "version": 1
+        },
+        {
+          "id": "mock_exam-bloom-2-B4",
+          "version": 1
+        },
+        {
+          "id": "mock_exam-bloom-2-B5",
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "responses": [
+    {
+      "id": "answer-learning-bloom-1-B1",
+      "eventId": "event-learning-bloom-1-B1",
+      "revision": 1,
+      "activityId": "learning-bloom-1",
+      "questionId": "learning-bloom-1-B1",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:01:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-1-B2",
+      "eventId": "event-learning-bloom-1-B2",
+      "revision": 1,
+      "activityId": "learning-bloom-1",
+      "questionId": "learning-bloom-1-B2",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:02:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-1-B3",
+      "eventId": "event-learning-bloom-1-B3",
+      "revision": 1,
+      "activityId": "learning-bloom-1",
+      "questionId": "learning-bloom-1-B3",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:03:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-1-B4",
+      "eventId": "event-learning-bloom-1-B4",
+      "revision": 1,
+      "activityId": "learning-bloom-1",
+      "questionId": "learning-bloom-1-B4",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:04:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-1-B5",
+      "eventId": "event-learning-bloom-1-B5",
+      "revision": 1,
+      "activityId": "learning-bloom-1",
+      "questionId": "learning-bloom-1-B5",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-03T08:05:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-2-B1",
+      "eventId": "event-learning-bloom-2-B1",
+      "revision": 1,
+      "activityId": "learning-bloom-2",
+      "questionId": "learning-bloom-2-B1",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:01:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-2-B2",
+      "eventId": "event-learning-bloom-2-B2",
+      "revision": 1,
+      "activityId": "learning-bloom-2",
+      "questionId": "learning-bloom-2-B2",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:02:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-2-B3",
+      "eventId": "event-learning-bloom-2-B3",
+      "revision": 1,
+      "activityId": "learning-bloom-2",
+      "questionId": "learning-bloom-2-B3",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:03:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-2-B4",
+      "eventId": "event-learning-bloom-2-B4",
+      "revision": 1,
+      "activityId": "learning-bloom-2",
+      "questionId": "learning-bloom-2-B4",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:04:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-learning-bloom-2-B5",
+      "eventId": "event-learning-bloom-2-B5",
+      "revision": 1,
+      "activityId": "learning-bloom-2",
+      "questionId": "learning-bloom-2-B5",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-04T08:05:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-1-B1",
+      "eventId": "event-mock_exam-bloom-1-B1",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-1",
+      "questionId": "mock_exam-bloom-1-B1",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-05T08:01:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-1-B2",
+      "eventId": "event-mock_exam-bloom-1-B2",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-1",
+      "questionId": "mock_exam-bloom-1-B2",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-05T08:02:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-1-B3",
+      "eventId": "event-mock_exam-bloom-1-B3",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-1",
+      "questionId": "mock_exam-bloom-1-B3",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-05T08:03:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-1-B4",
+      "eventId": "event-mock_exam-bloom-1-B4",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-1",
+      "questionId": "mock_exam-bloom-1-B4",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-05T08:04:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-1-B5",
+      "eventId": "event-mock_exam-bloom-1-B5",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-1",
+      "questionId": "mock_exam-bloom-1-B5",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-05T08:05:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-2-B1",
+      "eventId": "event-mock_exam-bloom-2-B1",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-2",
+      "questionId": "mock_exam-bloom-2-B1",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-06T08:01:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-2-B2",
+      "eventId": "event-mock_exam-bloom-2-B2",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-2",
+      "questionId": "mock_exam-bloom-2-B2",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-06T08:02:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-2-B3",
+      "eventId": "event-mock_exam-bloom-2-B3",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-2",
+      "questionId": "mock_exam-bloom-2-B3",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-06T08:03:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-2-B4",
+      "eventId": "event-mock_exam-bloom-2-B4",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-2",
+      "questionId": "mock_exam-bloom-2-B4",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-06T08:04:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "b",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    },
+    {
+      "id": "answer-mock_exam-bloom-2-B5",
+      "eventId": "event-mock_exam-bloom-2-B5",
+      "revision": 1,
+      "activityId": "mock_exam-bloom-2",
+      "questionId": "mock_exam-bloom-2-B5",
+      "questionVersion": 1,
+      "submittedAt": "2026-11-06T08:05:00.000Z",
+      "status": "submitted",
+      "selectedOptionId": "a",
+      "historyCoverage": "complete",
+      "priorExposure": "none_known",
+      "supportLogStatus": "complete",
+      "supportEvents": []
+    }
+  ],
+  "presentation": {
+    "learnerName": "Người học mẫu Bloom",
+    "title": "Câu hỏi có Bloom B1–B5",
+    "description": "Nhãn do người thiết kế khai báo để thử phần mềm; cần thẩm định trước khi dùng đánh giá thật.",
+    "topics": [
+      {
+        "id": "sang-loc",
+        "label": "Sàng lọc"
+      }
+    ],
+    "questions": [
+      {
+        "id": "learning-bloom-1-B1",
+        "version": 1,
+        "text": "Nhớ lại công thức tỷ lệ phần trăm: với X là số trường hợp và N là tổng số được quan sát, công thức nào đúng?",
+        "options": [
+          {
+            "id": "a",
+            "text": "X/N × 100%"
+          },
+          {
+            "id": "b",
+            "text": "N/X × 100%"
+          },
+          {
+            "id": "c",
+            "text": "(N − X) × 100%"
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-1-B2",
+        "version": 1,
+        "text": "Trong bảng mô phỏng, tỷ lệ X là 10%. Cách diễn giải nào đúng?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Cứ 100 người được quan sát có 10 người được đánh dấu X."
+          },
+          {
+            "id": "b",
+            "text": "Tất cả mọi người đều được đánh dấu X."
+          },
+          {
+            "id": "c",
+            "text": "Không thể có người nào không được đánh dấu X."
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-1-B3",
+        "version": 1,
+        "text": "Trong 200 người có 40 người được đánh dấu X. Áp dụng công thức để tính tỷ lệ X.",
+        "options": [
+          {
+            "id": "a",
+            "text": "20%"
+          },
+          {
+            "id": "b",
+            "text": "40%"
+          },
+          {
+            "id": "c",
+            "text": "80%"
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-1-B4",
+        "version": 1,
+        "text": "Nhóm A có 20 người X trên 100 người; nhóm B có 30 người X trên 300 người. Một báo cáo nói tỷ lệ của B cao hơn vì số người X lớn hơn. Phân tích nào chỉ ra vấn đề của lập luận?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Báo cáo đã bỏ qua mẫu số khác nhau; cần phân tích tỷ lệ từng nhóm trước khi so sánh."
+          },
+          {
+            "id": "b",
+            "text": "Chỉ cần so số người X, mẫu số không có vai trò."
+          },
+          {
+            "id": "c",
+            "text": "Tên nhóm quyết định tỷ lệ cao thấp."
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-1-B5",
+        "version": 1,
+        "text": "Bạn xét duyệt báo cáo mô phỏng số 1. Tiêu chí duyệt gồm định nghĩa X thống nhất, thời gian quan sát tương đương và số liệu truy được nguồn. Báo cáo có tỷ lệ đúng về phép tính nhưng dùng hai định nghĩa X khác nhau và không có nguồn của một nhóm. Quyết định nào phù hợp nhất với các tiêu chí, kèm căn cứ?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Chưa chấp nhận kết luận so sánh; yêu cầu thống nhất định nghĩa và xác minh nguồn dù phép tính đúng."
+          },
+          {
+            "id": "b",
+            "text": "Chấp nhận vì phép chia đúng đủ thay thế các tiêu chí khác."
+          },
+          {
+            "id": "c",
+            "text": "Loại báo cáo chỉ vì tỷ lệ của hai nhóm khác nhau."
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B1",
+        "version": 1,
+        "text": "Nhớ lại công thức tỷ lệ phần trăm: với X là số trường hợp và N là tổng số được quan sát, công thức nào đúng?",
+        "options": [
+          {
+            "id": "a",
+            "text": "X/N × 100%"
+          },
+          {
+            "id": "b",
+            "text": "N/X × 100%"
+          },
+          {
+            "id": "c",
+            "text": "(N − X) × 100%"
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B2",
+        "version": 1,
+        "text": "Trong bảng mô phỏng, tỷ lệ X là 15%. Cách diễn giải nào đúng?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Cứ 100 người được quan sát có 15 người được đánh dấu X."
+          },
+          {
+            "id": "b",
+            "text": "Tất cả mọi người đều được đánh dấu X."
+          },
+          {
+            "id": "c",
+            "text": "Không thể có người nào không được đánh dấu X."
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B3",
+        "version": 1,
+        "text": "Trong 300 người có 60 người được đánh dấu X. Áp dụng công thức để tính tỷ lệ X.",
+        "options": [
+          {
+            "id": "a",
+            "text": "20%"
+          },
+          {
+            "id": "b",
+            "text": "40%"
+          },
+          {
+            "id": "c",
+            "text": "80%"
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B4",
+        "version": 1,
+        "text": "Nhóm A có 22 người X trên 100 người; nhóm B có 33 người X trên 300 người. Một báo cáo nói tỷ lệ của B cao hơn vì số người X lớn hơn. Phân tích nào chỉ ra vấn đề của lập luận?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Báo cáo đã bỏ qua mẫu số khác nhau; cần phân tích tỷ lệ từng nhóm trước khi so sánh."
+          },
+          {
+            "id": "b",
+            "text": "Chỉ cần so số người X, mẫu số không có vai trò."
+          },
+          {
+            "id": "c",
+            "text": "Tên nhóm quyết định tỷ lệ cao thấp."
+          }
+        ]
+      },
+      {
+        "id": "learning-bloom-2-B5",
+        "version": 1,
+        "text": "Bạn xét duyệt báo cáo mô phỏng số 2. Tiêu chí duyệt gồm định nghĩa X thống nhất, thời gian quan sát tương đương và số liệu truy được nguồn. Báo cáo có tỷ lệ đúng về phép tính nhưng dùng hai định nghĩa X khác nhau và không có nguồn của một nhóm. Quyết định nào phù hợp nhất với các tiêu chí, kèm căn cứ?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Chưa chấp nhận kết luận so sánh; yêu cầu thống nhất định nghĩa và xác minh nguồn dù phép tính đúng."
+          },
+          {
+            "id": "b",
+            "text": "Chấp nhận vì phép chia đúng đủ thay thế các tiêu chí khác."
+          },
+          {
+            "id": "c",
+            "text": "Loại báo cáo chỉ vì tỷ lệ của hai nhóm khác nhau."
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B1",
+        "version": 1,
+        "text": "Nhớ lại công thức tỷ lệ phần trăm: với X là số trường hợp và N là tổng số được quan sát, công thức nào đúng?",
+        "options": [
+          {
+            "id": "a",
+            "text": "X/N × 100%"
+          },
+          {
+            "id": "b",
+            "text": "N/X × 100%"
+          },
+          {
+            "id": "c",
+            "text": "(N − X) × 100%"
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B2",
+        "version": 1,
+        "text": "Trong bảng mô phỏng, tỷ lệ X là 10%. Cách diễn giải nào đúng?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Cứ 100 người được quan sát có 10 người được đánh dấu X."
+          },
+          {
+            "id": "b",
+            "text": "Tất cả mọi người đều được đánh dấu X."
+          },
+          {
+            "id": "c",
+            "text": "Không thể có người nào không được đánh dấu X."
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B3",
+        "version": 1,
+        "text": "Trong 200 người có 40 người được đánh dấu X. Áp dụng công thức để tính tỷ lệ X.",
+        "options": [
+          {
+            "id": "a",
+            "text": "20%"
+          },
+          {
+            "id": "b",
+            "text": "40%"
+          },
+          {
+            "id": "c",
+            "text": "80%"
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B4",
+        "version": 1,
+        "text": "Nhóm A có 20 người X trên 100 người; nhóm B có 30 người X trên 300 người. Một báo cáo nói tỷ lệ của B cao hơn vì số người X lớn hơn. Phân tích nào chỉ ra vấn đề của lập luận?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Báo cáo đã bỏ qua mẫu số khác nhau; cần phân tích tỷ lệ từng nhóm trước khi so sánh."
+          },
+          {
+            "id": "b",
+            "text": "Chỉ cần so số người X, mẫu số không có vai trò."
+          },
+          {
+            "id": "c",
+            "text": "Tên nhóm quyết định tỷ lệ cao thấp."
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-1-B5",
+        "version": 1,
+        "text": "Bạn xét duyệt báo cáo mô phỏng số 1. Tiêu chí duyệt gồm định nghĩa X thống nhất, thời gian quan sát tương đương và số liệu truy được nguồn. Báo cáo có tỷ lệ đúng về phép tính nhưng dùng hai định nghĩa X khác nhau và không có nguồn của một nhóm. Quyết định nào phù hợp nhất với các tiêu chí, kèm căn cứ?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Chưa chấp nhận kết luận so sánh; yêu cầu thống nhất định nghĩa và xác minh nguồn dù phép tính đúng."
+          },
+          {
+            "id": "b",
+            "text": "Chấp nhận vì phép chia đúng đủ thay thế các tiêu chí khác."
+          },
+          {
+            "id": "c",
+            "text": "Loại báo cáo chỉ vì tỷ lệ của hai nhóm khác nhau."
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B1",
+        "version": 1,
+        "text": "Nhớ lại công thức tỷ lệ phần trăm: với X là số trường hợp và N là tổng số được quan sát, công thức nào đúng?",
+        "options": [
+          {
+            "id": "a",
+            "text": "X/N × 100%"
+          },
+          {
+            "id": "b",
+            "text": "N/X × 100%"
+          },
+          {
+            "id": "c",
+            "text": "(N − X) × 100%"
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B2",
+        "version": 1,
+        "text": "Trong bảng mô phỏng, tỷ lệ X là 15%. Cách diễn giải nào đúng?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Cứ 100 người được quan sát có 15 người được đánh dấu X."
+          },
+          {
+            "id": "b",
+            "text": "Tất cả mọi người đều được đánh dấu X."
+          },
+          {
+            "id": "c",
+            "text": "Không thể có người nào không được đánh dấu X."
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B3",
+        "version": 1,
+        "text": "Trong 300 người có 60 người được đánh dấu X. Áp dụng công thức để tính tỷ lệ X.",
+        "options": [
+          {
+            "id": "a",
+            "text": "20%"
+          },
+          {
+            "id": "b",
+            "text": "40%"
+          },
+          {
+            "id": "c",
+            "text": "80%"
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B4",
+        "version": 1,
+        "text": "Nhóm A có 22 người X trên 100 người; nhóm B có 33 người X trên 300 người. Một báo cáo nói tỷ lệ của B cao hơn vì số người X lớn hơn. Phân tích nào chỉ ra vấn đề của lập luận?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Báo cáo đã bỏ qua mẫu số khác nhau; cần phân tích tỷ lệ từng nhóm trước khi so sánh."
+          },
+          {
+            "id": "b",
+            "text": "Chỉ cần so số người X, mẫu số không có vai trò."
+          },
+          {
+            "id": "c",
+            "text": "Tên nhóm quyết định tỷ lệ cao thấp."
+          }
+        ]
+      },
+      {
+        "id": "mock_exam-bloom-2-B5",
+        "version": 1,
+        "text": "Bạn xét duyệt báo cáo mô phỏng số 2. Tiêu chí duyệt gồm định nghĩa X thống nhất, thời gian quan sát tương đương và số liệu truy được nguồn. Báo cáo có tỷ lệ đúng về phép tính nhưng dùng hai định nghĩa X khác nhau và không có nguồn của một nhóm. Quyết định nào phù hợp nhất với các tiêu chí, kèm căn cứ?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Chưa chấp nhận kết luận so sánh; yêu cầu thống nhất định nghĩa và xác minh nguồn dù phép tính đúng."
+          },
+          {
+            "id": "b",
+            "text": "Chấp nhận vì phép chia đúng đủ thay thế các tiêu chí khác."
+          },
+          {
+            "id": "c",
+            "text": "Loại báo cáo chỉ vì tỷ lệ của hai nhóm khác nhau."
+          }
+        ]
+      }
+    ],
+    "activities": [
+      {
+        "id": "learning-bloom-1",
+        "label": "Quiz có câu B1–B5 · lượt 1"
+      },
+      {
+        "id": "learning-bloom-2",
+        "label": "Ôn tập có câu B1–B5 · lượt 2"
+      },
+      {
+        "id": "mock_exam-bloom-1",
+        "label": "Test có câu B1–B5 · lượt 1"
+      },
+      {
+        "id": "mock_exam-bloom-2",
+        "label": "Test có câu B1–B5 · lượt 2"
+      }
+    ]
+  },
+  "reporting": {
+    "questions": [
+      {
+        "id": "learning-bloom-1-B1",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-1-B2",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-1-B3",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-1-B4",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-1-B5",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-2-B1",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-2-B2",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-2-B3",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-2-B4",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "learning-bloom-2-B5",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-1-B1",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-1-B2",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-1-B3",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-1-B4",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-1-B5",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-2-B1",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-2-B2",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-2-B3",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-2-B4",
+        "version": 1,
+        "points": 1
+      },
+      {
+        "id": "mock_exam-bloom-2-B5",
+        "version": 1,
+        "points": 1
+      }
+    ],
+    "activities": [
+      {
+        "id": "learning-bloom-1",
+        "timeLimitSeconds": 1200
+      },
+      {
+        "id": "learning-bloom-2",
+        "timeLimitSeconds": 1200
+      },
+      {
+        "id": "mock_exam-bloom-1",
+        "timeLimitSeconds": 1200
+      },
+      {
+        "id": "mock_exam-bloom-2",
+        "timeLimitSeconds": 1200
+      }
+    ]
+  }
+}
