@@ -16,6 +16,8 @@ EXPECTED_TABLES = {
     "embedding_index", "passage_embedding",
     "corpus_release", "corpus_release_member", "corpus_activation", "corpus_activation_event",
     "question_bloom_label",
+    "dialogue_state", "session_summary", "learner_memory_state", "learner_memory",
+    "memory_index", "memory_suppression", "memory_outbox",
 }
 
 

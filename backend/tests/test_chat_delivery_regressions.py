@@ -43,3 +43,29 @@ def test_exam_deadline_reopens_chat_without_inventing_a_submission(learner_api, 
     response = learner_api.post(f"/v1/chat/sessions/{sid}/messages", json={"text": "Con tôi sốt cao uống thuốc gì?"})
     assert response.status_code == 200
     assert conn.execute("select submitted_at from exam_attempt where id=%s", (attempt["attempt_id"],)).fetchone()["submitted_at"] is None
+
+
+def test_alpha_greeting_runs_router_and_replays_committed_result(learner_api, conn, fake_gw, monkeypatch):
+    from app.api import deps
+
+    fake_gw.responses = ['{"intent":"greeting"}']
+
+    class Gateway:
+        complete = staticmethod(fake_gw.complete)
+
+    monkeypatch.setitem(learner_api.app.dependency_overrides, deps.get_gateway, Gateway)
+    sid = learner_api.post("/v1/chat/sessions", json={}).json()["id"]
+    path = f"/v1/chat/sessions/{sid}/messages"
+    headers = {"Idempotency-Key": str(uuid4())}
+    sent = {"text": "Hi chào bạn"}
+    response = learner_api.post(path, json=sent, headers=headers)
+    assert response.status_code == 200
+    events = dict(sse_events(response.text))
+    assert events["final"]["state"] == "answered"
+    assert not events["answer"]["citations"]
+    assert fake_gw.calls[0]["messages"][0]["content"].count(sent["text"]) == 1
+    assert [call["task"] for call in fake_gw.calls] == ["router"]
+    replay = learner_api.post(path, json=sent, headers=headers)
+    assert sse_events(replay.text) == sse_events(response.text)
+    assert len(fake_gw.calls) == 1
+    assert conn.execute("select count(*) n from chat_message where session_id=%s", (sid,)).fetchone()["n"] == 2

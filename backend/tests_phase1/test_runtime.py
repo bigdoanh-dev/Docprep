@@ -47,7 +47,10 @@ def test_partition_and_no_business_gateway():
     assert "/v1/items/{question_id}/hint" in chat
     assert not hasattr(b.state, "model_slots") and not hasattr(b.state, "worker")
     merged = combined_openapi()
-    assert sum(len(v) for v in merged["paths"].values()) == 60
+    assert sum(len(v) for v in merged["paths"].values()) == 63
+    assert set(chat["/v1/memory"]) == {"get"}
+    assert set(chat["/v1/memory/forget"]) == {"post"}
+    assert set(chat["/v1/memory/{memory_id}"]) == {"delete"}
     assert not any(path in business and set(business[path]) & set(chat[path]) for path in chat)
     assert "/v1/auth/login" in business and "/v1/auth/login" not in chat
 
@@ -181,6 +184,8 @@ def test_database_privileges(world):
     with connect(url) as conn:
         conn.execute("set role phase_chat")
         conn.execute("select * from ai_turn")
+        conn.execute("select * from memory_outbox")
+        conn.execute("update memory_outbox set status='skipped' where id=-1")
         for query in ("select * from learner_identity", "select * from learner_credential",
                       "update exam_attempt set score=0", "update card set suspended=true", "create table forbidden(x int)"):
             with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction(): conn.execute(query)
@@ -199,3 +204,30 @@ def test_redis_restart_rebuild_and_event_expiry(world):
     expired = c2.get(f"/v1/chat/turns/{tid}/events", headers={"Last-Event-ID": "1-0"})
     assert expired.status_code == 410
     assert c2.get(f"/v1/chat/turns/{tid}").json()["result"]["final"]["message_id"]
+
+
+def test_worker_runs_multiturn_router_and_persists_exact_user_message(world):
+    from dataclasses import replace
+
+    _, (first, second), fake, url = world
+    for client in (first, second):
+        worker = client.app.state.worker
+        worker.cfg = replace(worker.cfg, provider="ollama")
+
+    def respond(task, messages):
+        if task == "router":
+            return '{"intent":"greeting"}'
+        pytest.fail(f"Unexpected model task for greeting: {task}")
+
+    fake.responses = respond
+    sid = first.post("/v1/chat/sessions", json={}).json()["id"]
+    response = ask(first, text="hi chào bạn", sid=sid)
+    assert response.status_code == 200
+    events = dict(parse(response))
+    assert events["final"]["state"] == "answered"
+    assert not events["answer"]["citations"]
+    assert [call["task"] for call in fake.calls] == ["router"]
+    with connect(url) as conn:
+        row = turns.get(conn, response.headers["x-turn-id"])
+        message = conn.execute("select text from chat_message where id=%s", (row["payload"]["_user_message_id"],)).fetchone()
+        assert message["text"] == "hi chào bạn"
