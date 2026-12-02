@@ -38,3 +38,7 @@ do $$ begin
   grant update on corpus_activation to phase_publisher;
  end if;
 end $$;
+
+grant select,insert,update,delete on dialogue_state, session_summary, learner_memory_state,
+  learner_memory, memory_index, memory_suppression, memory_outbox to phase_chat;
+grant insert on audit_log to phase_chat;

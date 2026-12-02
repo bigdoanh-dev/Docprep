@@ -51,6 +51,10 @@ def give_consent(conn, learner_id: int, version: str, service: bool, research: b
     active_personal = consent_repo.active(conn, learner_id, "personalization")
     if active_personal and (personalization is False or active_personal["version"] != current):
         consent_repo.withdraw(conn, learner_id, "personalization", now)
+        from app.chat.long_memory import forget_memory
+        learner = learner_repo.get(conn, learner_id)
+        if learner:
+            forget_memory(conn, learner_id, learner["pseudonym_id"], all_memories=True, mode="revoked")
         active_personal = None
     if personalization and active_personal is None:
         consent_repo.give(conn, learner_id, "personalization", current, now)
@@ -60,6 +64,11 @@ def give_consent(conn, learner_id: int, version: str, service: bool, research: b
 def withdraw_consent(conn, learner_id: int, kind: str, now: datetime) -> dict:
     conn.execute("select pg_advisory_xact_lock(71103, %s)", (learner_id,))
     consent_repo.withdraw(conn, learner_id, kind, now)
+    if kind == "personalization":
+        from app.chat.long_memory import forget_memory
+        learner = learner_repo.get(conn, learner_id)
+        if learner:
+            forget_memory(conn, learner_id, learner["pseudonym_id"], all_memories=True, mode="revoked")
     return consent_status(conn, learner_id)
 
 
