@@ -33,9 +33,17 @@ Now = Depends(get_now)
 def get_gateway():
     """The one caller of the model. Tests override this dependency with a scripted gateway."""
     from app.config import model_provider
-    if model_provider() == "scripted":
+    provider = model_provider()
+    if provider == "scripted":
         from app.scripted_gateway import ScriptedGateway
         return ScriptedGateway()
+    if provider == "ollama":
+        from app.ollama_gateway import OllamaConfig, OllamaGateway
+        return OllamaGateway(OllamaConfig.load())
+    if provider == "google":
+        from app.google_gateway import GoogleConfig, GoogleGateway
+        from app.ollama_gateway import OllamaConfig
+        return GoogleGateway(OllamaConfig.load(), GoogleConfig.load())
     from app.gateway import AnthropicGateway
     return AnthropicGateway(settings()["gateway"], env("ANTHROPIC_API_KEY"), env("DEMO_REPLAY"),
                             ROOT_DIR / ".replay")

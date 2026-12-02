@@ -8,6 +8,7 @@ post-check, then `final`. The model sees the question and the passages, never wh
 import base64
 import json
 import logging
+import threading
 from datetime import datetime
 from typing import Callable, Iterator
 
@@ -20,7 +21,7 @@ from app.chat.pipeline import (UNANSWERED_COPY, ChatOutcome, generate, prepare_a
 from app.config import settings
 from app.errors import ApiError
 from app.repo import chat as repo
-from app.repo import content
+from app.repo import corpus, content
 from app.repo import exams as exams_repo
 from app.repo import responses as responses_repo
 from app.repo import learners as learners_repo
@@ -152,7 +153,7 @@ def begin_turn(conn, learner: dict, session_id: int, text: str, detail: bool, no
             raise ApiError(422, "not_a_clarification", "Tin nhắn này không phải là câu hỏi lại.")
     if session["title"] is None and not detail:
         repo.set_title(conn, session_id, text[:TITLE_LENGTH])
-    repo.add_message(conn, session_id, "user", DETAIL_TEXT if detail else text, now,
+    session["user_message_id"] = repo.add_message(conn, session_id, "user", DETAIL_TEXT if detail else text, now,
                      clarifies_message_id=clarifies_message_id)
     events.record(conn, learner["pseudonym_id"], "chat_turn", now, ref_type="chat_session", ref_id=session_id)
     return session
@@ -257,10 +258,141 @@ def _turn(connect: Connect, slots, gateway, session_id: int, prepare: Callable[[
         suggestions=offers).model_dump(mode="json")
 
 
+_memory_drain_lock = threading.Lock()
+
+
+def _drain_memory_outbox_async(connect: Connect, gateway) -> None:
+    """Process pending summary/remember/cleanup jobs in a background thread after SSE final."""
+    from app.chat.memory_jobs import drain
+
+    if not _memory_drain_lock.acquire(blocking=False):
+        return
+
+    def _worker():
+        try:
+            drain(connect, gateway)
+        except Exception:
+            log.exception("background memory outbox failed")
+        finally:
+            _memory_drain_lock.release()
+
+    threading.Thread(target=_worker, name="alpha-memory-outbox", daemon=True).start()
+
+
+def _multiturn_turn(connect: Connect, slots, gateway, learner: dict, session: dict,
+                    text: str, detail: bool, now: datetime) -> Iterator[Event]:
+    """Execute the 36-step Multi-turn + Hierarchical Adaptive Memory pipeline in Alpha server."""
+    import uuid
+    from app.chat.memory_scope import resolve_scope
+    from app.chat.pipeline import commit_multiturn_artifacts, finalize_plan
+    from app.chat.turn_io import execute_turn
+    from app.chat.session_summary import build_base_context
+
+    outcome, steps, meta = None, [], {}
+    session_id = session["id"]
+    scope = None
+    turn_id = uuid.uuid4()
+    acquired = False
+    try:
+        cfg = settings()["gateway"]
+        for position in slots.acquire(cfg["queue_timeout_s"], max_waiting=cfg["max_waiting"]):
+            yield "status", StatusEvent(status="queued", position=position).model_dump(mode="json", exclude={"turn_id"})
+        acquired = True
+        yield "status", StatusEvent(status="answering").model_dump(mode="json", exclude={"turn_id"})
+        with connect() as conn:
+            scope = resolve_scope(
+                conn,
+                learner["id"],
+                learner["pseudonym_id"],
+                session_id,
+                session.get("module_id"),
+                corpus.selected(conn),
+            )
+        outcome, steps, meta = execute_turn(connect, gateway, scope, text, now, detail=detail, mode=session.get("mode", "auto"), user_message_id=session.get("user_message_id"))
+    except QueueTimeout:
+        outcome = ChatOutcome("insufficient_evidence", UNANSWERED_COPY, [], [], notice=BUSY_NOTICE)
+    except Exception:
+        log.exception("multiturn pipeline failed")
+    finally:
+        if acquired:
+            slots.release()
+
+    if outcome is None:
+        outcome = ChatOutcome("insufficient_evidence", UNANSWERED_COPY, [], [], notice=FAILED_NOTICE)
+
+    with connect() as conn:
+        if meta.get("plan") and not finalize_plan(conn, scope, meta, outcome, session.get("user_message_id")):
+            outcome = ChatOutcome("insufficient_evidence", "Ngữ cảnh vừa thay đổi. Bạn vui lòng gửi lại câu hỏi.", [], [])
+            meta = {}
+        model = outcome.model
+        message_id = repo.add_message(
+            conn, session_id, "assistant", outcome.text, now, state=outcome.state, answer_format="text",
+            citations=outcome.citations, retrieved_passage_ids=outcome.retrieved_ids, notice=outcome.notice,
+            trace=trace.stored(steps) or None, claims_checked=outcome.claims_checked, claims_removed=outcome.claims_removed,
+            clarify_options=outcome.clarify_options or None, searched=outcome.searched or None,
+            nearest_chapter=outcome.nearest_chapter,
+            model_version=model.model if model else None, prompt_version=model.prompt_version if model else None,
+            corpus_version=scope.corpus_version if scope else None, latency_ms=model.latency_ms if model else None,
+            tokens_in=model.tokens_in if model else None, tokens_out=model.tokens_out if model else None,
+            cost=model.cost if model else None,
+        )
+        from psycopg.types.json import Jsonb
+        conn.execute("update chat_message set validation_report=%s where id=%s", (Jsonb(outcome.validation_report), message_id))
+        if meta.get("plan") is not None:
+            commit_multiturn_artifacts(
+                conn,
+                scope,
+                turn_id=turn_id,
+                user_message_id=session.get("user_message_id"),
+                assistant_message_id=message_id,
+                outcome=outcome,
+                plan=meta["plan"],
+                base_ctx=build_base_context(conn, scope),
+            )
+        conn.commit()
+
+    _drain_memory_outbox_async(connect, gateway)
+
+    offers: list[dict] = []
+    try:
+        with connect() as conn:
+            offers = suggestions.after_answer(conn, learner, message_id, outcome, now)
+    except Exception:
+        log.exception("suggestions after an answer failed")
+        offers = []
+
+    for s in steps:
+        yield "step", StepEvent(**trace.event(s, "done")).model_dump(mode="json")
+    yield "answer", AnswerEvent(text=outcome.text, citations=outcome.citations,
+                                notice=outcome.notice).model_dump(mode="json")
+    yield "final", FinalEvent(
+        state=outcome.state, message_id=message_id,
+        trace_summary=_summary(outcome.citations, outcome.claims_checked, outcome.claims_removed),
+        clarify_options=outcome.clarify_options, searched=outcome.searched, nearest_chapter=outcome.nearest_chapter,
+        suggestions=offers).model_dump(mode="json")
+
+
 def answer_events(connect: Connect, slots, gateway, learner: dict, session: dict, text: str, detail: bool,
                   clarifying: bool, now: datetime) -> Iterator[Event]:
     """The answer to a chat question, and the suggestions the learner's own record calls for.
     In a chat opened from a quiz item the first answer is about that item; later ones are ordinary."""
+    from app.gateway import FakeGateway
+    from app.scripted_gateway import ScriptedGateway
+
+    def _is_first_quiz_turn(conn) -> bool:
+        question_id = session.get("question_id")
+        return bool(question_id and not repo.has_answer(conn, session["id"])
+                    and content.approved_question(conn, question_id) is not None)
+
+    if (
+        settings().get("multiturn", {}).get("enabled")
+        and not isinstance(gateway, (ScriptedGateway, FakeGateway))
+    ):
+        with connect() as conn:
+            first_quiz = _is_first_quiz_turn(conn)
+        if not first_quiz:
+            return _multiturn_turn(connect, slots, gateway, learner, session, text, detail, now)
+
     def prepare(conn):
         question_id = session.get("question_id")
         if question_id and not repo.has_answer(conn, session["id"]):

@@ -65,6 +65,7 @@ def _submit(request, conn, learner, now, kind, route, key, raw):
         if kind == "chat":
             session = service.begin_turn(conn, learner, raw["session_id"], payload["text"], payload["detail"],
                                          now, payload.get("clarifies_message_id"))
+            payload["_user_message_id"] = session["user_message_id"]
             return session["id"]
         q = require_question(conn, payload["question_id"])
         if kind == "explain":

@@ -134,13 +134,19 @@ class OllamaGateway:
         return asyncio.run(self._request(path, body, budget))
 
     def complete(self, task, system, messages, prompt_version, *, deadline=None):
-        if task not in ('answer', 'tutor', 'hint', 'quiz_chat', 'check', 'render', 'rerank', 'content_tag'):
+        if task not in ('answer', 'tutor', 'hint', 'quiz_chat', 'check', 'render', 'rerank', 'content_tag',
+                        'router', 'rerank_aspects', 'summary', 'memory_extract'):
             raise GatewayError('model_role_not_configured')
         validate_prompt(system, messages)
         revision = self.revisions(fresh=True)[self.cfg.generator]
         body = {'model': self.cfg.generator, 'stream': False, 'think': False,
                 'messages': [{'role': 'system', 'content': system}, *messages],
-                'format': 'json', 'options': {'temperature': .2, 'num_ctx': self.cfg.context}}
+                'format': 'json',
+                'options': {
+                    'temperature': .2,
+                    'num_ctx': self.cfg.context,
+                    'num_predict': 512 if task in ('router', 'rerank', 'rerank_aspects', 'check', 'memory_extract') else 768,
+                }}
         started = time.monotonic()
         data = self._call('/api/chat', body, deadline)
         if data.get('model') is not None and model_name(str(data['model'])) != model_name(self.cfg.generator):

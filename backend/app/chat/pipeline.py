@@ -12,7 +12,7 @@ caller holds no connection while it waits.
 """
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterator, Literal
@@ -23,11 +23,11 @@ from app.chat.compose import Part, compose
 from app.chat.normalise import normalise
 from app.chat.postcheck import Claim, Evidence, check_tier1, resolve_ids
 from app.chat.pregate import PREGATE_PATH, is_patient_specific, load_patterns
-from app.chat.retrieval import Passage, find, get_passages, with_section_context
+from app.chat.retrieval import Found, Passage, find, get_passages, with_section_context
 from app.chat.trace import Step
 from app.config import settings
 from app.gateway import Gateway, GatewayError, ModelResult
-from app.repo import content
+from app.repo import content, corpus
 
 DECLINED_COPY = "Mình không tư vấn cho một ca bệnh cụ thể. Hãy liên hệ bác sĩ hoặc cơ sở y tế gần nhất."
 INSUFFICIENT_COPY = "Tài liệu hiện có chưa đủ nội dung để trả lời câu này. Mình không đoán."
@@ -41,6 +41,10 @@ PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 Event = tuple[str, object]
 # No screen or answer may predict an exam outcome (FR-LRN-26); such claims are removed in code.
 _PREDICTION = re.compile(r"(dự đoán điểm|xác suất đỗ|khả năng đỗ|khả năng đậu|điểm dự kiến|chắc chắn đỗ)", re.IGNORECASE)
+_NLI_TRIGGER = re.compile(
+    r"(\d|%|>=|<=|không\b|chưa\b|trừ khi\b|nếu\b|chỉ khi\b|ngoại trừ\b|chống chỉ định\b|tối đa\b|tối thiểu\b)",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -57,6 +61,7 @@ class ChatOutcome:
     searched: list[dict] = field(default_factory=list)
     nearest_chapter: dict | None = None
     cited_competencies: list[str] = field(default_factory=list)
+    validation_report: dict = field(default_factory=dict)
     adapted: bool | None = None            # None: no learner policy; False: the layout stage failed, stage A shown
     adapt_failure: str | None = None       # why the layout stage failed (app/chat/adapt.py)
     base_text: str | None = None           # stage A's answer, when a learner policy applied: what the layout must keep
@@ -76,6 +81,7 @@ class Prepared:
     check_text: dict[str, str] = field(default_factory=dict)
     question: str = ""                  # the learner's question, for the layout stage
     policy: Policy | None = None        # the learner's layout; None: shown as stage A wrote it
+    paragraph_answers: bool = False
 
 
 @lru_cache
@@ -187,11 +193,13 @@ def _read_answer(data: dict) -> tuple[list[Claim], list[Evidence]]:
 
 def _check_tier2(gw: Gateway, claims: list[Claim], passages: dict[str, Passage]) -> list[Claim]:
     """One fixed model call: does the cited passage state the claim? Drops "no". Fails closed."""
-    blocks = []
-    for i, claim in enumerate(claims):
-        cited = "\n".join(f"[{pid}] {passages[pid].text}" for pid in claim.passage_ids)
-        blocks.append(f"Claim {i}: {claim.text}\nCited passages:\n{cited}")
-    data, _result = _ask_model(gw, "check", _prompt("check_v1"), "\n\n".join(blocks))
+    source_ids = list(dict.fromkeys(pid for claim in claims for pid in claim.passage_ids))
+    source_text = "\n".join(f"[{pid}] {passages[pid].text}" for pid in source_ids)
+    claim_text = "\n".join(
+        f"Claim {index} [cites {', '.join(claim.passage_ids)}]: {claim.text}"
+        for index, claim in enumerate(claims)
+    )
+    data, _result = _ask_model(gw, "check", _prompt("check_v1"), f"Sources:\n{source_text}\n\nClaims:\n{claim_text}")
     if data is None:
         return []
     raw = data.get("verdicts")
@@ -199,7 +207,7 @@ def _check_tier2(gw: Gateway, claims: list[Claim], passages: dict[str, Passage])
     return [c for i, c in enumerate(claims) if verdicts.get(i) in ("yes", "partial")]
 
 
-def _assemble(claims: list[Claim], passages: dict[str, Passage]) -> tuple[str, list[dict]]:
+def _assemble(claims: list[Claim], passages: dict[str, Passage], *, separate: bool = False) -> tuple[str, list[dict]]:
     order: list[str] = []
     parts = []
     for claim in claims:
@@ -212,10 +220,11 @@ def _assemble(claims: list[Claim], passages: dict[str, Passage]) -> tuple[str, l
                   "chapter": passages[pid].chapter, "section": passages[pid].section,
                   "page": passages[pid].page_start, "article": passages[pid].article}
                  for n, pid in enumerate(order, start=1)]
-    return " ".join(parts), citations
+    text = "\n\n".join(dict.fromkeys(parts)) if separate else " ".join(parts)
+    return text, citations
 
 
-def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
+def generate(gw: Gateway, prepared: Prepared, *, conditional_nli: bool = False) -> Iterator[Event]:
     """The model call and the post-check: shared by chat, the tutor and the chat from a quiz item.
     Needs no database. Ends with ("done", outcome)."""
     passages, steps = prepared.passages, prepared.steps
@@ -237,19 +246,30 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
     yield from _begin(steps, trace.check_step())
     claims, evidence = resolve_ids(*_read_answer(data), retrieved_ids)
     produced = len(claims)
-    claims = check_tier1(claims, evidence, prepared.check_text)
+    reasons = {}
+    original_claims = list(claims)
+    claims = check_tier1(claims, evidence, prepared.check_text, reasons)
     claims = [c for c in claims if not _PREDICTION.search(c.text)]
-    if claims and settings()["postcheck"]["tier2_enabled"]:
+    if settings()["postcheck"]["tier2_enabled"]:
+        checked = claims
+    else:
+        checked = [claim for claim in claims if conditional_nli and _NLI_TRIGGER.search(claim.text)]
+    if checked:
         try:
-            claims = _check_tier2(gw, claims, by_id)
+            verified = _check_tier2(gw, checked, by_id)
+            claims = [claim for claim in claims if claim not in checked or claim in verified]
         except GatewayError:
             yield from _end(steps, "check")
             yield ("done", ChatOutcome("insufficient_evidence", UNANSWERED_COPY, [], retrieved_ids, result, MODEL_DOWN_NOTICE))
             return
     yield from _end(steps, "check", trace.check_step(produced))
+    for i, claim in enumerate(original_claims):
+        if claim not in claims:
+            reasons.setdefault(str(i), "prediction" if _PREDICTION.search(claim.text) else "nli_rejected")
+    validation = {"removed_claims": reasons, "sent_passages": len(passages)}
     removed = produced - len(claims)
     if not claims:
-        yield ("done", _insufficient(retrieved_ids, result, claims_checked=produced, claims_removed=removed, searched=read))
+        yield ("done", ChatOutcome("insufficient_evidence", "Mình chưa tạo được lời giải có trích dẫn hợp lệ.", [], retrieved_ids, result, claims_checked=produced, claims_removed=removed, searched=read, validation_report=validation))
         return
     # Stage B, only now that stage A has answered: the learner's layout of the same claims, or stage A's.
     adapted = failure = base_text = None
@@ -264,12 +284,12 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
         adapted = failure is None
         if adapted:
             claims = layout.claims
-    text, citations = _assemble(claims, by_id)
+    text, citations = _assemble(claims, by_id, separate=prepared.paragraph_answers)
     cited = list(dict.fromkeys(by_id[c["passage_id"]].competency_code for c in citations
                                if by_id[c["passage_id"]].competency_code))
     yield ("done", ChatOutcome("answered", text, citations, retrieved_ids, result,
                                notice=REMOVED_NOTICE.format(k=removed) if removed else None,
-                               claims_checked=produced, claims_removed=removed, cited_competencies=cited,
+                               claims_checked=produced, claims_removed=removed, validation_report=validation, cited_competencies=cited,
                                adapted=adapted, adapt_failure=failure, base_text=base_text))
 
 
@@ -406,3 +426,461 @@ def prepare_quiz_chat(conn, question: dict, chosen: str | None, text: str) -> It
     yield from _end(steps, "read")
     yield ("prepared", Prepared(None, steps, "quiz_chat", system, sent.user, sent.passages,
                                 {p.id: f"{p.text}\n{item}" for p in sent.passages}))
+
+
+def _post_trim_missing(aspects: list[str], coverage: dict[str, list[str]], sent_passages: list[Passage]) -> list[str]:
+    sent_ids = {p.id for p in sent_passages}
+    missing = []
+    for i in range(len(aspects)):
+        ak = f"A{i + 1}"
+        if not any(pid in sent_ids for pid in coverage.get(ak, [])):
+            missing.append(ak)
+    return missing
+
+
+def finalize_plan(conn, scope, meta, outcome, user_message_id=None):
+    from app.chat.long_memory import forget_memory
+    from app.repo import memory, turns
+    turns.lock_learner(conn, scope.learner_id)
+    from app.repo.consent import has_current_service_consent
+    if not has_current_service_consent(conn, scope.learner_id, settings()["consent"]["version"]):
+        return False
+    state = memory.get_dialogue_state(conn, scope.session_id) or {}
+    if (memory.get_memory_epoch(conn, scope.learner_id) != scope.consent_epoch
+            or state.get("version", 0) != meta["state_version"]):
+        return False
+    plan = meta["plan"]
+    if plan.intent == "forget_request":
+        target = plan.forget_target
+        result = forget_memory(conn, scope.learner_id, scope.learner_pid, topic=target["topic"],
+                               all_memories=target["all"])
+        if user_message_id is not None:
+            conn.execute("""insert into memory_suppression (learner_id, source_message_id, scope, epoch)
+                            values (%s, %s, 'message', %s)""",
+                         (scope.learner_id, user_message_id, result["new_epoch"]))
+        outcome.text = f"Mình đã ngừng sử dụng {result['revoked_count']} mục bộ nhớ."
+    return True
+
+
+def commit_multiturn_artifacts(
+    conn,
+    scope,
+    *,
+    turn_id,
+    user_message_id: int | None,
+    assistant_message_id: int | None,
+    outcome: ChatOutcome,
+    plan,
+    base_ctx,
+) -> None:
+    """Step 35: Persist DialogueState update and enqueue bounded background memory/summary jobs."""
+    from app.repo import memory as memory_repo
+
+    if plan.intent in ("greeting", "forget_request"):
+        return
+    if outcome.state == "needs_clarification":
+        original = conn.execute("select text from chat_message where id=%s and session_id=%s and role='user'",
+                                (user_message_id, scope.session_id)).fetchone()
+        pending = {
+            "original_question": original["text"] if original else plan.resolved_question,
+            "original_user_message_id": user_message_id,
+            "clarification_question": outcome.text,
+            "options": outcome.clarify_options,
+        }
+        memory_repo.upsert_dialogue_state(
+            conn,
+            scope.session_id,
+            active_topic=plan.active_topic,
+            active_entities=plan.active_entities,
+            last_corpus_version=scope.corpus_version,
+            pending_clarification=pending,
+        )
+    elif outcome.state == "answered":
+        memory_repo.upsert_dialogue_state(
+            conn,
+            scope.session_id,
+            active_topic=plan.active_topic,
+            active_entities=plan.active_entities,
+            last_answer_message_id=assistant_message_id,
+            last_passage_ids=[c["passage_id"] for c in outcome.citations],
+            last_corpus_version=scope.corpus_version,
+            clear_pending=True,
+        )
+
+    mem_cfg = settings()["memory_management"]
+    if not mem_cfg["enabled"]:
+        return
+
+    if scope.in_session_allowed and (
+        base_ctx.total_tokens > mem_cfg["summary_soft_tokens"]
+        and len(base_ctx.all_unsummarized) >= mem_cfg["recent_tail_messages"]
+    ):
+        memory_repo.enqueue_memory_job(
+            conn,
+            job_type="summary",
+            learner_id=scope.learner_id,
+            session_id=scope.session_id,
+            turn_id=turn_id,
+            idempotency_key=f"summary:{scope.session_id}:{turn_id}",
+            expected_epoch=scope.consent_epoch,
+            payload={"module_id": scope.module_id, "corpus_version": scope.corpus_version},
+        )
+
+    if scope.cross_session_allowed and user_message_id is not None and outcome.state != "declined":
+        memory_repo.enqueue_memory_job(
+            conn,
+            job_type="remember",
+            learner_id=scope.learner_id,
+            session_id=scope.session_id,
+            turn_id=turn_id,
+            idempotency_key=f"remember:{scope.learner_id}:{turn_id}",
+            expected_epoch=scope.consent_epoch,
+            payload={
+                "module_id": scope.module_id,
+                "source_message_ids": [user_message_id],
+            },
+        )
+
+
+def _answer_with_requirements(gw, prepared, requirements, raw_question):
+    from app.chat.compose import estimate_tokens, budget
+
+    def prepare_candidate(instruction):
+        # Keep the same evidence for a rewrite. If the instructions would overflow the
+        # prompt limit, stop before asking the model to reason over a truncated source.
+        candidate = replace(prepared, user=instruction + "\n" + prepared.user)
+        if estimate_tokens(candidate.system + candidate.user) > budget():
+            return None
+        return candidate
+
+    instructions = {
+        "example": "Bắt đầu một nhận định bằng «Ví dụ». Dùng một ví dụ thực sự có trong nguồn, gồm dữ liệu, cách tính nếu có và kết quả. Trích đúng câu chứa ví dụ.",
+        "compare": "Nêu điểm khác nhau ngay trong cùng một nhận định; đối chiếu theo cùng tiêu chí, chẳng hạn nhóm hoặc mẫu số.",
+        "simplify": "Chia ý thành câu ngắn. Với mỗi thuật ngữ, giải nghĩa bằng từ quen thuộc hoặc đặt một câu hỏi ngắn rồi trả lời. Giữ đúng ý chính.",
+    }
+    needs = {key: instructions[key] for key in requirements}
+    request = "\nYêu cầu gốc: " + raw_question + "\n" + "\n".join(needs.values())
+    examples = {}
+    if "example" in needs:
+        for passage in prepared.passages:
+            match = re.search(
+                r"\bVí dụ(?: với số liệu giả định)?[:：][^\n]{12,299}?[.!?](?=\s|$)", passage.text, re.I
+            )
+            if match:
+                examples[passage.id] = match.group()
+            if len(examples) == 2:
+                break
+        if examples:
+            request += "\nCác ví dụ có sẵn trong nguồn để chọn:\n" + "\n".join(f"[{pid}] {quote}" for pid, quote in examples.items())
+    if needs:
+        # The learner has already chosen how this answer should be presented.
+        prepared = replace(prepared, paragraph_answers=True, policy=None, system=_prompt("answer_followup_v1"))
+    candidate = prepare_candidate(request) if needs else prepared
+    if candidate is None:
+        return ChatOutcome("insufficient_evidence", UNANSWERED_COPY, [], [],
+                           notice="Yêu cầu và đoạn nguồn vượt giới hạn ngữ cảnh.")
+    original_steps = len(prepared.steps)
+    for attempt in range(2):
+        del prepared.steps[original_steps:]
+        outcome = next(value for kind, value in generate(
+            gw, candidate, conditional_nli=settings()["multiturn"]["conditional_nli"]
+        ) if kind == "done")
+        missing = list(needs)
+        if outcome.state == "answered":
+            if not needs:
+                return outcome
+            if examples and not re.search(r"\bví dụ\b", outcome.text, re.IGNORECASE):
+                # A verbatim example from a source already used in the answer has
+                # direct provenance. The completion check still assesses relevance.
+                for citation in outcome.citations:
+                    quote = examples.get(citation["passage_id"])
+                    if quote:
+                        outcome.text += f"\n\n{quote} [{citation['n']}]"
+                        break
+            try:
+                report, _ = _ask_model(gw, "check",
+                    "Chấm theo từng yêu cầu đối với câu trả lời cuối. Chỉ trả JSON với chính các khóa được yêu cầu "
+                    "và giá trị boolean (ví dụ {\"example\":true,\"compare\":false}). "
+                    "example=true khi có tình huống cụ thể và giải thích. compare=true khi có điểm khác nhau rõ ràng. "
+                    "simplify=true khi các ý được diễn đạt bằng các câu ngắn và từ thông dụng. "
+                    "Cho phép giữ tên thuật ngữ đang được giải thích, và không yêu cầu thêm ví dụ cho simplify.",
+                    json.dumps({"question": raw_question, "target": prepared.question,
+                                "requirements": list(needs), "answer": outcome.text}, ensure_ascii=False))
+            except GatewayError:
+                return ChatOutcome(
+                    "insufficient_evidence", UNANSWERED_COPY, [], outcome.retrieved_ids, outcome.model,
+                    notice="Không kiểm tra được mức độ đáp ứng yêu cầu lúc này.",
+                    searched=_read_searched(prepared.passages),
+                    validation_report={**outcome.validation_report, "failure_stage": "completion_check"},
+                )
+            missing = [key for key in needs if not report or report.get(key) is not True]
+            outcome.validation_report.update(completion={key: key not in missing for key in needs}, repair_used=bool(attempt))
+            if not missing:
+                return outcome
+        elif not outcome.claims_checked and (outcome.notice or not needs or attempt):
+            return outcome
+        if attempt == 0:
+            repair = "\nSửa bản trước. Bổ sung yêu cầu còn thiếu và chép đúng câu nguồn cho mỗi ý. "
+            repair += " ".join(instructions[key] for key in missing)
+            repaired = prepare_candidate(repair + request)
+            if repaired is None:
+                break
+            candidate = repaired
+    return ChatOutcome("insufficient_evidence", "Mình chưa tạo được lời giải đáp ứng yêu cầu có trích dẫn hợp lệ.",
+                       [], outcome.retrieved_ids, outcome.model, claims_checked=outcome.claims_checked,
+                       claims_removed=outcome.claims_removed, searched=_read_searched(prepared.passages),
+                       validation_report={**outcome.validation_report, "failure_stage": "answer_validation",
+                                          "repair_used": bool(attempt)})
+
+
+def run_multiturn_turn(
+    conn,
+    gw: Gateway,
+    scope,
+    raw_question: str,
+    now,
+    *,
+    vector_fn=None,
+    detail: bool = False,
+    user_message_id: int | None = None,
+    allow_foreground_compact: bool = True,
+    mode: str = "auto",
+) -> tuple[ChatOutcome, list[Step], dict]:
+    """Execute the full 36-step Multi-Turn + Hierarchical Adaptive Memory pipeline."""
+    from app.chat import rerank
+    from app.chat.retrieval import expand_linked_chunks, multi_query_find
+    from app.chat.router import RoutePlan, plan_turn
+    from app.chat.session_summary import (build_base_context, compose_context_snapshot,
+                                          run_incremental_summary, should_compact)
+
+    if is_patient_specific(raw_question, _pregate_rules()):
+        return (ChatOutcome("declined", DECLINED_COPY, [], []), [], {"intent": "declined"})
+
+    steps: list[Step] = []
+    # 07-10: Read DialogueState, SessionSummary, tail; foreground compact only if over hard budget.
+    base_ctx = build_base_context(conn, scope, user_message_id)
+    compacted = False
+    if allow_foreground_compact and should_compact(base_ctx, raw_question, hard=True):
+        run_incremental_summary(conn, gw, scope, force=True, before_message_id=user_message_id)
+        base_ctx = build_base_context(conn, scope, user_message_id)
+        compacted = True
+    snapshot = compose_context_snapshot(base_ctx, raw_question, compacted=compacted)
+
+    # 11-15 (+ L04-L12): Router + optional 1-round Recall.
+    plan = plan_turn(conn, gw, scope, base_ctx, snapshot, raw_question, now, vector_fn=vector_fn)
+    requested = {"don_gian": "simplify", "so_sanh": "compare", "vi_du": "example"}.get(mode)
+    if requested and plan.intent in ("knowledge", "rephrase"):
+        plan = replace(plan, response_requirements=tuple(dict.fromkeys((*plan.response_requirements, requested))))
+    meta = {"state_version": (base_ctx.dialogue_state or {}).get("version", 0), "plan": plan, "rescue_used": False, "missing_aspects": []}
+
+    if plan.intent == "greeting":
+        return ChatOutcome("answered", "Chào bạn! Bạn muốn mình hỗ trợ chủ đề nào hôm nay?", [], []), steps, meta
+
+    if plan.intent == "error":
+        return (
+            ChatOutcome("insufficient_evidence", UNANSWERED_COPY, [], [], notice=MODEL_DOWN_NOTICE),
+            steps,
+            meta,
+        )
+
+    if plan.intent == "forget_request":
+        return ChatOutcome("answered", "", [], []), steps, meta
+
+    if plan.intent == "clarification":
+        return (
+            ChatOutcome(
+                "needs_clarification",
+                plan.clarification_question or "Bạn muốn hỏi rõ hơn về nội dung nào?",
+                [],
+                [],
+                clarify_options=plan.clarification_options,
+            ),
+            steps,
+            meta,
+        )
+
+    # Rephrase branch: reuse cited passages only when message belongs to session and release keeps them visible.
+    if plan.intent == "rephrase":
+        target_id = plan.target_message_id or (
+            base_ctx.dialogue_state["last_answer_message_id"] if base_ctx.dialogue_state else None
+        )
+        if target_id is None:
+            target_id = next((m["id"] for m in reversed(base_ctx.all_unsummarized)
+                              if m["role"] == "assistant" and m["state"] == "answered" and m["citations"]), None)
+        if target_id is not None:
+            row = conn.execute(
+                """select text, citations from chat_message
+                   where id = %s and session_id = %s and role = 'assistant' and state = 'answered'
+                     and (%s::bigint is null or id < %s)
+                     and not exists (select 1 from memory_suppression where source_message_id=chat_message.id)""",
+                (target_id, scope.session_id, user_message_id, user_message_id),
+            ).fetchone()
+            ids = [c["passage_id"] for c in (row["citations"] or [])] if row else []
+            corpus.scope(conn, scope.corpus_version)
+            by_id = get_passages(conn, ids) if ids else {}
+            if row and ids and len(by_id) == len(set(ids)):
+                passages = [by_id[pid] for pid in ids]
+                system = _prompt("answer_v1")
+                sent = compose(
+                    [
+                        Part("instruction", f"Yêu cầu trình bày lại: {plan.resolved_question}\n"),
+                        Part("previous_answer", f"Trả lời trước: {row['text']}\n"),
+                    ],
+                    passages,
+                    system=system,
+                )
+                prepared = Prepared(None, steps, "answer", system, sent.user, sent.passages,
+                                    {p.id: p.text for p in sent.passages}, plan.resolved_question, None)
+                return _answer_with_requirements(gw, prepared, plan.response_requirements, raw_question), steps, meta
+        # Fallback to knowledge retrieval if previous passages are unavailable in pinned release.
+        plan = RoutePlan(
+            intent="knowledge",
+            response_requirements=plan.response_requirements,
+            resolved_question=plan.resolved_question or raw_question,
+            required_aspects=[plan.resolved_question or raw_question],
+            queries=[plan.resolved_question or raw_question],
+            active_topic=plan.active_topic,
+            active_entities=plan.active_entities,
+        )
+        meta["plan"] = plan
+
+    # 16-30: Knowledge retrieval -> Multi-Query RRF -> Tag-Aware Aspect Rerank -> Linked Chunks -> Gate & 1x Rescue
+    glossary = content.glossary(conn)
+    mt_cfg = settings()["multiturn"]
+    rr_cfg = rerank.cfg()
+    pool_limit = mt_cfg.get("rerank_pool", rr_cfg["pool"])
+    rr_chars = mt_cfg.get("rerank_passage_chars", rr_cfg["passage_chars"])
+    module = content.module(conn, scope.module_id) if scope.module_id else None
+    scope_docs = content.documents_in_scope(conn, scope.module_id)
+    list(_begin(steps, trace.search_step(len(scope_docs), module["short_name"] if module else None)))
+    if vector_fn is None and hasattr(gw, "embed") and conn.execute(
+        "select 1 from embedding_index where corpus_version=%s and completed_at is not null limit 1",
+        (scope.corpus_version,),
+    ).fetchone():
+        def vector_fn(query):
+            result = gw.embed([query])
+            return result.vectors[0], result.model, result.revision
+
+    pool, pool_meta = multi_query_find(
+        conn,
+        plan.queries,
+        glossary,
+        vector_fn=vector_fn,
+        corpus_version=scope.corpus_version,
+        module_id=scope.module_id,
+        top_k=pool_limit,
+        rrf_k=mt_cfg["rrf_k"],
+    )
+    list(_end(steps, "search"))
+    def _ask_rerank(system, user):
+        return _ask_model(gw, "rerank_aspects", system, user)[0]
+
+    ranked = rerank.apply_aspect_rerank(
+        _ask_rerank, plan.resolved_question, plan.required_aspects, pool, metadata=pool_meta, passage_chars=rr_chars
+    )
+    rerank_failed = ranked.failure is not None
+    # Step 25-26: Expand linked chunks in the same release/revision, re-rank if new passages joined.
+    expanded = expand_linked_chunks(conn, ranked.found.passages, metadata=pool_meta)
+    coverage = dict(ranked.aspect_coverage)
+    if len(expanded) > len(ranked.found.passages) and not rerank_failed:
+        expanded_pool = Found(expanded, ranked.found.nearest)
+        ranked2 = rerank.apply_aspect_rerank(
+            _ask_rerank, plan.resolved_question, plan.required_aspects, expanded_pool,
+            metadata=pool_meta, passage_chars=rr_chars,
+        )
+        if ranked2.failure is None and not ranked2.gated and ranked2.found.passages:
+            selected_passages = ranked2.found.passages
+            coverage = dict(ranked2.aspect_coverage)
+        else:
+            selected_passages = expanded
+    else:
+        selected_passages = expanded if len(expanded) > len(ranked.found.passages) else ranked.found.passages
+
+    # Step 27-28: Compose EvidencePack within token budget and verify aspect coverage AFTER trimming.
+    system = _prompt("answer_v1")
+    parts = [Part("question", f"Câu hỏi: {plan.resolved_question}\n")]
+    if detail:
+        parts.append(Part("instruction", "Yêu cầu thêm: giải thích chi tiết hơn câu trả lời trước.\n"))
+    parts.append(Part("instruction", "\n"))
+    sent = compose(parts, selected_passages, system=system)
+    missing = _post_trim_missing(plan.required_aspects, coverage, sent.passages)
+
+    # Step 29: Rescue at most once when any required aspect is still missing.
+    rescue_used = False
+    if missing and mt_cfg["max_rescue_rounds"] >= 1:
+        rescue_used = True
+        rescue_queries = [
+            f"{plan.resolved_question} {plan.required_aspects[int(ak[1:]) - 1]}"
+            for ak in missing if int(ak[1:]) - 1 < len(plan.required_aspects)
+        ]
+        if rescue_queries:
+            rescue_pool, rescue_meta = multi_query_find(
+                conn,
+                rescue_queries,
+                glossary,
+                vector_fn=vector_fn,
+                corpus_version=scope.corpus_version,
+                module_id=scope.module_id,
+                top_k=pool_limit,
+                rrf_k=mt_cfg["rrf_k"],
+            )
+            seen_ids = {p.id for p in selected_passages}
+            fresh = [p for p in rescue_pool.passages if p.id not in seen_ids]
+            retained = list(selected_passages[:pool_limit // 2]) if fresh else list(selected_passages)
+            merged = (retained + fresh + list(selected_passages[len(retained):]))[:pool_limit]
+            merged_meta = {**pool_meta, **rescue_meta}
+            reranked_rescue = rerank.apply_aspect_rerank(
+                _ask_rerank,
+                plan.resolved_question,
+                plan.required_aspects,
+                Found(merged, pool.nearest),
+                metadata=merged_meta,
+                passage_chars=rr_chars,
+            )
+            if reranked_rescue.failure is None and not reranked_rescue.gated and reranked_rescue.found.passages:
+                selected_passages = reranked_rescue.found.passages
+                coverage = dict(reranked_rescue.aspect_coverage)
+                sent = compose(parts, selected_passages, system=system)
+                missing = _post_trim_missing(plan.required_aspects, coverage, sent.passages)
+
+    meta["rescue_used"] = rescue_used
+    meta["aspect_coverage"] = coverage
+    meta["missing_aspects"] = missing
+
+    # Step 30: Evidence Gate — stop if any required aspect still lacks evidence.
+    if missing or not sent.passages:
+        return (
+            ChatOutcome(
+                "insufficient_evidence",
+                "Mình chưa kiểm tra được độ phù hợp của các đoạn nguồn." if rerank_failed else INSUFFICIENT_COPY,
+                [],
+                [p.id for p in selected_passages],
+                searched=_read_searched(selected_passages),
+                nearest_chapter=_nearest(selected_passages[0] if selected_passages else None),
+            ),
+            steps,
+            meta,
+        )
+
+    list(_begin(steps, trace.read_step(sent.passages)))
+    list(_end(steps, "read"))
+
+    # Step 31-34: Stage A + Postcheck + Stage B (with consent) + Conditional NLI.
+    policy = personalize.for_turn(
+        conn,
+        scope.learner_id,
+        list(dict.fromkeys(p.competency_code for p in sent.passages if p.competency_code)),
+        normalise(plan.resolved_question, glossary),
+    )
+    prepared = Prepared(
+        None,
+        steps,
+        "answer",
+        system,
+        sent.user,
+        sent.passages,
+        {p.id: p.text for p in sent.passages},
+        plan.resolved_question,
+        policy,
+    )
+    return _answer_with_requirements(gw, prepared, plan.response_requirements, raw_question), steps, meta

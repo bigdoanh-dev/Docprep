@@ -70,6 +70,7 @@ def ask_question(request: Request, session_id: int, body: NewChatMessage, x_mock
                                         now, body.clarifies_message_id))
     if replay is not None:
         return sse_from(request, lambda connect: iter(replay))
+    session["mode"] = body.mode
     return sse_from(request, lambda connect: chat_delivery.remember(
         connect, idempotency_key, learner["pseudonym_id"], route, payload,
         chat_service.answer_events(connect, request.app.state.model_slots, gateway, learner,

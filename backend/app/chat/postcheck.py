@@ -79,18 +79,24 @@ def _squash(s: str) -> str:
     return " ".join(s.translate(_TYPOGRAPHY).split()).casefold()
 
 
-def check_tier1(claims: list[Claim], evidence: list[Evidence], passages: dict[str, str]) -> list[Claim]:
+def check_tier1(claims: list[Claim], evidence: list[Evidence], passages: dict[str, str], reasons: dict | None = None) -> list[Claim]:
     supported_ids = {e.passage_id for e in evidence
                      if e.passage_id in passages and len(e.quote.split()) >= MIN_QUOTE_WORDS
                      and _squash(e.quote) in _squash(passages[e.passage_id])}
     kept = []
-    for claim in claims:
+    for i, claim in enumerate(claims):
         if not claim.passage_ids or any(pid not in passages for pid in claim.passage_ids):
+            if reasons is not None:
+                reasons[str(i)] = "source_id_invalid"
             continue
         if not set(claim.passage_ids) <= supported_ids:  # every citation shown needs its own quote
+            if reasons is not None:
+                reasons[str(i)] = "quote_mismatch"
             continue
         cited_text = " ".join(passages[pid] for pid in claim.passage_ids)
         if not numbers_in(claim.text) <= numbers_in(cited_text):
+            if reasons is not None:
+                reasons[str(i)] = "number_mismatch"
             continue
         kept.append(claim)
     return kept

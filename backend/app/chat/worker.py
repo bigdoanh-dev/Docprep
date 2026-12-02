@@ -125,6 +125,8 @@ class ChatWorker:
         self.draining = False
         self.last_tick = 0.0
         self.executor = ThreadPoolExecutor(max_workers=cfg.active, thread_name_prefix="ai-turn")
+        self.memory_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="memory-outbox")
+        self.memory_job = None
         self.jobs = {}
         self.thread = threading.Thread(target=self.loop, name="ai-dispatch", daemon=False)
 
@@ -148,6 +150,7 @@ class ChatWorker:
         if self.thread.is_alive():
             self.thread.join()
         self.executor.shutdown(wait=True)
+        self.memory_executor.shutdown(wait=True)
 
     @contextmanager
     def recovery_connection(self):
@@ -248,10 +251,20 @@ class ChatWorker:
                         if hasattr(self, "queue_wait_metric"):
                             self.queue_wait_metric.observe((turn['heartbeat_at'] - turn['created_at']).total_seconds())
                         self.jobs[str(turn["id"])] = self.executor.submit(self.run, turn)
+                if not self.draining and settings().get("memory_management", {}).get("enabled"):
+                    if self.memory_job is None or self.memory_job.done():
+                        self.memory_job = self.memory_executor.submit(self.process_memory_outbox_once)
             except Exception as exc:
                 # Only the exception class is logged; SQL/provider exceptions may contain user data or URLs.
                 log.warning("dispatch_unavailable", extra={"error_type": type(exc).__name__})
             self.stop.wait(0.2)
+
+    def process_memory_outbox_once(self, *, gateway=None, limit: int = 5) -> int:
+        """Process pending background summary / remember / cleanup jobs without blocking SSE."""
+        from app.chat.memory_jobs import drain
+
+        gw = gateway or (self.gateway_factory() if self.cfg.provider != "disabled" else None)
+        return drain(self.pool.connection, gw, limit)
 
     def check(self, turn):
         with self.pool.connection() as conn:
@@ -366,7 +379,27 @@ class ChatWorker:
                 return
             generated = False
             retrieval_eval = None
-            if turn["kind"] == "hint":
+            multi = None
+            if (turn["kind"] == "chat" and self.cfg.provider in ("ollama", "anthropic", "google")
+                    and settings()["multiturn"]["enabled"]):
+                from app.chat.memory_scope import resolve_scope
+                with self.pool.connection() as conn:
+                    learner = turns.guard(conn, turn["learner_id"], utcnow())
+                    session = chat.own_session(conn, learner["pseudonym_id"], turn["session_id"])
+                    first_quiz = session["question_id"] and not chat.has_answer(conn, session["id"])
+                    if not first_quiz and turn["payload"].get("mode", "auto") in ("auto", "don_gian", "vi_du", "so_sanh"):
+                        scope = resolve_scope(conn, learner["id"], learner["pseudonym_id"], session["id"],
+                                              session["module_id"], turn["payload"]["_corpus_version"])
+                        multi = scope
+            if multi is not None:
+                from app.chat.turn_io import execute_turn
+                outcome, steps, plan_meta = execute_turn(
+                    self.pool.connection, TurnGateway(self, turn), multi, turn["payload"]["text"], utcnow(),
+                    mode=turn["payload"].get("mode", "auto"), user_message_id=turn["payload"].get("_user_message_id"),
+                    detail=turn["payload"].get("detail", False))
+                for step in steps:
+                    self.coord.emit(turn["id"], "step", trace.event(step, "done"))
+            elif turn["kind"] == "hint":
                 outcome, steps, generated = self.make_hint(turn)
             else:
                 pending = []
@@ -440,6 +473,9 @@ class ChatWorker:
                 current = conn.execute("select * from ai_turn where id=%s for update", (turn["id"],)).fetchone()
                 if not current or current["status"] != "running" or current["fence"] != turn["fence"]:
                     raise TurnStopped("ai_cancelled")
+                if multi is not None and plan_meta.get("plan"):
+                    if not pipeline.finalize_plan(conn, multi, plan_meta, outcome, turn["payload"].get("_user_message_id")):
+                        raise TurnStopped("ai_cancelled")
                 model = outcome.model
                 outcome.text = clean_tree(outcome.text)
                 steps_snapshot = trace.stored(steps)
@@ -457,7 +493,43 @@ class ChatWorker:
                     prompt_version=model.prompt_version if model else None, corpus_version=turn['payload'].get('_corpus_version',settings()['corpus_version']),
                     latency_ms=model.latency_ms if model else None, tokens_in=model.tokens_in if model else None,
                     tokens_out=model.tokens_out if model else None, cost=model.cost if model else None)
-                conn.execute("update chat_message set ai_turn_id=%s where id=%s", (turn["id"], mid))
+                conn.execute("update chat_message set ai_turn_id=%s, validation_report=%s where id=%s",
+                             (turn["id"], Jsonb(outcome.validation_report), mid))
+                if turn["kind"] == "chat" and turn["session_id"] and settings().get("memory_management", {}).get("enabled"):
+                    from app.chat.memory_scope import resolve_scope
+                    from app.chat.router import RoutePlan
+                    from app.chat.session_summary import build_base_context
+                    sess_row = conn.execute(
+                        "select module_id from chat_session where id=%s",
+                        (turn["session_id"],),
+                    ).fetchone()
+                    scope = resolve_scope(
+                        conn,
+                        learner["id"],
+                        learner["pseudonym_id"],
+                        turn["session_id"],
+                        sess_row["module_id"] if sess_row else None,
+                        turn["payload"].get("_corpus_version", settings()["corpus_version"]),
+                    )
+                    if multi is not None and multi.consent_epoch != scope.consent_epoch and plan_meta.get("plan") and plan_meta["plan"].intent != "forget_request":
+                        raise TurnStopped("ai_cancelled")
+                    base_ctx = build_base_context(conn, scope)
+                    fallback_plan = RoutePlan(
+                        intent="knowledge",
+                        resolved_question=turn["payload"].get("text", ""),
+                        required_aspects=[],
+                        queries=[],
+                    )
+                    pipeline.commit_multiturn_artifacts(
+                        conn,
+                        scope,
+                        turn_id=turn["id"],
+                        user_message_id=turn["payload"].get("_user_message_id"),
+                        assistant_message_id=mid,
+                        outcome=outcome,
+                        plan=(plan_meta.get("plan") or fallback_plan) if multi is not None else fallback_plan,
+                        base_ctx=base_ctx,
+                    )
                 offers = []
                 if turn["kind"] == "chat":
                     try:
