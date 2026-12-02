@@ -25,6 +25,9 @@ EXPECTED: set[tuple[str, str]] = {
     ("POST", "/v1/chat/suggestions/{suggestion_id}/accept"),
     ("GET", "/v1/passages/{passage_id}"),
     ("POST", "/v1/messages/{message_id}/rating"),
+    ("GET", "/v1/memory"),
+    ("DELETE", "/v1/memory/{memory_id}"),
+    ("POST", "/v1/memory/forget"),
     # học phần, units, tutor
     ("GET", "/v1/modules"),
     ("GET", "/v1/modules/{module_id}"),
@@ -123,6 +126,9 @@ IMPLEMENTED: set[tuple[str, str]] = {
     # phase 7A: the chat contract additions
     ("POST", "/v1/chat/suggestions/{suggestion_id}/accept"),
     ("POST", "/v1/messages/{message_id}/rating"),
+    ("GET", "/v1/memory"),
+    ("DELETE", "/v1/memory/{memory_id}"),
+    ("POST", "/v1/memory/forget"),
     # phase 6B: the ministry dashboard
     ("GET", "/v1/admin/dashboard/overview"),
     ("GET", "/v1/admin/dashboard/export"),

@@ -26,7 +26,7 @@ IDEMPOTENT = {
 
 
 def test_the_contract_has_all_56_operations_and_only_those_can_be_implemented():
-    assert len(EXPECTED) == 56
+    assert len(EXPECTED) == 59
     assert IMPLEMENTED <= EXPECTED
 
 
@@ -97,11 +97,12 @@ PHASE_5B = {
 
 def test_the_operations_of_phases_3_to_7_are_implemented():
     assert (len(PHASE_4), len(PHASE_5A), len(PHASE_5B)) == (21, 7, 5)
-    assert IMPLEMENTED == PHASE_3 | PHASE_4 | PHASE_5A | PHASE_5B | PHASE_6 | PHASE_7 and len(IMPLEMENTED) == 49
+    assert IMPLEMENTED == PHASE_3 | PHASE_4 | PHASE_5A | PHASE_5B | PHASE_6 | PHASE_7 | PHASE_8 and len(IMPLEMENTED) == 52
 
 
 PHASE_6 = {("GET", "/v1/admin/dashboard/overview"), ("GET", "/v1/admin/dashboard/export")}
 PHASE_7 = {("POST", "/v1/chat/suggestions/{suggestion_id}/accept"), ("POST", "/v1/messages/{message_id}/rating")}
+PHASE_8 = {("GET", "/v1/memory"), ("DELETE", "/v1/memory/{memory_id}"), ("POST", "/v1/memory/forget")}
 
 CONFLICTS = {
     ("post", "/v1/chat/suggestions/{suggestion_id}/accept"): ["nothing_to_practise", "tomorrow_taken"],

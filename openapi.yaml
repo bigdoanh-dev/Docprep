@@ -50,7 +50,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -89,7 +89,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -128,7 +128,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -171,7 +171,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -216,7 +216,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -260,7 +260,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -311,7 +311,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`consent_version_outdated`: the texts changed since the client fetched them; show the current ones.'
           content:
@@ -369,7 +369,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -406,7 +406,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -446,7 +446,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -492,7 +492,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -533,7 +533,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -574,7 +574,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -615,7 +615,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -656,7 +656,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -718,7 +718,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`set_completed`: the set was already finished.'
           content:
@@ -761,7 +761,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -813,7 +813,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -877,7 +877,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`set_completed`: the set was already finished.'
           content:
@@ -931,7 +931,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1021,7 +1021,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1069,7 +1069,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1117,7 +1117,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1181,7 +1181,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`not_current_item`: the item answered is not the step the learner is on.'
           content:
@@ -1251,7 +1251,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1299,7 +1299,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`nothing_to_practise`: no approved question of the competency is left to ask. `tomorrow_taken`: tomorrow''s
             session already has a topic added from chat.'
@@ -1349,7 +1349,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -1390,7 +1390,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -1448,7 +1448,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`no_attempts_left`: the form allows no further attempt. `form_unavailable`: the form lists a question
             that has no approved version at the moment.'
@@ -1503,7 +1503,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1573,7 +1573,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`attempt_closed`: the attempt was already handed in, by the learner or at its deadline.'
           content:
@@ -1627,7 +1627,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1675,7 +1675,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`attempt_open`: the attempt has not been handed in yet.'
           content:
@@ -1735,7 +1735,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`attempt_open`: the attempt has not been handed in yet.'
           content:
@@ -1801,7 +1801,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1865,7 +1865,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1919,7 +1919,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -1956,7 +1956,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -2012,7 +2012,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -2049,7 +2049,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -2149,7 +2149,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - reviewer
       - admin
@@ -2206,7 +2206,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - reviewer
       - admin
@@ -2261,7 +2261,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - reviewer
       - admin
@@ -2321,7 +2321,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - reviewer
       - admin
@@ -2365,7 +2365,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -2417,7 +2417,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - admin
       security:
@@ -2503,7 +2503,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - ministry_viewer
       - admin
@@ -2599,7 +2599,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - ministry_viewer
       - admin
@@ -2647,7 +2647,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '409':
           description: '`not_answered`: `question_id` names a question the learner has not answered yet. `tutor_unavailable`:
             that question is part of an exam the learner is sitting.'
@@ -2712,7 +2712,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -2777,7 +2777,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -2846,7 +2846,7 @@ paths:
             text/event-stream:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '501':
           description: tutor_mode_not_supported; use Business practice/exam workflows.
           content:
@@ -2924,7 +2924,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -2978,11 +2978,147 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
       - bearer: []
+  /v1/memory:
+    get:
+      tags:
+      - memory
+      summary: List active learner memories
+      operationId: list_memories
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryList'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - bearer: []
+      x-roles:
+      - learner
+  /v1/memory/{memory_id}:
+    delete:
+      tags:
+      - memory
+      summary: Forget one learner memory
+      operationId: delete_memory
+      parameters:
+      - name: memory_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Memory Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgetResult'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Unprocessable Entity
+      x-roles:
+      - learner
+      security:
+      - bearer: []
+  /v1/memory/forget:
+    post:
+      tags:
+      - memory
+      summary: Forget memories by scope
+      operationId: forget_memories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgetRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgetResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - bearer: []
+      x-roles:
+      - learner
   /v1/items/{question_id}/explain:
     post:
       tags:
@@ -3042,7 +3178,7 @@ paths:
             text/event-stream:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '501':
           description: tutor_mode_not_supported; use Business practice/exam workflows.
           content:
@@ -3130,7 +3266,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '501':
           description: tutor_mode_not_supported; use Business practice/exam workflows.
           content:
@@ -3197,7 +3333,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '422':
-          description: Unprocessable Content
+          description: Unprocessable Entity
           content:
             application/json:
               schema:
@@ -3280,7 +3416,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '501':
           description: tutor_mode_not_supported; use Business practice/exam workflows.
           content:
@@ -3358,7 +3494,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '501':
           description: tutor_mode_not_supported; use Business practice/exam workflows.
           content:
@@ -3451,7 +3587,7 @@ paths:
             text/event-stream:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Content
+          description: Unprocessable Entity
         '501':
           description: tutor_mode_not_supported; use Business practice/exam workflows.
           content:
@@ -9386,6 +9522,62 @@ components:
       - title
       - updated_at
       title: ChatSessionSummary
+    ForgetRequest:
+      properties:
+        memory_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Memory Id
+        topic:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Topic
+        all:
+          type: boolean
+          title: All
+          default: false
+        mode:
+          type: string
+          enum:
+          - revoked
+          - deleted
+          title: Mode
+          default: revoked
+      additionalProperties: false
+      type: object
+      title: ForgetRequest
+      examples:
+      - all: false
+        mode: revoked
+        topic: giá trị dự báo dương
+    ForgetResult:
+      properties:
+        revoked_count:
+          type: integer
+          title: Revoked Count
+        new_epoch:
+          type: integer
+          title: New Epoch
+        mode:
+          type: string
+          enum:
+          - revoked
+          - deleted
+          title: Mode
+      type: object
+      required:
+      - revoked_count
+      - new_epoch
+      - mode
+      title: ForgetResult
+      examples:
+      - mode: revoked
+        new_epoch: 2
+        revoked_count: 1
     Hint:
       properties:
         text:
@@ -9418,6 +9610,106 @@ components:
           section: 2.1 Tỷ lệ hiện mắc
         generated: true
         text: 'Hãy xác định mẫu số trước: đó là toàn bộ dân số của xã tại thời điểm khảo sát.'
+    MemoryItem:
+      properties:
+        id:
+          type: string
+          title: Id
+        memory_type:
+          type: string
+          enum:
+          - learning_open_question
+          - learning_goal
+          - learning_preference
+          - correction
+          title: Memory Type
+        purpose:
+          type: string
+          enum:
+          - cross_session_context
+          - personalization_preference
+          title: Purpose
+        module_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Module Id
+        semantic_key:
+          type: string
+          title: Semantic Key
+        content:
+          type: string
+          title: Content
+        source_session_id:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Source Session Id
+        source_message_ids:
+          items:
+            type: integer
+          type: array
+          title: Source Message Ids
+        status:
+          type: string
+          enum:
+          - active
+          - superseded
+          - archived
+          - revoked
+          - deleted
+          title: Status
+        version:
+          type: integer
+          title: Version
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - memory_type
+      - purpose
+      - module_id
+      - semantic_key
+      - content
+      - source_session_id
+      - source_message_ids
+      - status
+      - version
+      - created_at
+      title: MemoryItem
+    MemoryList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/MemoryItem'
+          type: array
+          title: Items
+        memory_epoch:
+          type: integer
+          title: Memory Epoch
+      type: object
+      required:
+      - items
+      - memory_epoch
+      title: MemoryList
+      examples:
+      - items:
+        - content: Muốn học tiếp giá trị dự báo dương
+          created_at: '2026-10-10T02:05:00Z'
+          id: 00000000-0000-4000-8000-000000000103
+          memory_type: learning_open_question
+          module_id: g1
+          purpose: cross_session_context
+          semantic_key: gia tri du bao duong
+          source_message_ids:
+          - 128
+          source_session_id: 42
+          status: active
+          version: 1
+        memory_epoch: 1
     NewChatMessage:
       properties:
         text:

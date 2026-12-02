@@ -170,7 +170,7 @@ test("a stored message gives the view the live turn gave", () => {
 });
 
 test("the chip says what was checked, or the last thing done", () => {
-  assert.equal(chipLabel(play(LIVE)), "Đã tra 1 nguồn · kiểm tra 2 nhận định");
+  assert.equal(chipLabel(play(LIVE)), "Trích dẫn 1 đoạn · giữ 1/2 nhận định");
   const searchedOnly = play([
     ["step", step("s1", "search", "Đã tìm trong 9 tài liệu", "done")],
     [

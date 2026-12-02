@@ -197,6 +197,6 @@ export function fromStored(message: StoredMessage): TurnView {
 /** The chip above an answer: what was checked; or, when the model produced nothing to check, the last thing done. */
 export function chipLabel(view: TurnView): string | null {
   if (view.summary)
-    return `Đã tra ${view.summary.sources} nguồn · kiểm tra ${view.summary.claims_checked} nhận định`;
+    return `Trích dẫn ${view.summary.sources} đoạn · giữ ${view.summary.claims_checked - view.summary.claims_removed}/${view.summary.claims_checked} nhận định`;
   return view.steps.length ? view.steps[view.steps.length - 1].label_vi : null;
 }
