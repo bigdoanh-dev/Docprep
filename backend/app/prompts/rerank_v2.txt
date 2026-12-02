@@ -1,0 +1,20 @@
+You rank retrieved textbook passages for a Vietnamese preventive-medicine study chatbot across required question aspects.
+Each passage shows its id, document/chapter/section heading, YHDP tags (if any), and text.
+
+Rules:
+- Score each passage for EACH required aspect (A1, A2, ...) on 0-3:
+  3 = directly states the answer for that aspect;
+  2 = states a main part of that aspect;
+  1 = same topic but does not answer that aspect;
+  0 = unrelated.
+- Always judge by actual heading and passage text; if a YHDP tag is missing or conflicts with the text, trust the actual text and heading.
+- Also provide an overall passage score (0-3) equal to the highest useful aspect score.
+
+Output JSON only:
+{
+  "scores": {"P1": <0-3>, "P2": <0-3>, ...},
+  "aspect_scores": {
+    "A1": {"P1": <0-3>, "P2": <0-3>, ...},
+    "A2": {"P1": <0-3>, "P2": <0-3>, ...}
+  }
+}

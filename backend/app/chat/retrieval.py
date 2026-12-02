@@ -166,3 +166,157 @@ def get_passages(conn, ids: list[str]) -> dict[str, Passage]:
         f"select {_COLUMNS} from passage p join document d on d.id = p.document_id where p.id = any(%s) and corpus_passage_visible(p.id)",
         (ids,)).fetchall()
     return {r["id"]: _passage(r, 0.0) for r in rows}
+
+
+def _rrf_fuse_ids(rank_lists: list[list[str]], k: int = 60) -> list[tuple[str, float]]:
+    scores: dict[str, float] = {}
+    for ranks in rank_lists:
+        for rank, pid in enumerate(ranks, start=1):
+            scores[pid] = scores.get(pid, 0.0) + 1.0 / (k + rank)
+    return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
+def multi_query_find(
+    conn,
+    queries: list[str],
+    glossary: list[dict],
+    *,
+    vector_fn=None,
+    corpus_version: str | None = None,
+    module_id: str | None = None,
+    top_k: int = 30,
+    rrf_k: int = 60,
+) -> tuple[Found, dict[str, dict]]:
+    """Steps 16-21: Multi-Query Hybrid RRF over FTS + optional pgvector, returning CandidatePool + YHDP metadata."""
+    from app.chat.normalise import normalise
+    import json
+
+    corpus_version = corpus.scope(conn, corpus_version)
+    module_filter = ""
+    if module_id:
+        module_filter = "and p.competency_code = any(select unnest(competency_codes) from module where id = %s)"
+
+    per_query_lists: list[list[str]] = []
+    for query in queries:
+        norm = normalise(query, glossary)
+        sparse_ids: list[str] = []
+        if norm.terms:
+            tsq = " | ".join(norm.terms)
+            params: list = [tsq, *([module_id] if module_id else []), tsq]
+            sparse_rows = conn.execute(
+                f"""select p.id from passage p join document d on d.id = p.document_id
+                    where not d.is_synthetic and corpus_passage_visible(p.id)
+                      and p.tsv @@ to_tsquery('simple', %s) {module_filter}
+                    order by ts_rank_cd(p.tsv, to_tsquery('simple', %s), 1) desc, p.id limit 30""",
+                params,
+            ).fetchall()
+            sparse_ids = [r["id"] for r in sparse_rows]
+
+        dense_ids: list[str] = []
+        if vector_fn is not None:
+            from app.repo import embeddings
+            from app.gateway import GatewayError, ModelUnavailable
+            from app.ollama_gateway import ModelCallUncertain
+            try:
+                vec, model_id, revision = vector_fn(query)
+            except ModelCallUncertain:
+                raise
+            except (GatewayError, ModelUnavailable):
+                vec = None
+            if vec is None or not embeddings.ready(conn, model_id, revision, corpus_version):
+                corpus.scope(conn, corpus_version)
+                if sparse_ids:
+                    per_query_lists.append(sparse_ids)
+                continue
+            corpus.scope(conn, corpus_version)
+            vec_lit = json.dumps(vec)
+            d_params: list = [
+                model_id, revision, corpus_version or corpus.selected(conn), len(vec), vec_lit,
+                *([module_id] if module_id else []), vec_lit,
+            ]
+            dense_rows = conn.execute(
+                f"""select p.id from passage_embedding e join passage p on p.id = e.passage_id
+                    join document d on d.id = p.document_id
+                    where e.model = %s and e.revision = %s and e.corpus_version = %s
+                      and not d.is_synthetic and corpus_passage_visible(p.id)
+                      and e.content_hash = {embeddings.HASH} and vector_dims(e.embedding) = %s
+                      and (1 - (e.embedding <=> %s::vector)) > 0 {module_filter}
+                    order by e.embedding <=> %s::vector, p.id limit 30""",
+                d_params,
+            ).fetchall()
+            dense_ids = [r["id"] for r in dense_rows]
+
+        hybrid = _rrf_fuse_ids([lst for lst in (sparse_ids, dense_ids) if lst], k=rrf_k)
+        if hybrid:
+            per_query_lists.append([pid for pid, _ in hybrid[:30]])
+
+    if not per_query_lists:
+        return (Found([]), {})
+
+    fused = _rrf_fuse_ids(per_query_lists, k=rrf_k)[:top_k]
+    ids = [pid for pid, _ in fused]
+    score_map = dict(fused)
+    passages, meta_by_id = _hydrate_candidates(conn, ids, score_map)
+    return Found(passages, passages[0] if passages else None), meta_by_id
+
+
+def _hydrate_candidates(conn, ids, score_map):
+    rows = conn.execute(
+        f"""select {_COLUMNS}, m.classification_snapshot, m.release_id, m.source_revision_ref
+            from passage p join document d on d.id = p.document_id
+            left join corpus_release_member m on m.release_id = p.release_id and m.passage_id = p.id
+            where p.id = any(%s) and not d.is_synthetic and corpus_passage_visible(p.id)""",
+        (ids,),
+    ).fetchall()
+    by_id = {r["id"]: r for r in rows}
+    passages = [_passage(by_id[pid], score_map[pid]) for pid in ids if pid in by_id]
+    meta_by_id = {
+        pid: {
+            "classification": by_id[pid].get("classification_snapshot") or {},
+            "release_id": by_id[pid].get("release_id"),
+            "source_revision_ref": by_id[pid].get("source_revision_ref"),
+        }
+        for pid in ids if pid in by_id
+    }
+    return passages, meta_by_id
+
+
+def expand_linked_chunks(conn, passages: list[Passage], *, max_links: int = 2, metadata: dict | None = None) -> list[Passage]:
+    """Steps 25: Fetch linked sibling/note chunks in the exact same release and revision."""
+    if not passages:
+        return passages
+    ids = [p.id for p in passages]
+    rows = conn.execute(
+        f"""select {_COLUMNS}, sibling.classification_snapshot, sibling.release_id, sibling.source_revision_ref
+            from passage p join document d on d.id = p.document_id
+            join corpus_release_member sibling on sibling.release_id = p.release_id and sibling.passage_id = p.id
+            join corpus_release_member hit on hit.release_id = sibling.release_id
+              and hit.source_revision_ref = sibling.source_revision_ref
+              and hit.classification_snapshot->'augmentation'->>'parent_id'
+                  = sibling.classification_snapshot->'augmentation'->>'parent_id'
+              and (
+                hit.classification_snapshot->'augmentation'->>'context_child_id'
+                  = sibling.classification_snapshot->'augmentation'->>'source_chunk_id'
+                or sibling.classification_snapshot->'augmentation'->>'context_child_id'
+                  = hit.classification_snapshot->'augmentation'->>'source_chunk_id'
+              )
+            join passage source on source.id = hit.passage_id and source.document_id = p.document_id
+            where hit.passage_id = any(%s) and not (p.id = any(%s)) and not d.is_synthetic
+              and length(p.text) <= 1800 and corpus_passage_visible(p.id)
+            order by array_position(%s::text[], hit.passage_id), p.id
+            limit %s""",
+        (ids, ids, ids, max_links),
+    ).fetchall()
+    existing = set(ids)
+    out = list(passages)
+    for row in rows:
+        if row["id"] not in existing:
+            out.append(_passage(row, 0.0))
+            existing.add(row["id"])
+            if metadata is not None:
+                metadata[row["id"]] = {
+                    "classification": row["classification_snapshot"] or {},
+                    "release_id": row["release_id"],
+                    "source_revision_ref": row["source_revision_ref"],
+                }
+    return out
