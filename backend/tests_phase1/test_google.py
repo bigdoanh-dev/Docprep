@@ -52,10 +52,10 @@ def test_answer_goes_to_gemma_as_json_with_the_key_in_a_header():
     assert body['generationConfig'] == {'responseMimeType': 'application/json', 'maxOutputTokens': 8192}
 
 
-def test_identifiers_and_unknown_roles_never_reach_the_api():
+def test_bad_prompt_structure_and_unknown_roles_never_reach_the_api():
     gw, calls = gateway(lambda r: ok())
-    with pytest.raises(GatewayError):
-        gw.complete('answer', 's', [{'role': 'user', 'content': 'gọi 0912 345 678'}], 'v1')
+    with pytest.raises(GatewayError, match='prompt_metadata_blocked'):
+        gw.complete('answer', 's', [{'role': 'user', 'content': 'q', 'learner_id': 'HV-1'}], 'v1')
     with pytest.raises(GatewayError, match='role_not_configured'):
         gw.complete('embed', 's', [], 'v1')
     with pytest.raises(GatewayError, match='before_dispatch'):

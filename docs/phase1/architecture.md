@@ -72,7 +72,7 @@ Giữ schema public và migrations cũ; thêm 0013/0014 cho turn/lifecycle, 0015
 
 Chat được đọc các bảng cần cho xác thực, nguồn, kiểm tra trạng thái học/thi và suggestion; staff chỉ đọc id/role/active. Chat không đọc learner_identity, không ghi learning/exam/card. Business có quyền vòng đời nghiệp vụ nhưng không đọc/ghi ai_model_call. Trigger SECURITY DEFINER có search_path cố định và không cấp EXECUTE trực tiếp cho public.
 
-Bộ lọc client/server che các mẫu email, điện thoại, số định danh, token, bí danh, IPv4 và UUID. Gateway kiểm tra lại prompt. Đây là giảm dữ liệu xác định theo mẫu, không phải bộ phát hiện mọi tên riêng/PII trong văn bản tự do. Chưa nghiệm thu chất lượng nội dung hoặc tính đúng đắn y khoa.
+Bộ lọc client/server che các mẫu email, số điện thoại Việt Nam, số CCCD/CMND, token, bí danh và UUID trong **văn bản người học gõ**, ngay lúc nhận (`src/lib/privacy.ts`, `app/api/turns.py`, `app/api/chat.py`), trước khi lưu và trước khi model nào thấy. Đây là chỗ lọc nội dung duy nhất (thiết kế lại 04/12/2026): gateway chỉ kiểm tra cấu trúc prompt (`prompt_metadata_blocked`), không soi hay sửa giáo trình đã phát hành, vector hay câu trả lời, vì các mẫu từng khớp nhầm liều thuốc ("300.000-1000.000 đơn vị") và số mục ("4.1.2.1"). Không còn mẫu IPv4. Mọi đường nhập văn bản tự do mới của người học phải đi qua bộ lọc này. Đây là giảm dữ liệu xác định theo mẫu, không phải bộ phát hiện mọi tên riêng/PII trong văn bản tự do. Chưa nghiệm thu chất lượng nội dung hoặc tính đúng đắn y khoa.
 
 Logs chỉ chứa metadata và mã lỗi, không có body, prompt, token hoặc exception SQL/provider. Metrics không gắn nhãn learner/session/turn. PostgreSQL/Redis/backend/metrics không có host port trong Compose thường. Uvicorn chỉ tin IP Caddy được chỉ định; không dùng `*`.
 

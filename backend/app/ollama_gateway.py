@@ -18,7 +18,7 @@ import httpx
 from dotenv import dotenv_values
 from app.config import BACKEND_DIR
 from app.gateway import GatewayError, ModelResult
-from app.privacy import clean, validate_prompt
+from app.privacy import validate_prompt
 
 
 class ModelCallUncertain(GatewayError):
@@ -156,7 +156,7 @@ class OllamaGateway:
                            int((time.monotonic() - started) * 1000), None, False)
 
     def embed(self, texts, *, deadline=None):
-        if not texts or len(texts) > 32 or any(not isinstance(t, str) or not t.strip() or clean(t) != t for t in texts):
+        if not texts or len(texts) > 32 or any(not isinstance(t, str) or not t.strip() for t in texts):
             raise GatewayError('embedding_payload_blocked')
         revision = self.revisions(fresh=True)[self.cfg.embedding]
         started = time.monotonic()

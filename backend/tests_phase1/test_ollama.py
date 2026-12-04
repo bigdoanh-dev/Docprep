@@ -46,8 +46,9 @@ def test_ollama_wire_payload_metadata_and_normalised_embeddings():
     assert calls[1][1]['truncate'] is False
     with pytest.raises(GatewayError,match='role_not_configured'):
         gateway.complete('embed','s',[],'v1')
-    with pytest.raises(GatewayError):gateway.embed(['a@example.org'])
-    with pytest.raises(GatewayError):gateway.complete('answer','s',[{'role':'user','content':'at_private'}],'v1')
+    with pytest.raises(GatewayError,match='embedding_payload_blocked'):gateway.embed(['  '])
+    with pytest.raises(GatewayError,match='prompt_metadata_blocked'):
+        gateway.complete('answer','s',[{'role':'system','content':'q'}],'v1')
     assert len(calls)==2
 
 

@@ -64,11 +64,11 @@ def test_answer_goes_to_the_hosted_model_with_fallback_and_no_retry_owner():
     assert client.timeouts == [30]
 
 
-def test_identifiers_and_unknown_roles_never_reach_the_api():
+def test_bad_prompt_structure_and_unknown_roles_never_reach_the_api():
     messages = FakeMessages(reply())
     gw, _ = gateway(messages)
-    with pytest.raises(GatewayError):
-        gw.complete('answer', 's', [{'role': 'user', 'content': 'gọi 0912 345 678'}], 'v1')
+    with pytest.raises(GatewayError, match='prompt_metadata_blocked'):
+        gw.complete('answer', 's', [{'role': 'user', 'content': 'q', 'learner_id': 'HV-1'}], 'v1')
     with pytest.raises(GatewayError, match='role_not_configured'):
         gw.complete('embed', 's', [], 'v1')
     assert messages.calls == []

@@ -17,7 +17,7 @@ from app.config import settings
 from app.errors import ApiError
 from app.gateway import GatewayError, ModelUnavailable
 from app.ollama_gateway import ModelCallUncertain, OllamaGateway
-from app.privacy import clean_tree, validate_prompt
+from app.privacy import validate_prompt
 from app.repo import turns, chat, content, responses, units, practice, corpus
 from app.services import suggestions, hints
 from app.services.chat import _summary
@@ -48,7 +48,7 @@ class TurnGateway:
         try:
             validate_prompt(system, messages)
         except GatewayError as exc:
-            raise TurnStopped("prompt_identifiers_blocked") from exc
+            raise TurnStopped("prompt_metadata_blocked") from exc
         return self._invoke('complete', task, system, messages, prompt_version)
 
     def embed(self, texts):
@@ -326,7 +326,7 @@ class ChatWorker:
         for start in range(0,len(pending),32):
             self.check(turn)
             batch = pending[start:start+32]
-            vectors = TurnGateway(self,turn).embed([clean_tree(r['context']+'\n'+r['text']) for r in batch])
+            vectors = TurnGateway(self,turn).embed([r['context']+'\n'+r['text'] for r in batch])
             if vectors.revision != revision:
                 raise TurnStopped('embedding_model_changed')
             self.check(turn)
@@ -441,7 +441,7 @@ class ChatWorker:
                 if not current or current["status"] != "running" or current["fence"] != turn["fence"]:
                     raise TurnStopped("ai_cancelled")
                 model = outcome.model
-                outcome.text = clean_tree(outcome.text)
+                # Not rewritten by app.privacy: its patterns match doses and section numbers (see there).
                 steps_snapshot = trace.stored(steps)
                 if retrieval_eval and os.environ.get("APP_ENV") in ("dev", "test"):
                     for step in steps_snapshot:
@@ -452,7 +452,7 @@ class ChatWorker:
                     state=outcome.state, answer_format="text", citations=outcome.citations,
                     retrieved_passage_ids=outcome.retrieved_ids, notice=outcome.notice, trace=steps_snapshot,
                     claims_checked=outcome.claims_checked, claims_removed=outcome.claims_removed,
-                    clarify_options=clean_tree(outcome.clarify_options), searched=outcome.searched,
+                    clarify_options=outcome.clarify_options, searched=outcome.searched,
                     nearest_chapter=outcome.nearest_chapter, model_version=model.model if model else None,
                     prompt_version=model.prompt_version if model else None, corpus_version=turn['payload'].get('_corpus_version',settings()['corpus_version']),
                     latency_ms=model.latency_ms if model else None, tokens_in=model.tokens_in if model else None,
