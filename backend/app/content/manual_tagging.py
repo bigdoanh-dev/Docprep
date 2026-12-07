@@ -41,14 +41,19 @@ def _short(i):
     return f"c{i:02d}"
 
 
-def export(conn, revisions, taxonomy, version, out, batch_size):
+def export(conn, revisions, taxonomy, version, out, batch_size, retag_revisions=()):
+    """Batch files for chunks without a proposal and, for `retag_revisions`, chunks whose undecided model
+    proposal should be replaced (the manifest records which proposal each answer may replace)."""
     rows = [r for r in tagger.pending_rows(conn, revisions) if tagger.needs_model(r)]
+    if retag_revisions:
+        rows += [r for r in tagger.retag_rows(conn, retag_revisions) if tagger.needs_model(r)]
     out.mkdir(parents=True, exist_ok=False)
     rules = BATCH_RULES.replace("{bloom}", ", ".join(service.BLOOM)).replace(
         "{types}", ", ".join(service.TYPES)).replace("{populations}", ", ".join(service.POPULATIONS))
     prompt = tagger.system_prompt(taxonomy) + rules
     manifest = {"taxonomy_version": version, "prompt_version": tagger.PROMPT_VERSION,
-                "revisions": [str(r) for r in revisions], "batches": {}}
+                "revisions": [str(r) for r in revisions], "retag_revisions": [str(r) for r in retag_revisions],
+                "batches": {}}
     for start in range(0, len(rows), batch_size):
         name = f"batch-{start // batch_size + 1:03d}"
         batch = rows[start:start + batch_size]
@@ -57,7 +62,8 @@ def export(conn, revisions, taxonomy, version, out, batch_size):
         (out / f"{name}.txt").write_text(prompt + json.dumps(chunks, ensure_ascii=False, indent=1) + "\n",
                                          encoding="utf-8")
         manifest["batches"][name] = {_short(i): {"chunk_id": str(r["id"]), "row_version": r["row_version"],
-                                                 "content_sha256": r["content_sha256"]}
+                                                 "content_sha256": r["content_sha256"],
+                                                 **({"replaces": str(r["replaces"])} if r.get("replaces") else {})}
                                      for i, r in enumerate(batch, 1)}
     (out / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
     return {"chunks": len(rows), "batches": len(manifest["batches"]), "folder": str(out)}
@@ -110,7 +116,8 @@ def import_batch(conn, actor, manifest, name, text, taxonomy, apply, source):
                       "batch": name}
         if not apply:
             outcomes[sid] = "valid"
-        elif tagger.save_proposal(conn, actor, row, manifest["taxonomy_version"], labels, provenance):
+        elif tagger.save_proposal(conn, actor, row, manifest["taxonomy_version"], labels, provenance,
+                                  replaces=ref.get("replaces")):
             outcomes[sid] = "proposed"
         else:
             outcomes[sid] = "already_changed"
@@ -127,6 +134,8 @@ def main():
     p = sub.add_parser("export")
     p.add_argument("package", type=Path, help="data.zip (taxonomy)")
     p.add_argument("--revision", type=UUID, action="append", required=True)
+    p.add_argument("--retag-revision", type=UUID, action="append", default=[],
+                   help="Also re-ask chunks of this revision whose undecided proposal came from a model")
     p.add_argument("--taxonomy", required=True)
     p.add_argument("--output", type=Path, required=True, help="New folder for batch files")
     p.add_argument("--batch-size", type=int, default=40)
@@ -150,7 +159,8 @@ def main():
             taxonomy = tagger.snapshot_payload(conn, args.taxonomy, taxonomy)
             if taxonomy is None:
                 parser.error("Select a taxonomy snapshot that is the ZIP taxonomy or an extension of it")
-            print(json.dumps(export(conn, args.revision, taxonomy, args.taxonomy, args.output, args.batch_size),
+            print(json.dumps(export(conn, args.revision, taxonomy, args.taxonomy, args.output, args.batch_size,
+                                    args.retag_revision),
                              ensure_ascii=False))
         return
     manifest = json.loads((args.export / MANIFEST).read_text(encoding="utf-8"))

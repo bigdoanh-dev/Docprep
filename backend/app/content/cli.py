@@ -17,7 +17,7 @@ def main():
     for name in ('preview','import'):
         p=sub.add_parser(name);p.add_argument('package');p.add_argument('--document');p.add_argument('--mapping')
     p=sub.add_parser('taxonomy');p.add_argument('--mapping',required=True);p.add_argument('--base',help='Taxonomy version whose payload gets the mapping')
-    p=sub.add_parser('taxonomy-extend',help='New snapshot = base snapshot + internal dịch tễ/thống kê section');p.add_argument('--base',required=True);p.add_argument('--extension',default='noi-bo-dich-te-thong-ke-v1')
+    p=sub.add_parser('taxonomy-extend',help='New snapshot = base snapshot + internal extensions, applied in the given order');p.add_argument('--base',required=True);p.add_argument('--extension',action='append',help='Repeatable; default noi-bo-dich-te-thong-ke-v1')
     p=sub.add_parser('accept-baseline');p.add_argument('package');p.add_argument('--reason',required=True);p.add_argument('--apply',action='store_true')
     p=sub.add_parser('export');p.add_argument('--version',required=True);g=p.add_mutually_exclusive_group(required=True);g.add_argument('--chunks',nargs='+');g.add_argument('--chunks-file',help='File with one chunk id per line');p.add_argument('--output',required=True)
     p=sub.add_parser('publish');p.add_argument('package');p.add_argument('--verify-only',action='store_true')
@@ -137,14 +137,17 @@ def main():
             finally:package.close()
         elif args.command=='taxonomy-extend':
             from .taxonomy_ext import EXTENSIONS, extend
-            if args.extension not in EXTENSIONS:raise ValueError('Unknown extension')
+            extensions=args.extension or ['noi-bo-dich-te-thong-ke-v1']
+            if any(e not in EXTENSIONS for e in extensions):raise ValueError('Unknown extension')
             auth.require(user,'editor')
             base=conn.execute('select payload from taxonomy_snapshot where version=%s',(args.base,)).fetchone()
             if not base:raise ValueError('Unknown base taxonomy version')
             # The extension is a draft catalogue: no approved runtime mapping travels with it.
-            version=importer.add_taxonomy(conn,extend(base['payload'],args.extension))
-            auth.audit(conn,user['id'],'taxonomy_extended',version,{'base':args.base,'extension':args.extension})
-            result={'taxonomy_version':version,'base':args.base,'extension':args.extension}
+            payload=base['payload']
+            for extension in extensions:payload=extend(payload,extension)
+            version=importer.add_taxonomy(conn,payload)
+            auth.audit(conn,user['id'],'taxonomy_extended',version,{'base':args.base,'extensions':extensions})
+            result={'taxonomy_version':version,'base':args.base,'extensions':extensions}
         elif args.command=='taxonomy':
             auth.require(user,'reviewer')
             previous=(conn.execute('select payload from taxonomy_snapshot where version=%s',(args.base,)).fetchone() if args.base

@@ -227,7 +227,7 @@ def test_manual_import_validates_each_answer_and_reports_redo(monkeypatch):
 
     saved = []
     monkeypatch.setattr(manual_tagging.service, "validate_tags", lambda *a: None)
-    monkeypatch.setattr(manual_tagging.tagger, "save_proposal", lambda conn, actor, row, v, labels, prov: saved.append(
+    monkeypatch.setattr(manual_tagging.tagger, "save_proposal", lambda conn, actor, row, v, labels, prov, replaces=None: saved.append(
         (row["id"], prov["strategy"], prov["model"])) or True)
     outcomes, error = manual_tagging.import_batch(Conn(), "u", manifest, "batch-001", answer, TAX, True, "gemini-pro-web")
     assert error is None and saved == [("id-c01", "manual_chat", "gemini-pro-web")]
@@ -252,6 +252,10 @@ def test_internal_epidemiology_section_extends_without_touching_official_issues(
     with pytest.raises(ValueError):
         tagger.parse_prediction({"primary_issue": 57, "secondary_issues": [], "domains": ["1.2"], "bloom": "Áp dụng",
                                  "content_type": "khác", "population": [], "rationale": "x"}, base)
+    with pytest.raises(ValueError):  # the database keeps at most 3 populations per tag set
+        tagger.parse_prediction({"primary_issue": 57, "secondary_issues": [], "domains": ["1.2"], "bloom": "Áp dụng",
+                                 "content_type": "khác", "population": ["trẻ_em", "thiếu_niên", "thai_phụ", "cộng_đồng"],
+                                 "rationale": "x"}, ext)
     assert "Đề mục 9" in tagger.system_prompt(ext) and "57. Thống kê y sinh cơ bản" in tagger.system_prompt(ext)
 
 
@@ -274,6 +278,52 @@ def test_second_internal_extension_goes_under_official_de_muc():
     assert [(v["id"], v["de_muc"]) for v in both["van_de"] if v["id"] >= 59] == [(59, 4), (60, 4)]
     prompt = tagger.system_prompt(both)
     assert prompt.index("22. Sốt và phát ban") < prompt.index("59. Uốn ván") < prompt.index("### Đề mục 6")
+
+
+def test_patient_safety_and_resistance_extensions_follow_the_earlier_ones():
+    from app.content.taxonomy_ext import extend
+    base = {"source": "QĐ 51", "de_muc": [{"id": 4, "name": "Truyền nhiễm"}, {"id": 8, "name": "Giao tiếp"}],
+            "van_de": [{"id": 20, "de_muc": 4, "name": "HIV và lao"}, {"id": 54, "de_muc": 8, "name": "Cộng tác"}],
+            "mien": [{"sub": [{"id": "3.2", "name": "Thuốc"}]}]}
+    full = base
+    for name in ("noi-bo-dich-te-thong-ke-v1", "noi-bo-benh-truyen-nhiem-bo-sung-v1",
+                 "noi-bo-an-toan-nguoi-benh-v1", "noi-bo-benh-truyen-nhiem-bo-sung-v2"):
+        full = extend(full, name)
+    assert [(v["id"], v["de_muc"]) for v in full["van_de"] if v["id"] >= 61] == [(61, 10), (62, 10), (63, 4), (64, 4)]
+    assert all(v["internal"] and not v["approved"] for v in full["van_de"] if v["id"] >= 55)
+    assert [d["id"] for d in full["de_muc"]] == [4, 8, 9, 10]
+    prompt = tagger.system_prompt(full)
+    assert prompt.index("63. Kháng kháng sinh") < prompt.index("### Đề mục 8") < prompt.index("### Đề mục 10")
+    assert "61. An toàn người bệnh" in prompt and "64. Hội chứng sau nhiễm COVID-19" in prompt
+
+
+def test_retag_replaces_only_the_exported_undecided_model_proposal(monkeypatch):
+    from app.content import tagger as tg
+
+    def conn_for(proposed, source, decided=None):
+        state = {"row_version": 3, "classification_status": "unclassified", "content_status": "pending",
+                 "proposed_tag_set_id": proposed, "classification_decision_id": decided}
+        writes = []
+
+        class Conn:
+            def execute(self, sql, params):
+                if sql.startswith("update"):
+                    writes.append(params)
+                row = (state if "from chunk_state" in sql else {"status": "open"} if "chunk_review_task" in sql
+                       else {"source": source} if "from chunk_tag_set" in sql else None)
+                return SimpleNamespace(fetchone=lambda: row)
+        return Conn(), writes
+
+    monkeypatch.setattr(tg.service, "insert_tag", lambda *a, **k: "new-tag")
+    monkeypatch.setattr(tg.auth, "audit", lambda *a, **k: None)
+    row = {"id": "c1", "row_version": 3}
+    conn, writes = conn_for("old-tag", "auto")
+    assert tg.save_proposal(conn, "u", row, "t2", {}, {"strategy": "manual_chat"}, replaces="old-tag") and writes
+    for args in ((("old-tag", "auto"), None), (("old-tag", "human"), "old-tag"), (("other", "auto"), "old-tag"),
+                 (("old-tag", "auto", "decision"), "old-tag")):
+        conn, writes = conn_for(*args[0])
+        assert not tg.save_proposal(conn, "u", row, "t2", {}, {"strategy": "manual_chat"}, replaces=args[1])
+        assert not writes  # an existing proposal is kept unless it is exactly the exported model proposal
 
 
 def test_release_finds_mapping_approved_for_same_taxonomy_payload():

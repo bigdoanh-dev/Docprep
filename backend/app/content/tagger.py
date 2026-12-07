@@ -100,7 +100,7 @@ class Prediction(BaseModel):
     domains: list[str] = Field(min_length=1, max_length=2)
     bloom: service.BloomLevel
     content_type: str
-    population: list[str] = Field(max_length=6)
+    population: list[str] = Field(max_length=3)  # chunk_tag_set_population_check: at most 3
     rationale: str = Field(min_length=1, max_length=700)
 
     def labels(self):
@@ -220,24 +220,47 @@ def snapshot_payload(conn, version, source_taxonomy):
     return payload if service.canonical(official) == service.canonical(source_taxonomy) else None
 
 
+# Chunks whose current proposal came from a model and that no reviewer has decided yet: they may get a fresh
+# proposal when the catalogue gains an issue that fits them better (e.g. internal issues added later).
+RETAG_SQL = PENDING_SQL.replace(
+    "s.proposed_tag_set_id is null",
+    "s.proposed_tag_set_id is not null and s.classification_decision_id is null"
+    " and exists (select 1 from chunk_tag_set p where p.id=s.proposed_tag_set_id and p.source='auto')",
+).replace("select c.id,", "select s.proposed_tag_set_id as replaces,c.id,")
+
+
 def pending_rows(conn, revisions):
     """Chunks of the given revisions that still need a proposal and are open for classification."""
     return conn.execute(PENDING_SQL, (list(revisions),)).fetchall()
+
+
+def retag_rows(conn, revisions):
+    """Chunks of the given revisions whose undecided proposal is a model's and may be replaced."""
+    return conn.execute(RETAG_SQL, (list(revisions),)).fetchall()
 
 
 def needs_model(row):
     return row["kind"] != "figure" and len(row["text"]) <= 8000 and not too_thin(row)
 
 
-def save_proposal(conn, actor, row, version, labels, provenance):
+def save_proposal(conn, actor, row, version, labels, provenance, replaces=None):
+    """Store a model proposal. With `replaces`, only swap out that exact model proposal, never a human one."""
     state = conn.execute("select * from chunk_state where chunk_id=%s for update", (row["id"],)).fetchone()
     task = conn.execute("select status from chunk_review_task where chunk_id=%s and purpose='classification'",
                         (row["id"],)).fetchone()
     if not state or not task or task["status"] != "open" or state["row_version"] != row["row_version"] or (
-        state["classification_status"] != "unclassified" or state["proposed_tag_set_id"] is not None
-        or state["content_status"] == "rejected"
+        state["classification_status"] != "unclassified" or state["content_status"] == "rejected"
     ):
         return False
+    if replaces is None:
+        if state["proposed_tag_set_id"] is not None:
+            return False
+    else:
+        current = conn.execute("select source from chunk_tag_set where id=%s", (state["proposed_tag_set_id"],)).fetchone()
+        if (str(state["proposed_tag_set_id"]) != str(replaces) or not current or current["source"] != "auto"
+                or state["classification_decision_id"] is not None):
+            return False
+        provenance = {**provenance, "replaces_tag_set_id": str(replaces)}
     tid = service.insert_tag(conn, row["id"], version, labels, "auto", actor=actor,
                              original={"labels": labels, "provenance": provenance})
     conn.execute("""update chunk_state set proposed_tag_set_id=%s,row_version=row_version+1,updated_at=now()

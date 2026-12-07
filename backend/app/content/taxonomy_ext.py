@@ -7,6 +7,10 @@ Extensions agreed with the lead:
 - 27/11/2026 `noi-bo-dich-te-thong-ke-v1`: background epidemiology and biostatistics (new đề mục 9, issues 55–58).
 - 27/11/2026 `noi-bo-benh-truyen-nhiem-bo-sung-v1`: infectious diseases in the BYT guideline with no matching
   issue (issues 59–60 under the official đề mục 4).
+- 07/12/2026 `noi-bo-an-toan-nguoi-benh-v1`: patient safety and medicine use in health facilities (new đề mục 10,
+  issues 61–62), for the BYT patient-safety training course and TT 23/2011/TT-BYT.
+- 07/12/2026 `noi-bo-benh-truyen-nhiem-bo-sung-v2`: antimicrobial resistance (QĐ 2174/QĐ-BYT) and post-COVID-19
+  conditions (QĐ 1856/QĐ-BYT), issues 63–64 under the official đề mục 4.
 
 These entries are NOT part of QĐ 51. They carry `internal: True` so reports and exam blueprints can exclude
 them. Extending a snapshot creates a new taxonomy version; labels made with an earlier version keep it.
@@ -40,6 +44,32 @@ EXTENSIONS = {
             {"id": 60, "name": "Nhiễm trùng da và mô mềm nặng (bổ sung nội bộ)",
              "description": "Chốc, viêm mô bào, viêm cân mạc hoại tử, hoại thư Fournier: nhận biết dấu hiệu nặng, kháng sinh, "
                             "xử trí ngoại khoa và hồi sức, chuyển tuyến."},
+        ],
+    },
+    "noi-bo-an-toan-nguoi-benh-v1": {
+        "de_muc": {"id": 10, "name": "An toàn người bệnh và sử dụng thuốc trong cơ sở y tế (bổ sung nội bộ, không thuộc QĐ 51)"},
+        "issues": [
+            {"id": 61, "name": "An toàn người bệnh và phòng ngừa sự cố y khoa (bổ sung nội bộ)",
+             "description": "Sai sót và sự cố y khoa: khái niệm, phân loại, báo cáo, phân tích nguyên nhân gốc; xác định đúng "
+                            "người bệnh; an toàn phẫu thuật, thủ thuật; phòng ngừa té ngã; kiểm soát nhiễm khuẩn liên quan "
+                            "chăm sóc y tế (vệ sinh tay, phòng ngừa chuẩn); văn hóa an toàn trong cơ sở y tế."},
+            {"id": 62, "name": "Sử dụng thuốc an toàn, hợp lý trong cơ sở y tế (bổ sung nội bộ)",
+             "description": "Chỉ định, kê đơn, cấp phát, bảo quản thuốc và cho người bệnh dùng thuốc (5 đúng); phòng ngừa "
+                            "sai sót khi dùng thuốc; theo dõi, báo cáo phản ứng có hại của thuốc; trách nhiệm của thầy thuốc, "
+                            "điều dưỡng, khoa Dược và Hội đồng thuốc và điều trị."},
+        ],
+    },
+    "noi-bo-benh-truyen-nhiem-bo-sung-v2": {
+        "de_muc_id": 4,  # official đề mục: Vấn đề bệnh lý truyền nhiễm cần chẩn đoán, xử trí ở cấp ban đầu
+        "issues": [
+            {"id": 63, "name": "Kháng kháng sinh và sử dụng kháng sinh có trách nhiệm (bổ sung nội bộ)",
+             "description": "Khái niệm, cơ chế và tình hình kháng kháng sinh; nguyên nhân (lạm dụng kháng sinh ở người, chăn "
+                            "nuôi, bán thuốc không đơn); giám sát kháng thuốc, quản lý sử dụng kháng sinh trong bệnh viện, kế "
+                            "hoạch hành động quốc gia. Lao và HIV kháng thuốc chọn vấn đề 20."},
+            {"id": 64, "name": "Hội chứng sau nhiễm COVID-19 (bổ sung nội bộ)",
+             "description": "Hội chứng hậu COVID-19 và hội chứng viêm đa hệ thống (MIS-C): tiêu chuẩn chẩn đoán, khám và chỉ "
+                            "định cận lâm sàng theo triệu chứng, chẩn đoán phân biệt, điều trị, theo dõi, phục hồi chức năng "
+                            "và chuyển tuyến."},
         ],
     },
 }

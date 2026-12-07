@@ -68,8 +68,8 @@ def validate_tags(conn, data, taxonomy):
                 fail('invalid_tags', 'Confidence phải từ 0 đến 1.')
     if data.get('bloom_ceiling', {}).get('level') not in BLOOM or data.get('content_type') not in TYPES:
         fail('invalid_tags', 'Bloom hoặc loại nội dung không hợp lệ.')
-    if set(data.get('population', [])) - set(POPULATIONS):
-        fail('invalid_tags', 'Đối tượng không hợp lệ.')
+    if set(data.get('population', [])) - set(POPULATIONS) or len(data.get('population', [])) > 3:
+        fail('invalid_tags', 'Đối tượng không hợp lệ (tối đa 3).')
 
 
 def insert_tag(conn, cid, taxonomy, data, source='human', actor=None, original=None):
