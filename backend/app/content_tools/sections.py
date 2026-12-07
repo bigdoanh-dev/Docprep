@@ -8,7 +8,7 @@ family (closing everything below); a new family nests under whatever is open.
 
 from dataclasses import dataclass, field
 
-from .numbering import parse_numbering
+from .numbering import LEGAL_RANK, parse_numbering
 
 ROOT_FAMILIES = {"pl", "part"}  # appendices and unnumbered top-level parts reset to root
 
@@ -43,7 +43,12 @@ class SectionStack:
     entries: list[Heading] = field(default_factory=list)
 
     def push(self, heading: Heading, transparent: bool = False) -> None:
-        if heading.family in ROOT_FAMILIES:
+        if heading.family in LEGAL_RANK:
+            # "Điều 4" closes "Điều 3" and anything opened inside it; "Chương II" closes the chapter.
+            rank = LEGAL_RANK[heading.family]
+            while self.entries and LEGAL_RANK.get(self.entries[-1].family, rank) >= rank:
+                self.entries.pop()
+        elif heading.family in ROOT_FAMILIES:
             self.entries = []
         else:
             parent = next((i for i in range(len(self.entries) - 1, -1, -1)

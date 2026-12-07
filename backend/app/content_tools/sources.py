@@ -20,3 +20,8 @@ class Source(BaseModel):
     strip_patterns: list[str] = []
     needs_unwrap: bool = False
     skip_sections: list[str] = []
+    # Legal and textbook structure recognised from the words, bold or not: "Phần thứ nhất",
+    # "Chương II", "Mục 1", "Điều 3.", "Bài 4". Off by default, so earlier sources parse as before.
+    heading_words: list[Literal["phan", "chuong", "muc", "dieu", "bai"]] = []
+    # Put Word's automatic list numbers ("2.1.1.", "a)", bullets) into the paragraph text.
+    word_numbering: bool = False

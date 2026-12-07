@@ -24,6 +24,35 @@ class Numbering:
     parts: tuple[int, ...] = ()
 
 
+# Structural words of laws, circulars and textbooks, outermost first. A heading of one of these
+# closes every open heading of the same or a deeper rank (see sections.SectionStack).
+LEGAL_RANK = {"phan": 0, "chuong": 1, "bai": 1, "muc": 2, "dieu": 3}
+_SEP = r"\s*[:.\-–]?\s*"
+_LEGAL = {
+    "phan": re.compile(r"^(?P<head>(?:PHẦN|Phần)\s+(?:THỨ\s+[^\s:.]+|thứ\s+[^\s:.]+|[IVX]+|\d+))" + _SEP + r"(?P<title>.*)$"),
+    "chuong": re.compile(r"^(?P<head>(?:CHƯƠNG|Chương)\s+(?:[IVXL]+|\d+))\b" + _SEP + r"(?P<title>.*)$"),
+    "bai": re.compile(r"^(?P<head>(?:BÀI|Bài)\s+\d+)\b" + _SEP + r"(?P<title>.*)$"),
+    "muc": re.compile(r"^(?P<head>(?:MỤC|Mục)\s+(?:\d+|[IVX]+))\b" + _SEP + r"(?P<title>.*)$"),
+    # "Điều 5." but not a sentence that mentions "Điều 5 của Luật …".
+    "dieu": re.compile(r"^(?P<head>Điều\s+\d+[a-z]?)\s*[.:]\s*(?P<title>.*)$"),
+}
+
+
+@dataclass(frozen=True)
+class LegalHeading:
+    family: str  # phan | chuong | bai | muc | dieu
+    head: str    # "Chương II", "Điều 3"
+    title: str   # text after the number on the same line, possibly empty
+
+
+def parse_legal(text: str, families) -> LegalHeading | None:
+    text = text.strip()
+    for family in families:
+        if m := _LEGAL[family].match(text):
+            return LegalHeading(family, m.group("head"), m.group("title").strip())
+    return None
+
+
 def parse_numbering(text: str) -> Numbering | None:
     text = text.strip()
     if m := _PL.match(text):
