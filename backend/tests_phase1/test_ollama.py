@@ -12,6 +12,20 @@ from app.db import connect
 from app.repo import embeddings, turns
 from app.api.deps import get_gateway
 from app.config import settings
+
+
+def test_teaching_render_disables_repetition_penalties_for_evidence_ids(monkeypatch):
+    from app.ollama_gateway import OllamaConfig, OllamaGateway
+    gateway = OllamaGateway(OllamaConfig('http://localhost:11434', 'qwen', 'embed', 4096, 30))
+    monkeypatch.setattr(gateway, 'revisions', lambda **_: {'qwen': 'revision'})
+    captured = []
+    def call(path, body, deadline):
+        captured.append(body)
+        return {'message': {'content': '{}'}, 'done': True}
+    monkeypatch.setattr(gateway, '_call', call)
+    gateway.complete('render', 'system', [{'role': 'user', 'content': 'question'}], 'render-test')
+    assert captured[0]['options'] == {'temperature': 0, 'num_ctx': 4096,
+                                    'presence_penalty': 0, 'frequency_penalty': 0, 'repeat_penalty': 1}
 from app.chat.worker import utcnow
 from .test_runtime import ask, parse, wait
 

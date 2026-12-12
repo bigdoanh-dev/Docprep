@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Iterator, Literal
 
-from app.chat import adapt, clarify, personalize, trace
+from app.chat import adapt, clarify, personalize, trace, teaching, teaching_render
 from app.chat.personalize import Policy
 from app.chat.compose import Part, compose
 from app.chat.normalise import normalise
@@ -60,6 +60,7 @@ class ChatOutcome:
     adapted: bool | None = None            # None: no learner policy; False: the layout stage failed, stage A shown
     adapt_failure: str | None = None       # why the layout stage failed (app/chat/adapt.py)
     base_text: str | None = None           # stage A's answer, when a learner policy applied: what the layout must keep
+    teaching: dict | None = None
 
 
 @dataclass
@@ -75,7 +76,8 @@ class Prepared:
     passages: list[Passage] = field(default_factory=list)
     check_text: dict[str, str] = field(default_factory=dict)
     question: str = ""                  # the learner's question, for the layout stage
-    policy: Policy | None = None        # the learner's layout; None: shown as stage A wrote it
+    policy: Policy | teaching.TeachingPolicy | None = None
+    teaching: dict | None = None
 
 
 @lru_cache
@@ -199,7 +201,7 @@ def _check_tier2(gw: Gateway, claims: list[Claim], passages: dict[str, Passage])
     return [c for i, c in enumerate(claims) if verdicts.get(i) in ("yes", "partial")]
 
 
-def _assemble(claims: list[Claim], passages: dict[str, Passage]) -> tuple[str, list[dict]]:
+def _assemble(claims: list[Claim], passages: dict[str, Passage], separator: str = " ") -> tuple[str, list[dict]]:
     order: list[str] = []
     parts = []
     for claim in claims:
@@ -212,7 +214,7 @@ def _assemble(claims: list[Claim], passages: dict[str, Passage]) -> tuple[str, l
                   "chapter": passages[pid].chapter, "section": passages[pid].section,
                   "page": passages[pid].page_start, "article": passages[pid].article}
                  for n, pid in enumerate(order, start=1)]
-    return " ".join(parts), citations
+    return separator.join(parts), citations
 
 
 def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
@@ -253,10 +255,17 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
         return
     # Stage B, only now that stage A has answered: the learner's layout of the same claims, or stage A's.
     adapted = failure = base_text = None
-    if prepared.policy is not None:
+    new_policy = isinstance(prepared.policy, teaching.TeachingPolicy)
+    if new_policy:
+        cited_ids = {pid for c in claims for pid in c.passage_ids}
+        prepared.policy = teaching.align_policy(prepared.policy, (prepared.teaching or {}).get('routing', {}),
+                                               [p for p in passages if p.id in cited_ids])
+        prepared.teaching = {**(prepared.teaching or {}), **prepared.policy.metadata()}
+    if prepared.policy is not None and (not new_policy or prepared.policy.bloom or prepared.policy.preference == 'basic'):
         base_text = _assemble(claims, by_id)[0]
         by_id = {**by_id, **{p.id: p for p in prepared.policy.bridge}}   # a prerequisite bridge may be cited
-        layout = adapt.render(lambda task, system, user: _ask_model(gw, task, system, user)[0],
+        renderer = teaching_render.render if new_policy else adapt.render
+        layout = renderer(lambda task, system, user: _ask_model(gw, task, system, user)[0],
                               prepared.question, claims, passages, prepared.policy)
         failure = layout.failure
         if layout.claims is not None and any(_PREDICTION.search(c.text) for c in layout.claims):
@@ -264,17 +273,32 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
         adapted = failure is None
         if adapted:
             claims = layout.claims
-    text, citations = _assemble(claims, by_id)
+    text, citations = _assemble(claims, by_id, "\n\n" if new_policy and adapted else " ")
+    metadata = {**prepared.teaching, "adapted": adapted, "adapt_failure": failure} if prepared.teaching else None
+    notice = REMOVED_NOTICE.format(k=removed) if removed else None
+    if new_policy:
+        selection = f"{prepared.policy.topic_label or 'Chủ đề chưa xác định'}: {prepared.policy.reason}"
+        if prepared.policy.source == 'imported_demo':
+            selection += " Hồ sơ mô phỏng chưa xác minh."
+        if prepared.policy.preference == 'basic':
+            selection += " Giải thích từ cơ bản theo yêu cầu, giữ nguyên mức năng lực trong hồ sơ."
+        elif prepared.policy.preference == 'concise':
+            selection += " Trình bày ngắn gọn theo yêu cầu, giữ đủ ý nền."
+        if failure:
+            selection += " Chưa áp dụng được cách giảng; đang hiển thị bản nền đã kiểm tra nguồn."
+        notice = " ".join(filter(None, [notice, selection]))
     cited = list(dict.fromkeys(by_id[c["passage_id"]].competency_code for c in citations
                                if by_id[c["passage_id"]].competency_code))
     yield ("done", ChatOutcome("answered", text, citations, retrieved_ids, result,
-                               notice=REMOVED_NOTICE.format(k=removed) if removed else None,
+                               notice=notice,
                                claims_checked=produced, claims_removed=removed, cited_competencies=cited,
-                               adapted=adapted, adapt_failure=failure, base_text=base_text))
+                               adapted=adapted, adapt_failure=failure, base_text=base_text, teaching=metadata))
 
 
 def prepare_answer(conn, query: str, module_id: str | None = None, detail: bool = False,
-                   clarifying: bool = False, *, found=None, learner_id: int | None = None) -> Iterator[Event]:
+                   clarifying: bool = False, *, found=None, learner_id: int | None = None,
+                   session_id: int | None = None, topic_id: str | None = None,
+                   profile_kind: str = 'lower') -> Iterator[Event]:
     """A chat question: pre-gate, normalise, retrieve. Yields the steps as they run, then
     ("prepared", Prepared). With `learner_id`, a learner policy (app/chat/personalize.py) is attached
     for the layout stage; the prompt that decides the answer is the same with or without it."""
@@ -282,6 +306,19 @@ def prepare_answer(conn, query: str, module_id: str | None = None, detail: bool 
         yield ("prepared", Prepared(ChatOutcome("declined", DECLINED_COPY, [], []), []))
         return
 
+    new_teaching = settings().get('adaptive_teaching', {}).get('enabled', False)
+    routing = policy = metadata = None
+    search_query = query
+    if new_teaching:
+        routing, policy, search_query = teaching.for_turn(conn, learner_id, query, session_id=session_id,
+                                                        topic_id=topic_id, profile_kind=profile_kind)
+        if routing['state'] == 'needs_clarification':
+            options = [{'term': t['id'], 'label_vi': t['label'], 'query': query, 'topic_id': t['id']}
+                       for t in routing['candidates']]
+            yield ('prepared', Prepared(ChatOutcome('needs_clarification',
+                'Câu hỏi chưa xác định một chủ đề duy nhất. Bạn muốn dùng chủ đề nào?', [], [], clarify_options=options), []))
+            return
+        metadata = {'routing': routing, **(policy.metadata() if policy else {})}
     glossary = content.glossary(conn)
     # A term experts flagged as ambiguous is asked back before anything is searched. A turn that
     # already answers such a question is never asked again.
@@ -293,7 +330,7 @@ def prepare_answer(conn, query: str, module_id: str | None = None, detail: bool 
         return
 
     steps: list[Step] = []
-    normalised = normalise(query, glossary)
+    normalised = normalise(search_query, glossary)
     looked_up = trace.glossary_step(list(normalised.matched))
     if looked_up:
         yield from _begin(steps, looked_up)
@@ -307,30 +344,33 @@ def prepare_answer(conn, query: str, module_id: str | None = None, detail: bool 
     yield from _end(steps, "search")
     if not found.passages:
         yield ("prepared", Prepared(_insufficient([], searched=_scope_searched(scope), nearest_chapter=_nearest(found.nearest)),
-                                    steps))
+                                    steps, question=query, policy=policy, teaching=metadata))
         return
 
     passages = with_section_context(conn, found.passages)
     yield from _begin(steps, trace.read_step(passages))
     parts = [Part("question", f"Câu hỏi: {query}\n")]
+    if search_query != query:
+        parts.append(Part('instruction', f'Ngữ cảnh câu nối tiếp (không phải nguồn kiến thức): {search_query}\n'))
     if detail:
         parts.append(Part("instruction", "Yêu cầu thêm: giải thích chi tiết hơn câu trả lời trước.\n"))
     parts.append(Part("instruction", "\n"))
     system = _prompt("answer_v1")
     sent = compose(parts, passages, system=system)
-    policy = personalize.for_turn(conn, learner_id, list(dict.fromkeys(
-        p.competency_code for p in sent.passages if p.competency_code)), normalised)
+    if not new_teaching:
+        policy = personalize.for_turn(conn, learner_id, list(dict.fromkeys(
+            p.competency_code for p in sent.passages if p.competency_code)), normalised)
     yield from _end(steps, "read")
     yield ("prepared", Prepared(None, steps, "answer", system, sent.user, sent.passages,
-                                {p.id: p.text for p in sent.passages}, query, policy))
+                                {p.id: p.text for p in sent.passages}, query, policy, metadata))
 
 
-def prepare_followup(conn, query, mode, session_id):
+def prepare_followup(conn, query, mode, session_id, *, learner_id=None, profile_kind='lower'):
     """Tutor moves reuse only the owned conversation's last cited evidence."""
     if is_patient_specific(query, _pregate_rules()):
         yield ('prepared', Prepared(ChatOutcome('declined', DECLINED_COPY, [], []), []))
         return
-    last = conn.execute("select text,citations from chat_message where session_id=%s and role='assistant' and state='answered' order by id desc limit 1", (session_id,)).fetchone()
+    last = conn.execute("select text,citations,teaching from chat_message where session_id=%s and role='assistant' and state='answered' order by id desc limit 1", (session_id,)).fetchone()
     ids = [c['passage_id'] for c in last['citations']] if last and last['citations'] else []
     passages = list(get_passages(conn, ids).values()) if ids else []
     if not passages:
@@ -358,7 +398,14 @@ def prepare_followup(conn, query, mode, session_id):
     system = _prompt('answer_v1')
     sent = compose([Part('instruction', f"{instructions.get(mode,'')}\n"), Part('question', f"Yêu cầu: {query}\n"),
                     Part('previous_answer', f"Trả lời trước: {last['text']}\n")], passages, system=system)
-    yield ('prepared', Prepared(None,steps,'answer',system,sent.user,sent.passages,{p.id:p.text for p in sent.passages}))
+    policy = metadata = None
+    if settings().get('adaptive_teaching', {}).get('enabled', False):
+        anchor = ((last.get('teaching') or {}).get('routing') or {}).get('context_question', query)
+        routing, policy, _ = teaching.for_turn(conn, learner_id, anchor, session_id=session_id, profile_kind=profile_kind,
+                                             preference='basic' if mode == 'don_gian' else 'concise' if mode == 'ngan_gon' else 'auto')
+        metadata = {'routing': routing, **(policy.metadata() if policy else {})}
+    yield ('prepared', Prepared(None,steps,'answer',system,sent.user,sent.passages,{p.id:p.text for p in sent.passages},
+                               anchor if policy else query, policy, metadata))
 
 
 def _item_block(question: dict, chosen: str | None) -> str:
@@ -369,7 +416,7 @@ def _item_block(question: dict, chosen: str | None) -> str:
             f"Học viên đã chọn: {chosen or 'không rõ'}\nGiải thích của chuyên gia: {question['explanation']}")
 
 
-def prepare_explain(conn, question: dict, chosen: str | None = None) -> Iterator[Event]:
+def prepare_explain(conn, question: dict, chosen: str | None = None, *, learner_id=None) -> Iterator[Event]:
     """Tutor "Giải thích thêm": grounded only in the item's source passages and expert material."""
     steps: list[Step] = []
     yield from _begin(steps, trace.item_step())
@@ -382,11 +429,13 @@ def prepare_explain(conn, question: dict, chosen: str | None = None) -> Iterator
     sent = compose([Part("item", f"{item}\n\n")], passages, system=system)
     yield from _end(steps, "read")
     # Numbers and quotes may come from the passages or from the expert material of this item.
+    policy, metadata = _item_teaching(conn, learner_id, question, sent.passages)
     yield ("prepared", Prepared(None, steps, "tutor", system, sent.user, sent.passages,
-                                {p.id: f"{p.text}\n{item}" for p in sent.passages}))
+                                {p.id: f"{p.text}\n{item}" for p in sent.passages}, question['stem'], policy, metadata))
 
 
-def prepare_quiz_chat(conn, question: dict, chosen: str | None, text: str) -> Iterator[Event]:
+def prepare_quiz_chat(conn, question: dict, chosen: str | None, text: str, *, learner_id=None,
+                      profile_kind='lower') -> Iterator[Event]:
     """The first turn of a chat opened from a quiz item: the learner's own question about the item,
     answered from the item's source passages and expert material, the chosen option first. The
     pre-gate comes before anything else, as in every turn."""
@@ -404,5 +453,16 @@ def prepare_quiz_chat(conn, question: dict, chosen: str | None, text: str) -> It
     sent = compose([Part("item", f"{item}\n\n"), Part("question", f"Câu hỏi của học viên: {text}\n\n")],
                    passages, system=system)
     yield from _end(steps, "read")
+    policy, metadata = _item_teaching(conn, learner_id, question, sent.passages, profile_kind)
     yield ("prepared", Prepared(None, steps, "quiz_chat", system, sent.user, sent.passages,
-                                {p.id: f"{p.text}\n{item}" for p in sent.passages}))
+                                {p.id: f"{p.text}\n{item}" for p in sent.passages}, text, policy, metadata))
+
+
+def _item_teaching(conn, learner_id, question, passages, profile_kind='lower'):
+    if not settings().get('adaptive_teaching', {}).get('enabled', False):
+        return None, None
+    scopes = {teaching.passage_scope(p) for p in passages}
+    rule = next((r for r in teaching.rules()['topics'] if scopes == {r['scope']}), None)
+    routing, policy, _ = teaching.for_turn(conn, learner_id, question['stem'],
+                                         scope_hint=rule['scope'] if rule else None, profile_kind=profile_kind)
+    return policy, {'routing': routing, **(policy.metadata() if policy else {})}

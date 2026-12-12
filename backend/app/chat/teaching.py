@@ -1,0 +1,257 @@
+"""B1–B5 teaching from separate Business snapshots, never inferred from chat/Elo.
+
+Rules are exported from the tested demo with export-teaching-rules.mjs. This
+module only chooses presentation; it never writes an assessment or a grade.
+"""
+import json
+import re
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from app.text import unaccent
+
+KEYS = {"learning": "learningProfile", "mock_exam": "mockExamProfile"}
+STRATEGIES = ["foundation", "understanding", "application", "analysis", "evaluation"]
+STALE = {"stale", "pending", "needs_reassessment"}
+
+
+@lru_cache
+def rules():
+    return json.loads((Path(__file__).resolve().parents[2] / "config/adaptive-teaching.json").read_text(encoding="utf-8"))
+
+
+def folded(value):
+    return re.sub(r"[^a-z0-9]+", " ", unaccent(str(value)).lower()).strip()
+
+
+def normalize_profiles(raw):
+    if not isinstance(raw, dict):
+        raise ValueError("Hồ sơ phải là object JSON.")
+    source = raw.get("profiles", raw)
+    if not isinstance(source, dict):
+        raise ValueError("Khối profiles không hợp lệ.")
+    out, total = {"schemaVersion": "demo-profile-view-v1"}, 0
+    for kind, key in KEYS.items():
+        profile = source.get(key, source if source.get("profileKind") == kind else None)
+        if profile is None:
+            continue
+        if not isinstance(profile, dict) or not isinstance(profile.get("topics"), list) or len(profile["topics"]) > 100:
+            raise ValueError("Mỗi hồ sơ cần danh sách topics, tối đa 100 chủ đề.")
+        topics, seen = [], set()
+        for topic in profile["topics"]:
+            if not isinstance(topic, dict):
+                raise ValueError("Chủ đề không hợp lệ.")
+            tid = topic.get("topicId")
+            if not isinstance(tid, str) or not tid.strip() or len(tid) > 160 or tid == "auto" or tid in seen:
+                raise ValueError("topicId phải hợp lệ, khác auto và không trùng.")
+            seen.add(tid)
+            estimate = topic.get("bloomEstimate", topic)
+            if not isinstance(estimate, dict):
+                raise ValueError("bloomEstimate không hợp lệ.")
+            bloom = estimate.get("estimatedBloomLevel")
+            if bloom is not None and bloom not in [f"B{i}" for i in range(1, 6)]:
+                raise ValueError("Chỉ nhận B1–B5; không tự quy đổi B6 hoặc dải Bloom cũ.")
+            topics.append({"topicId": tid, "topicLabel": str(topic.get("topicLabel") or tid)[:160],
+                           "estimatedBloomLevel": bloom, "status": str(estimate.get("status", ""))[:80],
+                           "currentValidity": str(estimate.get("currentValidity", ""))[:80],
+                           "conflicts": [v for c in estimate.get("conflicts", []) if
+                                         (v := c.get("level") if isinstance(c, dict) else c) in ["B1", "B2", "B3", "B4", "B5"]]
+                           if isinstance(estimate.get("conflicts", []), list) else []})
+        total += len(topics)
+        out[key] = {"profileKind": kind, "asOf": str(profile.get("asOf", ""))[:160],
+                    "profileVersion": str(profile.get("profileVersion", ""))[:160], "topics": topics}
+    if not total:
+        raise ValueError("Không thấy hồ sơ có chủ đề. Nạp profiles.json hoặc kết quả có khối profiles.")
+    return out
+
+
+def profile_topics(profiles):
+    return list({t["topicId"]: {"id": t["topicId"], "label": t["topicLabel"]}
+                 for key in KEYS.values() for t in (profiles or {}).get(key, {}).get("topics", [])}.values())
+
+
+def topic_scope(topic):
+    # IDs take precedence over labels; FND alone cannot distinguish screening.
+    for text in [topic["id"], topic["label"]]:
+        value = folded(text)
+        for scope, pattern in [("screening", r"sang loc|screen"), ("epidemiology", r"dich te|epidemi"),
+                               ("vaccination", r"tiem chung|vac xin|vaccine|ci 04"), ("dengue", r"sot xuat huyet|dengue"),
+                               ("poisoning", r"ngo doc"), ("hypertension", r"tang huyet ap|ci 39"),
+                               ("diabetes", r"dai thao duong|ci 38")]:
+            if re.search(pattern, value):
+                return scope
+    return "epidemiology" if folded(topic["id"]) == "fnd" else None
+
+
+def choices(rule, profiles):
+    mapped = [t for t in profile_topics(profiles) if topic_scope(t) == rule["scope"]]
+    return [{**t, "scope": rule["scope"]} for t in mapped] if mapped else [
+        {k: rule[k] for k in ("id", "label", "scope")}]
+
+
+def topics(profiles=None):
+    out = [t for rule in rules()["topics"] for t in choices(rule, profiles)]
+    return out + [t for t in profile_topics(profiles) if t["id"] not in {v["id"] for v in out}]
+
+
+def matches(question):
+    text, out = f" {folded(question)} ", []
+    for rule in rules()["topics"]:
+        terms = [t for t in rule["terms"] if f" {folded(t)} " in text]
+        terms += [t for t in rule.get("abbreviations", []) if re.search(rf"(?<!\w){re.escape(t)}(?!\w)", question)]
+        if terms:
+            out.append({**rule, "matchedTerms": terms})
+    return out
+
+
+def is_followup(question):
+    return bool(re.fullmatch(r"(giai thich them|noi ro hon|chi tiet hon|ngan gon hon|tai sao|vi sao|cho vi du|minh hoa)( (duoc khong|giup toi|nhe))?", folded(question))
+                or re.search(r"^(giai thich|noi ro|vi sao|tai sao|vay|the|con)\b.*\b(dieu nay|dieu do|chi so nay|chi so do|vi du nay|vi du do|ket qua nay|ket qua do)\b", folded(question)))
+
+
+def route(question, profiles=None, manual=None, previous=None):
+    found = matches(question)
+    common = {"version": rules()["topicVersion"], "matchedTerms": [t for r in found for t in r["matchedTerms"]]}
+    if manual and manual != "auto":
+        got = next((t for t in topics(profiles) if t["id"] == manual), None)
+        if got is None:
+            return {**common, "state": "needs_clarification", "method": "unmatched", "candidates": topics(profiles)}
+        return {**common, **got, "method": "manual", "state": "resolved"}
+    candidates = [t for r in found for t in choices(r, profiles)]
+    if len(candidates) == 1:
+        return {**common, **candidates[0], "method": "keywords", "state": "resolved"}
+    if not found and is_followup(question) and previous and previous.get("id"):
+        return {**common, **{k: previous[k] for k in ("id", "label", "scope") if k in previous},
+                "method": "followup", "state": "resolved"}
+    return {**common, "state": "needs_clarification", "method": "ambiguous" if found else "unmatched",
+            "candidates": candidates or topics(profiles)}
+
+
+def usable(topic):
+    return topic and topic.get("status") == "estimated_demo" and topic.get("currentValidity") not in STALE and topic.get("estimatedBloomLevel") in ["B1", "B2", "B3", "B4", "B5"]
+
+
+@dataclass(frozen=True)
+class TeachingPolicy:
+    topic_id: str | None
+    topic_label: str | None
+    bloom: str | None
+    profile_kind: str | None
+    reason: str
+    source: str | None = None
+    preference: str = "auto"
+    conflicts: tuple = ()
+    bridge: tuple = ()
+    snapshot_as_of: str | None = None
+    profile_version: str | None = None
+
+    @property
+    def strategy(self):
+        return STRATEGIES[int(self.bloom[1]) - 1] if self.bloom else "neutral"
+
+    def metadata(self):
+        return {"version": rules()["version"], "topic_id": self.topic_id, "topic_label": self.topic_label,
+                "bloom": self.bloom, "profile_kind": self.profile_kind, "reason": self.reason,
+                "source": self.source, "preference": self.preference,
+                "snapshot_as_of": self.snapshot_as_of, "profile_version": self.profile_version}
+
+    def instruction(self):
+        standard = rules()["standards"]["foundation" if self.preference == "basic" else self.strategy]
+        return "\n".join(["Quy tắc giảng, không phải nguồn kiến thức:",
+                          f"Khung cách giảng: {'B1' if self.preference == 'basic' else self.bloom or 'trung tính'}; không gán nhãn người học trong câu trả lời.", standard["goal"],
+                          *standard["sequence"], *standard["avoid"], *standard["success"],
+                          "Giữ đủ yêu cầu câu hỏi và mọi ý nền. Giải nghĩa chữ viết tắt lần đầu; giữ đúng nhóm, đơn vị, điều kiện.",
+                          "Chỉ dùng nguồn; không tạo ví dụ, số liệu, tiêu chí hay ngưỡng mới để lấp bố cục.",
+                          "Không nhận xét năng lực, không suy trí thông minh hoặc sửa hồ sơ qua câu chat.",
+                          "Nhắc nền tảng liên quan nếu có mâu thuẫn; không hạ toàn bộ câu trả lời xuống nhập môn." if self.conflicts else "",
+                          "Diễn đạt gọn, vẫn giữ đủ ý." if self.preference == "concise" else ""])
+
+
+def select_policy(profiles, topic_id, topic_label=None, kind="lower", source=None, preference="auto"):
+    if kind not in ("lower", "learning", "mock_exam"):
+        raise ValueError("Loại hồ sơ không hợp lệ.")
+    got = {k: next((t for t in (profiles or {}).get(key, {}).get("topics", []) if t["topicId"] == topic_id), None)
+           for k, key in KEYS.items()}
+    valid = {k: t["estimatedBloomLevel"] for k, t in got.items() if usable(t)}
+    chosen = min(valid, key=lambda k: (int(valid[k][1]), k != "learning")) if valid and kind == "lower" else (kind if kind in valid else None)
+    bloom = valid.get(chosen)
+    if kind != "lower":
+        reason = f"Dùng hồ sơ {'Ôn tập' if kind == 'learning' else 'Test'} {bloom}." if bloom else "Hồ sơ được chọn chưa có mức dùng được; giải thích trung tính."
+    elif len(valid) == 2:
+        reason = (f"Ưu tiên hồ sơ {'Ôn tập' if chosen == 'learning' else 'Test'} {bloom} vì thấp hơn trong chủ đề này."
+                  if len(set(valid.values())) == 2 else f"Hai hồ sơ cùng {bloom}; dùng Ôn tập.")
+    elif bloom:
+        reason = f"Chỉ {'Ôn tập' if chosen == 'learning' else 'Test'} có mức dùng được ({bloom}); chưa đủ căn cứ so sánh hai hồ sơ."
+    else:
+        reason = "Chưa có mức Bloom dùng được của chủ đề này; giải thích trung tính, không coi thiếu dữ liệu là B1."
+    profile = (profiles or {}).get(KEYS[chosen], {}) if chosen else {}
+    return TeachingPolicy(topic_id, topic_label, bloom, chosen, reason, source, preference,
+                          tuple(got[chosen].get("conflicts", [])) if chosen else (),
+                          snapshot_as_of=profile.get('asOf'), profile_version=profile.get('profileVersion'))
+
+
+def for_turn(conn, learner_id, question, *, session_id=None, topic_id=None, profile_kind="lower", preference="auto", scope_hint=None):
+    """Read only from the authenticated learner; no snapshot or consent means neutral teaching.
+
+    Topic routing of an unknown question is non-blocking without an imported
+    snapshot, so the original corpus remains usable beyond the seven demo topics.
+    """
+    from app.config import app_env, settings
+    from app.repo import consent, teaching_profiles
+    personal = consent.active(conn, learner_id, "personalization") if learner_id is not None else None
+    enabled = bool(personal and personal["version"] == settings()["consent"]["version"]
+                   and settings()['personalization']['enabled'])
+    row = teaching_profiles.get(conn, learner_id) if enabled else None
+    if row and row["source"] == "imported_demo" and app_env() not in ("dev", "test"):
+        row = None  # a test import cannot silently become production evidence
+    profiles = row["profiles"] if row else None
+    previous = None
+    if session_id and learner_id:
+        last = conn.execute("""select m.teaching,m.state from chat_message m join chat_session s on s.id=m.session_id
+            join learner l on l.pseudonym_id=s.learner_pid
+            where m.session_id=%s and l.id=%s and m.role='assistant'
+            order by m.id desc limit 1""", (session_id, learner_id)).fetchone()
+        previous = last['teaching'].get('routing') if last and last['state'] == 'answered' and last['teaching'] else None
+    source_rule = next((r for r in rules()['topics'] if r['scope'] == scope_hint), None)
+    source_choices = choices(source_rule, profiles) if source_rule else []
+    if len(source_choices) == 1:
+        routing = {**source_choices[0], 'state': 'resolved', 'method': 'item_source', 'matchedTerms': []}
+    else:
+        routing = route(question, profiles, topic_id, previous)
+    if routing["state"] == "needs_clarification" and not profiles and topic_id in (None, 'auto'):
+        routing = {"state": "unresolved", "method": "unmatched", "matchedTerms": []}
+    search_question = question
+    if routing.get("method") == "followup" and previous and previous.get("context_question"):
+        search_question = previous["context_question"] + " " + question
+    # Keep one explicit anchor across successive short follow-ups, never another topic's text.
+    routing["context_question"] = (previous.get("context_question", question)
+                                   if routing.get("method") == "followup" else question)
+    policy = select_policy(profiles, routing.get("id"), routing.get("label"), profile_kind,
+                           row["source"] if row else None, preference) if enabled else None
+    return routing, policy, search_question
+
+
+def passage_scope(passage):
+    code = passage.competency_code
+    if code in {"CI-04", "CI-39", "CI-38"}:
+        return {"CI-04": "vaccination", "CI-39": "hypertension", "CI-38": "diabetes"}[code]
+    label = folded(f"{passage.document_title} {passage.chapter or ''} {passage.section or ''}")
+    if "sang loc" in label:
+        return "screening"
+    for scope, term in [("dengue", "sot xuat huyet"), ("poisoning", "ngo doc")]:
+        if term in label:
+            return scope
+    return "epidemiology" if code == "FND" or "dich te" in label else None
+
+
+def align_policy(policy, routing, passages):
+    """Retrieval metadata must agree before applying evidence from a learner topic."""
+    from dataclasses import replace
+    if not policy or not policy.bloom:
+        return policy
+    scopes = {passage_scope(p) for p in passages}
+    if not routing.get('scope') or scopes != {routing['scope']}:
+        return replace(policy, bloom=None, profile_kind=None,
+                       reason='Nguồn trả lời chưa ánh xạ chắc chắn vào một chủ đề của hồ sơ; dùng cách giảng trung tính.')
+    return policy

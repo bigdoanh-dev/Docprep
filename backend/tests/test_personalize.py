@@ -16,6 +16,7 @@ from app.chat.personalize import FRONTIER_MOVES, Misconception, Policy, Signals,
 from app.chat.pipeline import INSUFFICIENT_COPY, generate, prepare_answer
 from app.chat.worker import TurnModelUnavailable, TurnStopped
 from app.gateway import FakeGateway, GatewayError
+from app.config import settings
 from app.repo import consent, content
 from tests.conftest import birth_dose_json
 
@@ -148,7 +149,10 @@ def _make_known(conn, learner):
             _answer(conn, learner, by_band[band][i % len(by_band[band])], ok)
 
 
-def test_the_answer_prompt_never_carries_the_profile(conn, learner, clock):
+def test_the_answer_prompt_never_carries_the_profile(conn, learner, clock, monkeypatch):
+    # The legacy policy remains available for its controlled experiments; normal
+    # chat now uses the separate Business snapshots tested in test_adaptive_teaching.
+    monkeypatch.setitem(settings()['adaptive_teaching'], 'enabled', False)
     _make_known(conn, learner)
     consent.give(conn, learner["id"], "personalization", "v1", clock.now)
     base, p = _prepared(conn), _prepared(conn, learner["id"])

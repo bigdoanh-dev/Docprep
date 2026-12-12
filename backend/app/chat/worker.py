@@ -271,20 +271,24 @@ class ChatWorker:
             if not session:
                 raise TurnStopped("ai_cancelled")
             if p.get('mode','auto') != 'auto':
-                return pipeline.prepare_followup(conn,p['text'],p['mode'],session['id'])
+                return pipeline.prepare_followup(conn,p['text'],p['mode'],session['id'], learner_id=learner['id'],
+                                                  profile_kind=p.get('profile_kind','lower'))
             qid = session.get("question_id")
             if qid and not chat.has_answer(conn, session["id"]):
                 question = content.approved_question(conn, qid)
                 last = responses.last_for_question(conn, learner["id"], qid)
                 if question:
-                    return pipeline.prepare_quiz_chat(conn, question, last["chosen"] if last else None, p["text"])
+                    return pipeline.prepare_quiz_chat(conn, question, last["chosen"] if last else None, p["text"],
+                                                      learner_id=learner['id'], profile_kind=p.get('profile_kind','lower'))
             return pipeline.prepare_answer(conn, p["text"], session["module_id"], p.get("detail", False),
-                                           p.get("clarifies_message_id") is not None, learner_id=learner["id"])
+                                           p.get("clarifies_message_id") is not None, learner_id=learner["id"],
+                                           session_id=session['id'], topic_id=p.get('topic_id'),
+                                           profile_kind=p.get('profile_kind','lower'))
         q = require_question(conn, p["question_id"])
         last = responses.last_for_question(conn, learner["id"], q["id"])
         if last is None:
             raise TurnStopped("not_answered")
-        return pipeline.prepare_explain(conn, q, last["chosen"])
+        return pipeline.prepare_explain(conn, q, last["chosen"], learner_id=learner['id'])
 
     def make_hint(self, turn):
         with self.pool.connection() as conn:
@@ -383,10 +387,12 @@ class ChatWorker:
                     from app.chat.normalise import normalise
                     from app.repo import embeddings
                     with self.pool.connection() as conn:
-                        normalised = normalise(turn['payload']['text'], content.glossary(conn))
+                        routing = (prepared.teaching or {}).get('routing', {})
+                        search_text = routing.get('context_question', turn['payload']['text']) if routing.get('method') == 'followup' else turn['payload']['text']
+                        normalised = normalise(search_text, content.glossary(conn))
                     self.coord.emit(turn['id'], 'status', {'status': 'retrieving'})
                     # Query embedding is model I/O, outside every database context.
-                    vector = TurnGateway(self, turn).embed([turn['payload']['text']])
+                    vector = TurnGateway(self, turn).embed([search_text])
                     self.check(turn)
                     rr = rerank.cfg()
                     with self.pool.connection() as conn:
@@ -407,7 +413,7 @@ class ChatWorker:
                             rerank_model = result.model
                             return data
 
-                        ranked = rerank.apply(classify, turn['payload']['text'], found)
+                        ranked = rerank.apply(classify, search_text, found)
                         found = ranked.found
                         rerank_failure, rerank_gated = ranked.failure, ranked.gated
                         self.check(turn)
@@ -421,7 +427,8 @@ class ChatWorker:
                         pending = []
                         for kind, data in pipeline.prepare_answer(conn, turn['payload']['text'], session['module_id'],
                                 turn['payload'].get('detail', False), turn['payload'].get('clarifies_message_id') is not None,
-                                found=found, learner_id=learner['id']):
+                                found=found, learner_id=learner['id'], session_id=session['id'],
+                                topic_id=turn['payload'].get('topic_id'), profile_kind=turn['payload'].get('profile_kind','lower')):
                             if kind == 'step': pending.append(('step', data))
                             else: prepared = data
                 for event, data in pending:
@@ -453,7 +460,7 @@ class ChatWorker:
                     retrieved_passage_ids=outcome.retrieved_ids, notice=outcome.notice, trace=steps_snapshot,
                     claims_checked=outcome.claims_checked, claims_removed=outcome.claims_removed,
                     clarify_options=outcome.clarify_options, searched=outcome.searched,
-                    nearest_chapter=outcome.nearest_chapter, model_version=model.model if model else None,
+                    nearest_chapter=outcome.nearest_chapter, teaching=outcome.teaching, model_version=model.model if model else None,
                     prompt_version=model.prompt_version if model else None, corpus_version=turn['payload'].get('_corpus_version',settings()['corpus_version']),
                     latency_ms=model.latency_ms if model else None, tokens_in=model.tokens_in if model else None,
                     tokens_out=model.tokens_out if model else None, cost=model.cost if model else None)

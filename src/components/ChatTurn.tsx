@@ -39,7 +39,7 @@ export function AssistantTurn({
   onCite: (c: Citation) => void;
   onExplainMore: () => void;
   onAskAnother: () => void;
-  onClarify: (query: string, messageId: number) => void;
+  onClarify: (query: string, messageId: number, topicId?: string | null) => void;
   onRetry: () => void;
   onMove: (text: string, mode: string) => void;
 }) {
@@ -242,7 +242,7 @@ export function AssistantTurn({
                 className="btn block"
                 style={{ justifyContent: "flex-start" }}
                 disabled={busy || !latest}
-                onClick={() => onClarify(o.query, view.messageId!)}
+                onClick={() => onClarify(o.query, view.messageId!, o.topic_id)}
               >
                 {o.label_vi}
               </button>

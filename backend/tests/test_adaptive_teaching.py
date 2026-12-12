@@ -1,0 +1,298 @@
+"""New teaching path: imported snapshots, routing, source alignment and fail-closed rendering."""
+import dataclasses
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from app.chat import teaching, teaching_render
+from app.chat.pipeline import generate, prepare_answer
+from app.chat.postcheck import Claim
+from app.chat.retrieval import Passage
+from app.config import settings
+from app.gateway import FakeGateway
+from app.repo import consent, teaching_profiles
+from tests.conftest import birth_dose_json, sse_events
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def snapshot(name='advanced'):
+    return json.loads((ROOT / f'demo/adaptive-chat/mock-profiles/{name}.json').read_text(encoding='utf-8'))
+
+
+@pytest.mark.parametrize('name', ['foundation', 'application', 'advanced', 'conflict', 'mixed', 'insufficient'])
+def test_existing_demo_profiles_import_without_identifiers_or_legacy_bloom_conversion(name):
+    raw = snapshot(name)
+    profiles = teaching.normalize_profiles(raw)
+    assert len(profiles['learningProfile']['topics']) == 3
+    assert len(profiles['mockExamProfile']['topics']) == 3
+    assert raw['learnerId'] not in json.dumps(profiles)
+    again = teaching.normalize_profiles({'profiles': profiles})
+    assert again == profiles
+    raw['learningProfile']['topics'][0]['bloomEstimate']['estimatedBloomLevel'] = 'B6'
+    with pytest.raises(ValueError, match='B1–B5'):
+        teaching.normalize_profiles(raw)
+
+
+def test_lower_selection_is_topic_specific_explicit_choices_stay_separate_and_stale_is_not_low():
+    profiles = teaching.normalize_profiles(snapshot('mixed'))
+    original = json.dumps(profiles)
+    assert teaching.select_policy(profiles, 'sang-loc').bloom == 'B2'
+    assert teaching.select_policy(profiles, 'sang-loc', kind='learning').bloom == 'B4'
+    assert teaching.select_policy(profiles, 'dich-te').bloom == 'B1'
+    one = teaching.select_policy(profiles, 'tiem-chung')
+    assert one.bloom == 'B3' and 'chưa đủ căn cứ so sánh' in one.reason
+    assert teaching.select_policy(profiles, 'tiem-chung', kind='mock_exam').bloom is None
+    assert teaching.select_policy(profiles, 'unknown').bloom is None
+    assert json.dumps(profiles) == original
+    for profile in profiles.values():
+        if isinstance(profile, dict):
+            for topic in profile['topics']:
+                topic['currentValidity'] = 'stale'
+    assert teaching.select_policy(profiles, 'sang-loc').bloom is None
+
+
+@pytest.mark.parametrize('question,topic', [
+    ('Độ đặc hiệu khác độ nhạy thế nào?', 'sang-loc'), ('do nhay', 'sang-loc'), ('Se và Sp', 'sang-loc'),
+    ('Hiện mắc và mới mắc', 'dich-te'), ('Lịch tiêm vắc-xin?', 'tiem-chung'), ('Dengue', 'sot-xuat-huyet'),
+    ('Ngộ độc', 'ngo-doc'), ('Hypertension', 'tang-huyet-ap'), ('HbA1c', 'dai-thao-duong'),
+])
+def test_keyword_routing(question, topic):
+    assert teaching.route(question)['id'] == topic
+
+
+def test_ambiguous_or_generic_terms_do_not_assign_a_subject_and_followups_do_not_pin_a_new_subject():
+    for question in ['Tôi sẽ học gì?', 'toi se hoc gi', 'SpO2', 'Test là gì?', 'Tỷ lệ là gì?']:
+        assert teaching.route(question)['state'] == 'needs_clarification'
+    both = teaching.route('Độ nhạy và lịch tiêm chủng?')
+    assert [t['id'] for t in both['candidates']] == ['sang-loc', 'tiem-chung']
+    previous = teaching.route('Độ nhạy?')
+    assert teaching.route('Giải thích thêm', previous=previous)['method'] == 'followup'
+    assert teaching.route('Còn lịch tiêm?', previous=previous)['id'] == 'tiem-chung'
+    assert teaching.route('Độ nhạy và lịch tiêm?', manual='sang-loc')['method'] == 'manual'
+
+
+def test_source_metadata_must_agree_with_the_learner_topic():
+    policy = teaching.select_policy(teaching.normalize_profiles(snapshot()), 'sang-loc')
+    vaccine = Passage('p', 'd', 'Tiêm chủng', None, None, 1, None, 'Nguồn', 1, 'CI-04')
+    aligned = teaching.align_policy(policy, teaching.route('Độ nhạy?'), [vaccine])
+    assert aligned.bloom is None and aligned.profile_kind is None
+    assert 'trung tính' in aligned.reason
+
+
+SOURCE = ('Độ nhạy là tỷ lệ phát hiện đúng người có bệnh. '
+          'Trong nhóm người thực sự có bệnh, độ nhạy cho biết phép kiểm tra nhận ra người có bệnh. '
+          'Độ đặc hiệu là tỷ lệ xác định đúng người không có bệnh. '
+          'Trong nhóm người không có bệnh, độ đặc hiệu cho biết phép kiểm tra nhận ra người không có bệnh. '
+          'Hai chỉ số xét hai nhóm khác nhau nên cần phân biệt nhóm có bệnh với nhóm không có bệnh.')
+PASSAGE = Passage('p1', 'd1', 'Dịch tễ', 'Sàng lọc', None, 1, None, SOURCE, 1, 'FND')
+CLAIMS = [Claim('Độ nhạy là tỷ lệ phát hiện đúng người có bệnh.', ['p1']),
+          Claim('Độ đặc hiệu là tỷ lệ xác định đúng người không có bệnh.', ['p1'])]
+
+
+def unit(text, reference):
+    return {'text': text, 'evidence': [{'reference': reference}]}
+
+
+def fixture(bloom):
+    answer = [unit(CLAIMS[0].text, 'r0'), unit(CLAIMS[1].text, 'r2')]
+    explain = [unit('Trong nhóm người thực sự có bệnh, ta xem phép kiểm tra nhận ra người có bệnh như thế nào.', 'r1'),
+               unit('Trong nhóm người không có bệnh, ta xem phép kiểm tra nhận ra người không có bệnh như thế nào.', 'r3')]
+    if bloom in ('B1', 'B2'):
+        return {'lesson': {'answer': answer, 'explain': explain if bloom == 'B1' else explain[:1], 'example': [],
+                           'takeaway': [unit('Cần phân biệt nhóm có bệnh với nhóm không có bệnh khi đọc hai chỉ số.', 'r4')]}}
+    return {'sentences': {'answer': answer, 'comparison' if bloom in ('B4', 'B5') else 'explain':
+                         [unit('Hai chỉ số xét hai nhóm khác nhau: độ nhạy xét người có bệnh, độ đặc hiệu xét người không có bệnh.', 'r4')]}}
+
+
+@pytest.mark.parametrize('bloom', ['B1', 'B2', 'B3', 'B4', 'B5'])
+def test_renderer_uses_each_bloom_contract_and_exact_source_references(bloom):
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', bloom, 'learning', '')
+    tasks = []
+    def ask(task, system, user):
+        tasks.append(task)
+        if task == 'render':
+            assert 'learnerId' not in user and 'Hồ sơ Test' not in system
+            return fixture(bloom)
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+    rendered = teaching_render.render(ask, 'Độ nhạy và độ đặc hiệu khác nhau thế nào?', CLAIMS, [PASSAGE], policy)
+    assert rendered.failure is None and rendered.claims
+    assert tasks == ['render', 'check']
+    assert all(c.passage_ids == ['p1'] for c in rendered.claims)
+
+
+@pytest.mark.parametrize('bloom', ['B1', 'B2', 'B3', 'B4', 'B5'])
+def test_original_renderer_accepts_long_explanations_more_units_and_more_references(bloom):
+    # The demo's short-output grammar must not constrain the Python integration.
+    texts = [prefix + ('Trong nhóm người có bệnh, độ nhạy cho biết phép kiểm tra nhận ra người có bệnh, ' * 6) + ending
+             for prefix, ending in [('Trước hết, ', 'cần đọc đúng nhóm.'),
+                                    ('Tiếp theo, ', 'cần phân biệt hai nhóm.'),
+                                    ('Cuối cùng, ', 'cần giữ đúng đối tượng.')]]
+    passage = dataclasses.replace(PASSAGE, text=SOURCE + ' ' + ' '.join(texts))
+    refs = teaching_render.references([passage])
+    assert all(any(r['quote'] == text for r in refs.values()) for text in texts)
+    data = fixture(bloom)
+    sections = data['lesson' if bloom in ('B1', 'B2') else 'sentences']
+    section = 'explain' if bloom in ('B1', 'B2', 'B3') else 'comparison'
+    sections[section] = []
+    for text in texts:
+        key = next(k for k, r in refs.items() if r['quote'] == text)
+        sections[section].append({'text': text, 'evidence': [{'reference': k} for k in ['r0', 'r1', 'r2', 'r3', key]]})
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', bloom, 'learning', '')
+
+    def ask(task, system, user):
+        if task == 'render':
+            assert 'tối đa 45 từ' not in system and '230 ký tự' not in system
+            return data
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+
+    rendered = teaching_render.render(ask, 'So sánh độ nhạy và độ đặc hiệu?', CLAIMS, [passage], policy)
+    assert rendered.failure is None
+    assert all(any(text in c.text for c in rendered.claims) for text in texts)
+
+
+def test_original_renderer_uses_source_examples_longer_than_demo_limit():
+    example = ('Ví dụ: ' + 'chỉ xét nhóm người có bệnh để hiểu độ nhạy của phép kiểm tra, ' * 18 +
+               'sau đó đọc kết quả trong đúng nhóm người này.')
+    assert len(example) > 800
+    passage = dataclasses.replace(PASSAGE, text=SOURCE + ' ' + example)
+    refs = teaching_render.references([passage])
+    reference = next(k for k, r in refs.items() if r['quote'] == example)
+    data = fixture('B2')
+    data['lesson']['example'] = {
+        'illustration': unit(example, reference),
+        'meaning': unit('Ví dụ cho thấy cần đọc độ nhạy trong đúng nhóm người có bệnh.', reference),
+    }
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'learning', '')
+
+    def ask(task, system, user):
+        if task == 'render':
+            assert example in system
+            return data
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+
+    result = teaching_render.render(ask, 'Giải thích độ nhạy theo ví dụ trong nguồn?', CLAIMS, [passage], policy)
+    assert result.failure is None and any(example in c.text for c in result.claims)
+
+
+@pytest.mark.parametrize('failure', ['reference', 'number', 'missing', 'copied', 'coverage', 'partial'])
+def test_invalid_teaching_is_repaired_once_then_falls_back_without_weakening_checks(failure):
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'mock_exam', '')
+    calls = []
+    def ask(task, system, user):
+        calls.append(task)
+        if task == 'render':
+            value = fixture('B2')
+            if failure == 'reference': value['lesson']['answer'][0]['evidence'][0]['reference'] = 'forged'
+            if failure == 'number': value['lesson']['explain'][0]['text'] += ' 95%'
+            if failure == 'missing': del value['lesson']['takeaway']
+            if failure == 'copied': value['lesson']['explain'] = value['lesson']['answer'][:1]
+            return value
+        indices = [int(i) for i in re.findall(r'^Claim (\d+):', user, re.M)]
+        return {'verdicts': [{'i': i, 'verdict': 'partial' if failure == 'partial' else 'no' if failure == 'coverage' and i == indices[-1] else 'yes'} for i in indices]}
+    result = teaching_render.render(ask, 'So sánh độ nhạy và độ đặc hiệu?', CLAIMS, [PASSAGE], policy)
+    assert result.claims is None and result.failure
+    assert calls.count('render') == 2
+
+
+def _install(conn, learner_id, clock, name='advanced'):
+    profiles = teaching.normalize_profiles(snapshot(name))
+    teaching_profiles.put(conn, learner_id, profiles, clock.now, source='imported_demo')
+    consent.give(conn, learner_id, 'personalization', settings()['consent']['version'], clock.now)
+    return profiles
+
+
+def test_database_context_is_owned_consent_gated_and_does_not_infer_from_legacy_answers(conn, learner, clock):
+    _install(conn, learner['id'], clock)
+    routing, policy, query = teaching.for_turn(conn, learner['id'], 'Độ nhạy?')
+    assert routing['id'] == 'sang-loc' and policy.bloom == 'B2' and policy.profile_kind == 'mock_exam'
+    assert teaching.for_turn(conn, learner['id'] + 999, 'Độ nhạy?')[1] is None
+    consent.withdraw(conn, learner['id'], 'personalization', clock.now)
+    assert teaching.for_turn(conn, learner['id'], 'Độ nhạy?')[1] is None
+    assert conn.execute('select count(*) c from item_response').fetchone()['c'] == 0
+
+
+def test_followups_use_only_the_owned_latest_answer_and_stop_after_a_clarification(conn, learner, clock):
+    from app.repo import chat
+    _install(conn, learner['id'], clock)
+    sid = chat.create_session(conn, learner['pseudonym_id'], clock.now)
+    routing = {**teaching.route('Độ nhạy là gì?'), 'context_question': 'Độ nhạy là gì?'}
+    chat.add_message(conn, sid, 'assistant', 'Đáp án', clock.now, state='answered', teaching={'routing': routing})
+    got, policy, search = teaching.for_turn(conn, learner['id'], 'Giải thích thêm', session_id=sid)
+    assert got['method'] == 'followup' and policy.bloom == 'B2' and 'Độ nhạy' in search
+    changed, policy, search = teaching.for_turn(conn, learner['id'], 'Còn lịch tiêm?', session_id=sid)
+    assert changed['id'] == 'tiem-chung' and search == 'Còn lịch tiêm?'
+    assert teaching.for_turn(conn, learner['id'] + 999, 'Giải thích thêm', session_id=sid)[0].get('id') is None
+    chat.add_message(conn, sid, 'assistant', 'Chọn chủ đề?', clock.now, state='needs_clarification')
+    assert teaching.for_turn(conn, learner['id'], 'Giải thích thêm', session_id=sid)[0]['state'] == 'needs_clarification'
+
+
+def test_item_source_scope_resolves_custom_profile_ids_and_imports_never_become_production_evidence(conn, learner, clock, monkeypatch):
+    profiles = _install(conn, learner['id'], clock)
+    for key in teaching.KEYS.values():
+        profiles[key]['topics'][2]['topicId'] = 'custom-vaccination'
+    teaching_profiles.put(conn, learner['id'], profiles, clock.now, source='imported_demo')
+    routing, policy, _ = teaching.for_turn(conn, learner['id'], 'Giải thích đáp án', scope_hint='vaccination')
+    assert routing['id'] == 'custom-vaccination' and policy.bloom == 'B2'
+    assert policy.snapshot_as_of and policy.profile_version
+    monkeypatch.setenv('APP_ENV', 'production')
+    assert teaching.for_turn(conn, learner['id'], 'Độ nhạy?')[1].bloom is None
+
+
+@pytest.mark.parametrize('bloom,question', [('B3', 'Hãy tính độ nhạy từ dữ kiện'), ('B5', 'Đánh giá nên chọn phép kiểm tra nào?')])
+def test_application_and_evaluation_cannot_pass_with_a_generic_explanation(bloom, question):
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', bloom, 'learning', '')
+    got = teaching_render.render(lambda *_: fixture('B3'), question, CLAIMS, [PASSAGE], policy)
+    assert got.failure and got.claims is None
+
+
+def test_removing_a_restatement_requires_coverage_of_the_final_displayed_text():
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'mock_exam', '')
+    def ask(task, system, user):
+        if task == 'render': return fixture('B2')
+        indices = [int(i) for i in re.findall(r'^Claim (\d+):', user, re.M)]
+        # Reject one answer sentence; an initial coverage verdict on the larger
+        # draft cannot prove coverage after that sentence was removed.
+        return {'verdicts': [{'i': i, 'verdict': 'no' if i == 0 else 'yes'} for i in indices]}
+    result = teaching_render.render(ask, 'So sánh độ nhạy và độ đặc hiệu?', CLAIMS, [PASSAGE], policy)
+    assert result.claims is None and 'đủ nghĩa' in result.failure
+
+
+def test_original_pipeline_selects_test_B2_preserves_stage_A_and_keeps_checked_base_on_failed_teaching(conn, learner, clock):
+    _install(conn, learner['id'], clock)
+    query = 'Vắc xin viêm gan B mũi sơ sinh tiêm khi nào?'
+    def prepared(learner_id=None):
+        return next(v for k, v in prepare_answer(conn, query, learner_id=learner_id) if k == 'prepared')
+    base, adapted = prepared(), prepared(learner['id'])
+    assert (base.system, base.user, base.passages) == (adapted.system, adapted.user, adapted.passages)
+    assert adapted.policy.bloom == 'B2' and adapted.policy.profile_kind == 'mock_exam'
+    gateway = FakeGateway([birth_dose_json(conn), '{}', '{}'])
+    outcome = next(v for k, v in generate(gateway, adapted) if k == 'done')
+    assert outcome.state == 'answered' and outcome.adapted is False
+    assert '24 giờ' in outcome.text and outcome.base_text == outcome.text
+    assert 'Test B2' in outcome.notice and 'bản nền' in outcome.notice
+
+
+def test_original_API_import_routing_clarification_history_and_production_guard(learner_api, conn, clock, fake_gw, monkeypatch):
+    me = learner_api.get('/v1/me').json()
+    learner = conn.execute('select id from learner where pseudonym_id=%s', (me['pseudonym_id'],)).fetchone()
+    response = learner_api.put('/v1/me/teaching-profile', json={'profiles': snapshot()})
+    assert response.status_code == 200, response.text
+    assert response.json()['source'] == 'imported_demo'
+    consent.give(conn, learner['id'], 'personalization', settings()['consent']['version'], clock.now)
+    conn.commit()
+    sid = learner_api.post('/v1/chat/sessions', json={}).json()['id']
+    ambiguous = learner_api.post(f'/v1/chat/sessions/{sid}/messages', json={'text': 'Độ nhạy và lịch tiêm chủng?'})
+    final = sse_events(ambiguous.text)[-1][1]
+    assert final['state'] == 'needs_clarification' and not fake_gw.calls
+    assert {t['topic_id'] for t in final['clarify_options']} == {'sang-loc', 'tiem-chung'}
+    fake_gw.responses = ['{"insufficient":true}']
+    chosen = learner_api.post(f'/v1/chat/sessions/{sid}/messages', json={
+        'text': 'Độ nhạy và lịch tiêm chủng?', 'topic_id': 'sang-loc', 'clarifies_message_id': final['message_id']})
+    assert sse_events(chosen.text)[-1][1]['state'] != 'needs_clarification'
+    assert learner_api.put('/v1/me/teaching-profile', json={'profiles': {'learner_id': 999}}).status_code == 422
+    monkeypatch.setenv('APP_ENV', 'production')
+    assert learner_api.put('/v1/me/teaching-profile', json={'profiles': snapshot()}).status_code == 403
+    assert learner_api.delete('/v1/me/teaching-profile').status_code == 403

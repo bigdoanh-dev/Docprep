@@ -36,7 +36,7 @@ export type ChatSuggestion = {
 };
 export type SearchedSource = { document: string; range: string };
 export type NearestChapter = { passage_id: string; label_vi: string };
-export type ClarifyOption = { term: string; label_vi: string; query: string };
+export type ClarifyOption = { term: string; label_vi: string; query: string; topic_id?: string | null };
 // A message of `GET /chat/sessions/{id}/messages`.
 export type StoredMessage = {
   id: number;

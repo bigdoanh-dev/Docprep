@@ -73,7 +73,8 @@ def ask_question(request: Request, session_id: int, body: NewChatMessage, x_mock
     return sse_from(request, lambda connect: chat_delivery.remember(
         connect, idempotency_key, learner["pseudonym_id"], route, payload,
         chat_service.answer_events(connect, request.app.state.model_slots, gateway, learner,
-                                   session, body.text, body.detail, body.clarifies_message_id is not None, now)))
+                                   session, body.text, body.detail, body.clarifies_message_id is not None, now,
+                                   topic_id=body.topic_id, profile_kind=body.profile_kind)))
 
 
 @router.post("/chat/suggestions/{suggestion_id}/accept", response_model=SuggestionAccepted,

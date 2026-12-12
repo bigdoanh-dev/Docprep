@@ -52,7 +52,7 @@ def explain_item(request: Request, question_id: str, x_mock_state: str | None = 
         return mock_sse_response(request, x_mock_state)
     session_id, question, chosen = chat_service.begin_explain(conn, learner, question_id, now)
     return sse_from(request, lambda connect: chat_service.explain_events(
-        connect, request.app.state.model_slots, gateway, session_id, question, chosen, now))
+        connect, request.app.state.model_slots, gateway, session_id, question, chosen, now, learner_id=learner['id']))
 
 
 @router.post("/items/{question_id}/hint", response_model=Hint, summary='Tutor "Gợi ý", before answering',

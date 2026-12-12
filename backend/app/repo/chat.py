@@ -35,20 +35,21 @@ def add_message(conn, session_id: int, role: str, text: str, now: datetime, *, s
                 tokens_out: int | None = None, cost: float | None = None, trace: list[dict] | None = None,
                 claims_checked: int | None = None, claims_removed: int | None = None,
                 clarify_options: list[dict] | None = None, searched: list[dict] | None = None,
-                nearest_chapter: dict | None = None, clarifies_message_id: int | None = None) -> int:
+                nearest_chapter: dict | None = None, clarifies_message_id: int | None = None,
+                teaching: dict | None = None) -> int:
     def json(value):
         return None if value is None else Jsonb(value)
 
     message_id = conn.execute(
         """insert into chat_message(session_id, role, text, state, format, citations, retrieved_passage_ids, notice,
              model_version, prompt_version, corpus_version, latency_ms, tokens_in, tokens_out, cost, created_at,
-             trace, claims_checked, claims_removed, clarify_options, searched, nearest_chapter, clarifies_message_id)
-           values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+             trace, claims_checked, claims_removed, clarify_options, searched, nearest_chapter, clarifies_message_id, teaching)
+           values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
            returning id""",
         (session_id, role, text, state, answer_format, json(citations),
          retrieved_passage_ids, notice, model_version, prompt_version, corpus_version, latency_ms, tokens_in,
          tokens_out, cost, now, json(trace), claims_checked, claims_removed, json(clarify_options), json(searched),
-         json(nearest_chapter), clarifies_message_id)).fetchone()["id"]
+         json(nearest_chapter), clarifies_message_id, json(teaching))).fetchone()["id"]
     conn.execute("update chat_session set updated_at = %s where id = %s", (now, session_id))
     return message_id
 

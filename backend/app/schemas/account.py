@@ -98,6 +98,7 @@ class MyData(Schema):
     attempts: list[dict]
     cards: list[dict]
     chat_sessions: list[dict]
+    teaching_profile: dict | None = None
 
     model_config = with_example({
         "exported_at": "2026-10-10T02:30:00Z",

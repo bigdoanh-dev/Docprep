@@ -104,7 +104,8 @@ def patch_me(conn, learner_id: int, changes: dict, today: date) -> dict:
 
 def export_data(conn, learner_id: int, now: datetime) -> dict:
     profile = get_me(conn, learner_id)
-    return {"exported_at": now, "profile": profile,
+    from app.repo import teaching_profiles
+    return {"exported_at": now, "profile": profile, "teaching_profile": teaching_profiles.get(conn, learner_id),
             **learner_repo.export_rows(conn, learner_id, profile["pseudonym_id"])}
 
 

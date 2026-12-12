@@ -55,6 +55,9 @@ postcheck: {tier2_enabled: false}
 # prompt_token_budget: an estimate (app/chat/compose.py) the user message plus system prompt may not exceed;
 # below the model's context (YHDP_LLM_NUM_CTX) so the answer still fits. Over it, the lowest-ranked passages go.
 chat: {max_steps: 4, prompt_token_budget: 12000}
+# Imported B1–B5 snapshots replace legacy mixed-response personalization in normal chat.
+# Missing snapshots remain neutral; keyword routing is used when a snapshot exists.
+adaptive_teaching: {enabled: true}
 # How an answer is laid out for a learner who gave the personalization consent (app/chat/personalize.py,
 # app/chat/adapt.py). low/high: mastery (0–1) cut points; min_responses: answers on the passages'
 # competencies before any rule applies; recall_applied_gap: Bloom 1–2 accuracy minus Bloom 3–6 accuracy

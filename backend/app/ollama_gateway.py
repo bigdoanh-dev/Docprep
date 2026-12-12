@@ -141,6 +141,9 @@ class OllamaGateway:
         body = {'model': self.cfg.generator, 'stream': False, 'think': False,
                 'messages': [{'role': 'system', 'content': system}, *messages],
                 'format': 'json', 'options': {'temperature': .2, 'num_ctx': self.cfg.context}}
+        if task == 'render':
+            # Teaching JSON repeats evidence IDs intentionally (notably Qwen3.5).
+            body['options'].update(temperature=0, presence_penalty=0, frequency_penalty=0, repeat_penalty=1)
         started = time.monotonic()
         data = self._call('/api/chat', body, deadline)
         if data.get('model') is not None and model_name(str(data['model'])) != model_name(self.cfg.generator):

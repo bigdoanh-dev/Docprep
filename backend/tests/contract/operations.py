@@ -17,6 +17,9 @@ EXPECTED: set[tuple[str, str]] = {
     ("PATCH", "/v1/me"),
     ("GET", "/v1/me/data"),
     ("DELETE", "/v1/me"),
+    ("GET", "/v1/me/teaching-profile"),
+    ("PUT", "/v1/me/teaching-profile"),
+    ("DELETE", "/v1/me/teaching-profile"),
     # chat
     ("POST", "/v1/chat/sessions"),
     ("GET", "/v1/chat/sessions"),
@@ -72,6 +75,9 @@ EXPECTED: set[tuple[str, str]] = {
 
 # Operations that are real. The others answer 501 in real mode.
 IMPLEMENTED: set[tuple[str, str]] = {
+    ("GET", "/v1/me/teaching-profile"),
+    ("PUT", "/v1/me/teaching-profile"),
+    ("DELETE", "/v1/me/teaching-profile"),
     ("POST", "/v1/auth/login"),
     ("POST", "/v1/auth/activate"),
     ("POST", "/v1/auth/staff/login"),

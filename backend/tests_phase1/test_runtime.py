@@ -47,7 +47,8 @@ def test_partition_and_no_business_gateway():
     assert "/v1/items/{question_id}/hint" in chat
     assert not hasattr(b.state, "model_slots") and not hasattr(b.state, "worker")
     merged = combined_openapi()
-    assert sum(len(v) for v in merged["paths"].values()) == 60
+    assert sum(len(v) for v in merged["paths"].values()) == 63
+    assert '/v1/me/teaching-profile' in business and '/v1/me/teaching-profile' not in chat
     assert not any(path in business and set(business[path]) & set(chat[path]) for path in chat)
     assert "/v1/auth/login" in business and "/v1/auth/login" not in chat
 

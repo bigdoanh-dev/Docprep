@@ -2605,6 +2605,139 @@ paths:
       - admin
       security:
       - bearer: []
+  /v1/me/teaching-profile:
+    get:
+      tags:
+      - account
+      summary: Own assessment snapshot for adaptive teaching
+      operationId: get_teaching_profile
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingProfileView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - bearer: []
+      x-roles:
+      - learner
+    put:
+      tags:
+      - account
+      summary: Import an unverified demo profile (dev/test only)
+      operationId: import_teaching_profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeachingProfileImport'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingProfileView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: '`business_profile_exists`: cannot overwrite a Business-published snapshot.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - bearer: []
+      x-roles:
+      - learner
+    delete:
+      tags:
+      - account
+      summary: Remove own imported demo profile (dev/test only)
+      operationId: remove_teaching_profile
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingProfileView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - bearer: []
+      x-roles:
+      - learner
   /v1/chat/sessions:
     post:
       tags:
@@ -6077,6 +6210,12 @@ components:
             type: object
           type: array
           title: Chat Sessions
+        teaching_profile:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Teaching Profile
       type: object
       required:
       - exported_at
@@ -6085,6 +6224,7 @@ components:
       - attempts
       - cards
       - chat_sessions
+      - teaching_profile
       title: MyData
       examples:
       - attempts:
@@ -8401,6 +8541,96 @@ components:
       - target
       - id
       title: SuggestionAction
+    TeachingProfileImport:
+      properties:
+        profiles:
+          additionalProperties: true
+          type: object
+          title: Profiles
+          description: Existing assessment output or profiles.json. Imported as an unverified demo snapshot only.
+      additionalProperties: false
+      type: object
+      required:
+      - profiles
+      title: TeachingProfileImport
+      examples:
+      - profiles:
+          learningProfile:
+            profileKind: learning
+            topics:
+            - bloomEstimate:
+                estimatedBloomLevel: B1
+                status: estimated_demo
+              topicId: sang-loc
+              topicLabel: Sàng lọc
+    TeachingProfileView:
+      properties:
+        profiles:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Profiles
+        source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
+        imports_allowed:
+          type: boolean
+          title: Imports Allowed
+          default: false
+        personalization_enabled:
+          type: boolean
+          title: Personalization Enabled
+          default: false
+        topics:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Topics
+          default: []
+      type: object
+      required:
+      - profiles
+      - source
+      - updated_at
+      - imports_allowed
+      - personalization_enabled
+      - topics
+      title: TeachingProfileView
+      examples:
+      - imports_allowed: true
+        personalization_enabled: false
+        topics:
+        - id: sang-loc
+          label: Sàng lọc
+          scope: screening
+        - id: dich-te
+          label: Dịch tễ học
+          scope: epidemiology
+        - id: tiem-chung
+          label: Tiêm chủng
+          scope: vaccination
+        - id: sot-xuat-huyet
+          label: Sốt xuất huyết
+          scope: dengue
+        - id: ngo-doc
+          label: Ngộ độc
+          scope: poisoning
+        - id: tang-huyet-ap
+          label: Tăng huyết áp
+          scope: hypertension
+        - id: dai-thao-duong
+          label: Đái tháo đường
+          scope: diabetes
     TokenPair:
       properties:
         access_token:
@@ -8878,6 +9108,13 @@ components:
           description: The clarified question to send when the learner taps this option.
           title: Query
           type: string
+        topic_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Topic choice for keyword-routing clarification; absent for glossary senses.
+          title: Topic Id
       required:
       - term
       - label_vi
@@ -9423,6 +9660,22 @@ components:
         text:
           type: string
           title: Text
+        topic_id:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Topic Id
+          description: Manual topic override; omitted/auto uses keyword routing.
+        profile_kind:
+          type: string
+          enum:
+          - lower
+          - learning
+          - mock_exam
+          title: Profile Kind
+          default: lower
         mode:
           type: string
           enum:

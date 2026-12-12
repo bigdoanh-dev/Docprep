@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "demo:chat": "node demo/adaptive-chat/server.mjs",
+    "demo:chat:local": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File demo/adaptive-chat/start-local.ps1",
+    "test:demo-chat": "node --test demo/adaptive-chat/tests/*.test.mjs",
     "dev": "vite --host 127.0.0.1 --port 5190",
     "dev:full": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start-local.ps1",
     "dev:content": "vite --config vite.content.config.ts --strictPort --open /content.html",

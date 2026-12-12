@@ -60,6 +60,8 @@ class ChatSessionList(Schema):
 
 class NewChatMessage(RequestSchema):
     text: str
+    topic_id: str | None = Field(default=None, min_length=1, max_length=160, description='Manual topic override; omitted/auto uses keyword routing.')
+    profile_kind: Literal['lower', 'learning', 'mock_exam'] = 'lower'
     mode: TutorMode = 'auto'
     detail: bool = Field(default=False, description='"Giải thích thêm": the same question, asked for more detail.')
     clarifies_message_id: int | None = Field(
@@ -86,6 +88,8 @@ class ClarifyOption(Schema):
     term: str
     label_vi: str
     query: str = Field(description="The clarified question to send when the learner taps this option.")
+    topic_id: str | None = Field(default=None, exclude_if=lambda v: v is None,
+                                description='Topic choice for keyword-routing clarification; absent for glossary senses.')
 
 
 class SearchedSource(Schema):

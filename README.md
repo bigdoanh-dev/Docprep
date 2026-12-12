@@ -1,5 +1,9 @@
 # AI Tutor / DocPrep
 
+**Demo chatbot với hồ sơ ĐGNL có sẵn:** chạy `npm.cmd run demo:chat`, mở **http://127.0.0.1:4180** để nạp JSON hồ sơ và so sánh cách giảng qua Ollama. Không cần database hoặc cài dependency runtime. Xem [hướng dẫn demo](demo/adaptive-chat/README.md).
+
+**Chatbot gốc trả lời theo năng lực:** đã nối nhận diện chủ đề bằng từ khóa, hai hồ sơ Test/Ôn tập và khung giảng B1–B5 vào backend Python. Chat tự đọc hồ sơ gắn với tài khoản và ưu tiên hồ sơ thấp hơn của chủ đề; không có khung chọn/nạp hồ sơ trong Hỏi đáp. Chưa có hồ sơ thì giảng trung tính. Phần tự động xuất bản hồ sơ từ ĐGNL còn chờ tích hợp. Xem [hướng dẫn tích hợp](docs/phase1/adaptive-chatbot-implementation-plan.md#sử-dụng-phần-tích-hợp-hiện-có).
+
 [Báo cáo tổng hợp backend và 6 sơ đồ hệ thống](docs/phase1/implementation-summary.md) — kết quả triển khai, dữ liệu hiện tại, kiểm thử và những phần còn chờ nghiệm thu.
 
 **Kho tài liệu YHDP:** đã bổ sung Content API và giao diện reviewer riêng, hai nhóm chunk, xác nhận nhãn/nội dung và publication local/dev. Xem [hướng dẫn kho content](docs/phase1/content-workspace.md). Khởi động bằng `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-content.ps1`, mở **http://127.0.0.1:18882**. Tài khoản content được cấp riêng; không dùng tài khoản learner.
