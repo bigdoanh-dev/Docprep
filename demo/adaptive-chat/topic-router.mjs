@@ -11,6 +11,7 @@ export const TOPIC_RULES = [
   { id: 'ngo-doc', label: 'Ngộ độc', scope: 'poisoning', terms: ['ngộ độc', 'chất độc', 'độc chất', 'poisoning', 'toxicology'] },
   { id: 'tang-huyet-ap', label: 'Tăng huyết áp', scope: 'hypertension', terms: ['tăng huyết áp', 'cao huyết áp', 'hypertension'] },
   { id: 'dai-thao-duong', label: 'Đái tháo đường', scope: 'diabetes', terms: ['đái tháo đường', 'tiểu đường', 'diabetes', 'HbA1c'] },
+  { id: 'moi-truong', label: 'Sức khỏe môi trường', scope: 'environment', terms: ['sức khỏe môi trường', 'môi trường', 'vệ sinh môi trường', 'ô nhiễm không khí', 'ô nhiễm nước', 'ô nhiễm nguồn nước', 'xử lý nước thải', 'chất thải y tế', 'environmental health'] },
 ];
 
 const normalized = value => fold(value).replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');

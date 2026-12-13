@@ -78,7 +78,7 @@ def topic_scope(topic):
         for scope, pattern in [("screening", r"sang loc|screen"), ("epidemiology", r"dich te|epidemi"),
                                ("vaccination", r"tiem chung|vac xin|vaccine|ci 04"), ("dengue", r"sot xuat huyet|dengue"),
                                ("poisoning", r"ngo doc"), ("hypertension", r"tang huyet ap|ci 39"),
-                               ("diabetes", r"dai thao duong|ci 38")]:
+                               ("diabetes", r"dai thao duong|ci 38"), ("environment", r"moi truong|environment")]:
             if re.search(pattern, value):
                 return scope
     return "epidemiology" if folded(topic["id"]) == "fnd" else None
@@ -195,7 +195,7 @@ def for_turn(conn, learner_id, question, *, session_id=None, topic_id=None, prof
     """Read only from the authenticated learner; no snapshot or consent means neutral teaching.
 
     Topic routing of an unknown question is non-blocking without an imported
-    snapshot, so the original corpus remains usable beyond the seven demo topics.
+    snapshot, so the original corpus remains usable beyond the configured topics.
     """
     from app.config import app_env, settings
     from app.repo import consent, teaching_profiles
@@ -242,6 +242,8 @@ def passage_scope(passage):
     for scope, term in [("dengue", "sot xuat huyet"), ("poisoning", "ngo doc")]:
         if term in label:
             return scope
+    if "moi truong" in label or "environmental health" in label:
+        return "environment"
     return "epidemiology" if code == "FND" or "dich te" in label else None
 
 

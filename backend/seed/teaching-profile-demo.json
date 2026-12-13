@@ -3,7 +3,7 @@
   "learningProfile": {
     "profileKind": "learning",
     "asOf": "2026-11-30T23:59:00.000Z",
-    "profileVersion": "a45143aa0a84",
+    "profileVersion": "0b6323d0f5d0",
     "topics": [
       {
         "topicId": "sang-loc",
@@ -28,13 +28,53 @@
         "status": "estimated_demo",
         "currentValidity": "",
         "conflicts": []
+      },
+      {
+        "topicId": "tiem-chung",
+        "topicLabel": "Tiêm chủng",
+        "estimatedBloomLevel": "B4",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "sot-xuat-huyet",
+        "topicLabel": "Sốt xuất huyết",
+        "estimatedBloomLevel": "B3",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "ngo-doc",
+        "topicLabel": "Ngộ độc",
+        "estimatedBloomLevel": "B5",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "tang-huyet-ap",
+        "topicLabel": "Tăng huyết áp",
+        "estimatedBloomLevel": "B4",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "dai-thao-duong",
+        "topicLabel": "Đái tháo đường",
+        "estimatedBloomLevel": "B5",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
       }
     ]
   },
   "mockExamProfile": {
     "profileKind": "mock_exam",
     "asOf": "2026-11-30T23:59:00.000Z",
-    "profileVersion": "a0e0efa62b49",
+    "profileVersion": "15822a7d139a",
     "topics": [
       {
         "topicId": "sang-loc",
@@ -55,6 +95,46 @@
       {
         "topicId": "moi-truong",
         "topicLabel": "Sức khỏe môi trường",
+        "estimatedBloomLevel": "B3",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "tiem-chung",
+        "topicLabel": "Tiêm chủng",
+        "estimatedBloomLevel": "B2",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "sot-xuat-huyet",
+        "topicLabel": "Sốt xuất huyết",
+        "estimatedBloomLevel": "B1",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "ngo-doc",
+        "topicLabel": "Ngộ độc",
+        "estimatedBloomLevel": "B3",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "tang-huyet-ap",
+        "topicLabel": "Tăng huyết áp",
+        "estimatedBloomLevel": "B2",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "dai-thao-duong",
+        "topicLabel": "Đái tháo đường",
         "estimatedBloomLevel": "B3",
         "status": "estimated_demo",
         "currentValidity": "",

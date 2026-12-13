@@ -64,7 +64,28 @@ Tạo riêng tài khoản Bloom sau khi setup Phase 1:
 docker compose --env-file .env.phase1 -f deploy/compose.phase1.yml run --rm --no-deps seed python -m app.cli seed-teaching-demo
 ```
 
-Tài khoản `bloom.demo` là người học synthetic, có sẵn đồng ý dịch vụ/cá nhân hóa cho việc thử nghiệm và hai hồ sơ tính từ mock `dgnl/mock/hai-ho-so-bloom-ro-rang.json`. Xem trong **Profile → Hồ sơ năng lực**: Sàng lọc Ôn B4/Test B2, Dịch tễ học Ôn B3/Test B1, Sức khỏe môi trường Ôn B5/Test B3. Không coi đây là kết quả đánh giá thật. Lệnh chỉ chạy dev/test, không chiếm username của người khác và không đặt lại mật khẩu, consent hoặc hồ sơ đã chỉnh sau khi tài khoản được tạo. Hồ sơ fixture có kiểm thử đối chiếu trực tiếp với đầu ra engine ĐGNL.
+Tài khoản `bloom.demo` là người học synthetic, có sẵn đồng ý dịch vụ/cá nhân hóa cho việc thử nghiệm và hai hồ sơ tính từ dữ liệu mô phỏng bằng engine ĐGNL. Script `backend/seed/export_teaching_demo.py` mở rộng mẫu `dgnl/mock/hai-ho-so-bloom-ro-rang.json` để xuất fixture. Không coi đây là kết quả đánh giá thật. Lệnh chỉ chạy dev/test, không chiếm username của người khác và không đặt lại mật khẩu, consent hoặc hồ sơ đã chỉnh sau khi tài khoản được tạo. Hồ sơ fixture có kiểm thử đối chiếu trực tiếp với đầu ra engine ĐGNL.
+
+Trong **Profile → Hồ sơ năng lực**, tài khoản mới có đủ tám chủ đề:
+
+| Chủ đề | Ôn tập | Test | Chat ưu tiên |
+|---|---|---|---|
+| Sàng lọc | B4 | B2 | B2 |
+| Dịch tễ học | B3 | B1 | B1 |
+| Sức khỏe môi trường | B5 | B3 | B3 |
+| Tiêm chủng | B4 | B2 | B2 |
+| Sốt xuất huyết | B3 | B1 | B1 |
+| Ngộ độc | B5 | B3 | B3 |
+| Tăng huyết áp | B4 | B2 | B2 |
+| Đái tháo đường | B5 | B3 | B3 |
+
+Nếu tài khoản demo đã tồn tại với ba chủ đề, chạy lệnh dưới để chỉ thêm mục thiếu vào hai hồ sơ mô phỏng. Các mức đã chỉnh và đồng ý cá nhân hóa được giữ nguyên; snapshot nguồn `business` không được ghi đè.
+
+```powershell
+docker compose --env-file .env.phase1 -f deploy/compose.phase1.yml run --rm --no-deps seed python -m app.cli seed-teaching-demo --add-missing-topics
+```
+
+Chatbot nhận diện tám chủ đề qua từ khóa, kể cả câu không dấu. Câu khớp nhiều chủ đề cần chọn lại. Seed chưa có tài liệu Sức khỏe môi trường; nhận diện chủ đề không tự tạo nguồn RAG cho chủ đề đó.
 
 Trong dev/test, người dùng có thể mở **Profile → Hồ sơ năng lực → Gắn hồ sơ mô phỏng để kiểm thử** và chọn JSON của riêng mình. Hồ sơ được lưu theo tài khoản, tồn tại qua đăng nhập lại; chatbot tự đọc hồ sơ và chọn mức thấp hơn theo chủ đề. Thao tác nạp không tự bật cá nhân hóa. Giao diện chat không có bộ chọn/nạp hồ sơ. API nạp mô phỏng bị khóa trong production; việc tự cập nhật hồ sơ từ các bài làm thật vẫn cần adapter nghiệp vụ riêng.
 

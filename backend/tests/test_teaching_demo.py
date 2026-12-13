@@ -4,19 +4,18 @@ from pathlib import Path
 import pytest
 
 from app.auth.passwords import verify_password
-from app.chat.teaching import for_turn, normalize_profiles
+from app.chat.teaching import for_turn
 from app.config import settings
 from app.repo import consent, credentials, learners, teaching_profiles
 from app.services.auth import reset_learner_password, set_learner_credentials
 from seed.teaching_demo import PASSWORD, PROFILE_FILE, PSEUDONYM, USERNAME, run
+from seed.export_teaching_demo import build_profiles
 
 
 def test_demo_fixture_is_the_actual_DGNL_output(monkeypatch):
     root = Path(__file__).resolve().parents[2]
     monkeypatch.syspath_prepend(str(root))
-    from dgnl import assess_profiles
-    raw = json.loads((root / 'dgnl/mock/hai-ho-so-bloom-ro-rang.json').read_text(encoding='utf-8'))
-    assert json.loads(PROFILE_FILE.read_text(encoding='utf-8')) == normalize_profiles(assess_profiles(raw))
+    assert json.loads(PROFILE_FILE.read_text(encoding='utf-8')) == build_profiles()
 
 
 def test_seed_attaches_profiles_to_only_the_synthetic_account(conn, learner, clock):
@@ -31,6 +30,63 @@ def test_seed_attaches_profiles_to_only_the_synthetic_account(conn, learner, clo
     route, policy, _ = for_turn(conn, demo['id'], 'Độ nhạy và độ đặc hiệu khác nhau thế nào?')
     assert route['id'] == 'sang-loc' and policy.bloom == 'B2' and policy.profile_kind == 'mock_exam'
     assert for_turn(conn, demo['id'], 'Hiện mắc là gì?')[1].bloom == 'B1'
+    cases = [('Lịch tiêm vắc xin?', 'tiem-chung', 'B2'),
+             ('Sốt xuất huyết dengue?', 'sot-xuat-huyet', 'B1'),
+             ('Ngộ độc cấp?', 'ngo-doc', 'B3'),
+             ('Tăng huyết áp?', 'tang-huyet-ap', 'B2'),
+             ('Đái tháo đường?', 'dai-thao-duong', 'B3'),
+             ('Ô nhiễm không khí?', 'moi-truong', 'B3')]
+    for question, tid, bloom in cases:
+        route, policy, _ = for_turn(conn, demo['id'], question)
+        assert route['id'] == tid and policy.bloom == bloom
+    assert all(len(p['topics']) == 8 for k, p in teaching_profiles.get(conn, demo['id'])['profiles'].items()
+               if k.endswith('Profile'))
+
+
+def test_extend_existing_demo_adds_only_missing_topics_and_preserves_consent(conn, learner, clock):
+    run(conn, clock())
+    lid = learners.find_by_pseudonym(conn, PSEUDONYM)['id']
+    profiles = teaching_profiles.get(conn, lid)['profiles']
+    for key in ('learningProfile', 'mockExamProfile'):
+        profiles[key]['topics'] = profiles[key]['topics'][:3]
+        profiles[key]['topics'][0]['estimatedBloomLevel'] = 'B5'
+    teaching_profiles.put(conn, lid, profiles, clock(), source='imported_demo')
+    consent.withdraw(conn, lid, 'personalization', clock())
+    # The default seed still never upgrades an existing profile implicitly.
+    assert run(conn, clock())['added_topic_entries'] == 0
+    assert teaching_profiles.get(conn, lid)['profiles'] == profiles
+    result = run(conn, clock(), add_missing_topics=True)
+    assert result['added_topic_entries'] == 10
+    updated = teaching_profiles.get(conn, lid)
+    for key in ('learningProfile', 'mockExamProfile'):
+        assert updated['profiles'][key]['topics'][:3] == profiles[key]['topics']
+        assert updated['profiles'][key]['profileVersion'] != profiles[key]['profileVersion']
+    assert consent.active(conn, lid, 'personalization') is None
+    assert run(conn, clock(), add_missing_topics=True)['added_topic_entries'] == 0
+    assert teaching_profiles.get(conn, lid) == updated
+
+
+def test_extend_demo_refuses_business_profile(conn, learner, clock):
+    run(conn, clock())
+    lid = learners.find_by_pseudonym(conn, PSEUDONYM)['id']
+    row = teaching_profiles.get(conn, lid)
+    teaching_profiles.put(conn, lid, row['profiles'], clock(), source='business')
+    with pytest.raises(ValueError, match='Business-owned'):
+        run(conn, clock(), add_missing_topics=True)
+    assert teaching_profiles.get(conn, lid)['source'] == 'business'
+
+
+def test_extend_demo_restores_a_missing_profile_without_replacing_the_other(conn, learner, clock):
+    run(conn, clock())
+    lid = learners.find_by_pseudonym(conn, PSEUDONYM)['id']
+    profiles = teaching_profiles.get(conn, lid)['profiles']
+    del profiles['mockExamProfile']
+    teaching_profiles.put(conn, lid, profiles, clock(), source='imported_demo')
+    result = run(conn, clock(), add_missing_topics=True)
+    assert result['added_topic_entries'] == 8
+    updated = teaching_profiles.get(conn, lid)['profiles']
+    assert updated['learningProfile'] == profiles['learningProfile']
+    assert len(updated['mockExamProfile']['topics']) == 8
 
 
 def test_seed_keeps_changed_password_withdrawn_consent_and_existing_profile(conn, learner, clock):

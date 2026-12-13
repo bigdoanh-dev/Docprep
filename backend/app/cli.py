@@ -46,7 +46,9 @@ def main(argv: list[str] | None = None) -> None:
     commands.add_parser("seed", help="load the blueprint, the demo content and a dev learner; dev and test only")
     alpha = commands.add_parser("seed-alpha", help="repeatable local learner, staff and sample dashboard setup")
     alpha.add_argument("--no-cohort", action="store_true", help="skip the sample dashboard history")
-    commands.add_parser("seed-teaching-demo", help="create a synthetic Bloom demo account with two DGNL profiles; dev/test only")
+    teaching_demo = commands.add_parser("seed-teaching-demo", help="create a synthetic Bloom demo account with two DGNL profiles; dev/test only")
+    teaching_demo.add_argument("--add-missing-topics", action="store_true",
+                              help="extend only this synthetic account's imported demo profiles; preserve existing topic levels")
     commands.add_parser("reset-dev", help="empty every table, then seed; dev and test only")
     args = parser.parse_args(argv)
     if args.command == "export-openapi":
@@ -116,7 +118,7 @@ def main(argv: list[str] | None = None) -> None:
         from seed.teaching_demo import run
         try:
             with connect() as conn:
-                summary = run(conn)
+                summary = run(conn, add_missing_topics=args.add_missing_topics)
         except ValueError as error:
             sys.exit(str(error))
         print(json.dumps(summary, ensure_ascii=True))
