@@ -52,10 +52,21 @@ npm.cmd run dev:full -- -SkipSetup
 | Loại tài khoản | Tên đăng nhập | Mật khẩu local mặc định |
 |---|---|---|
 | Người học | `learner.demo` | `AlphaLocal2026!` |
+| Demo có hai hồ sơ Bloom | `bloom.demo` | `BloomDemo2026!` |
 | Quản trị | `admin@alpha.local` | `AlphaLocal2026!` |
 | Xem báo cáo | `viewer@alpha.local` | `AlphaLocal2026!` |
 
 Người học mới cần đồng ý dịch vụ trước khi học. Seed không ghi đè mật khẩu đã đổi hoặc lịch sử đã lưu. Nếu đã đổi mật khẩu, dùng mật khẩu hiện tại; xem [cách cấp/đặt lại tài khoản](docs/phase1/password-login.md).
+
+Tạo riêng tài khoản Bloom sau khi setup Phase 1:
+
+```powershell
+docker compose --env-file .env.phase1 -f deploy/compose.phase1.yml run --rm --no-deps seed python -m app.cli seed-teaching-demo
+```
+
+Tài khoản `bloom.demo` là người học synthetic, có sẵn đồng ý dịch vụ/cá nhân hóa cho việc thử nghiệm và hai hồ sơ tính từ mock `dgnl/mock/hai-ho-so-bloom-ro-rang.json`. Xem trong **Profile → Hồ sơ năng lực**: Sàng lọc Ôn B4/Test B2, Dịch tễ học Ôn B3/Test B1, Sức khỏe môi trường Ôn B5/Test B3. Không coi đây là kết quả đánh giá thật. Lệnh chỉ chạy dev/test, không chiếm username của người khác và không đặt lại mật khẩu, consent hoặc hồ sơ đã chỉnh sau khi tài khoản được tạo. Hồ sơ fixture có kiểm thử đối chiếu trực tiếp với đầu ra engine ĐGNL.
+
+Trong dev/test, người dùng có thể mở **Profile → Hồ sơ năng lực → Gắn hồ sơ mô phỏng để kiểm thử** và chọn JSON của riêng mình. Hồ sơ được lưu theo tài khoản, tồn tại qua đăng nhập lại; chatbot tự đọc hồ sơ và chọn mức thấp hơn theo chủ đề. Thao tác nạp không tự bật cá nhân hóa. Giao diện chat không có bộ chọn/nạp hồ sơ. API nạp mô phỏng bị khóa trong production; việc tự cập nhật hồ sơ từ các bài làm thật vẫn cần adapter nghiệp vụ riêng.
 
 Đây là tài khoản minh họa local. Không dùng bộ mật khẩu này khi triển khai online. Giữ `.env.phase1` và `backend/.env` ngoài Git; không bật Ollama khi AI server chưa sẵn sàng.
 

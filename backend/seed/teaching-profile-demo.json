@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "demo-profile-view-v1",
+  "learningProfile": {
+    "profileKind": "learning",
+    "asOf": "2026-11-30T23:59:00.000Z",
+    "profileVersion": "a45143aa0a84",
+    "topics": [
+      {
+        "topicId": "sang-loc",
+        "topicLabel": "Sàng lọc",
+        "estimatedBloomLevel": "B4",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "dich-te",
+        "topicLabel": "Dịch tễ học",
+        "estimatedBloomLevel": "B3",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "moi-truong",
+        "topicLabel": "Sức khỏe môi trường",
+        "estimatedBloomLevel": "B5",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      }
+    ]
+  },
+  "mockExamProfile": {
+    "profileKind": "mock_exam",
+    "asOf": "2026-11-30T23:59:00.000Z",
+    "profileVersion": "a0e0efa62b49",
+    "topics": [
+      {
+        "topicId": "sang-loc",
+        "topicLabel": "Sàng lọc",
+        "estimatedBloomLevel": "B2",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "dich-te",
+        "topicLabel": "Dịch tễ học",
+        "estimatedBloomLevel": "B1",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      },
+      {
+        "topicId": "moi-truong",
+        "topicLabel": "Sức khỏe môi trường",
+        "estimatedBloomLevel": "B3",
+        "status": "estimated_demo",
+        "currentValidity": "",
+        "conflicts": []
+      }
+    ]
+  }
+}

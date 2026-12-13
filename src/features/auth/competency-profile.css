@@ -1,0 +1,7 @@
+.competency-profile { min-width: 0; margin-block: 20px; }
+.competency-profile-table { max-width: 100%; overflow-x: auto; }
+.competency-profile table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.competency-profile th, .competency-profile td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--line, #e6ece9); }
+.competency-profile td { white-space: nowrap; }
+.competency-profile summary { cursor: pointer; font-weight: 600; }
+.competency-profile input[type="file"] { width: 100%; max-width: 100%; min-width: 0; }

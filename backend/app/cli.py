@@ -46,6 +46,7 @@ def main(argv: list[str] | None = None) -> None:
     commands.add_parser("seed", help="load the blueprint, the demo content and a dev learner; dev and test only")
     alpha = commands.add_parser("seed-alpha", help="repeatable local learner, staff and sample dashboard setup")
     alpha.add_argument("--no-cohort", action="store_true", help="skip the sample dashboard history")
+    commands.add_parser("seed-teaching-demo", help="create a synthetic Bloom demo account with two DGNL profiles; dev/test only")
     commands.add_parser("reset-dev", help="empty every table, then seed; dev and test only")
     args = parser.parse_args(argv)
     if args.command == "export-openapi":
@@ -109,6 +110,16 @@ def main(argv: list[str] | None = None) -> None:
         except UniqueViolation:
             sys.exit("username or learner credentials already exist")
         print("learner credentials saved" if args.command == "create-learner" else "password reset; old sessions revoked")
+    elif args.command == "seed-teaching-demo":
+        import json
+        from app.db import connect
+        from seed.teaching_demo import run
+        try:
+            with connect() as conn:
+                summary = run(conn)
+        except ValueError as error:
+            sys.exit(str(error))
+        print(json.dumps(summary, ensure_ascii=True))
     elif args.command == "seed-alpha":
         import json
         from app.db import connect

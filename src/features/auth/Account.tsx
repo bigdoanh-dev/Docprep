@@ -1,5 +1,6 @@
 import { ProfilePhoto } from "../../components/ProfilePhoto";
 import { LearnerProfilePanel } from "../workspace/LearnerProfilePanel";
+import { CompetencyProfile } from "./CompetencyProfile";
 import {
   readWorkspace,
   clearWorkspace,
@@ -118,6 +119,7 @@ export function Account() {
       {error && <LoadError message={error} onRetry={reload} />}{" "}
       {actor.role === "learner" && !data && !error && <Loading />}
       {data && <LearnerProfilePanel me={data} />}
+      {data && actor.mode === "live" && <CompetencyProfile key={actor.id} accountId={actor.id} personalizationAt={data.consent?.personalization_given_at ?? null} />}
       {data && (
         <form onSubmit={save} className="settings-grid">
           <section className="panel stack">
