@@ -1,0 +1,220 @@
+{
+  "version": "imported-profile-teaching-v5",
+  "topicVersion": "keyword-topics-v1",
+  "standards": {
+    "neutral": {
+      "goal": "Trả lời đúng yêu cầu khi chưa có mức năng lực đủ căn cứ.",
+      "sequence": [
+        "Nêu đáp án trực tiếp.",
+        "Giải nghĩa thuật ngữ thiết yếu và lý do cần để hiểu đáp án."
+      ],
+      "avoid": [
+        "Không suy thiếu dữ liệu thành năng lực thấp.",
+        "Không mặc định người học đã thành thạo nội dung khác."
+      ],
+      "success": [
+        "Câu trả lời rõ ràng, đúng phạm vi và có nguồn."
+      ]
+    },
+    "foundation": {
+      "goal": "Giúp nhận biết đúng khái niệm, đối tượng và ý nghĩa của thông tin được hỏi.",
+      "sequence": [
+        "Nêu ý chính bằng lời thông thường, giữ tên thuật ngữ cần học.",
+        "Tách từng khái niệm: đang xét ai/cái gì, đặc điểm nào, đặc điểm đó có nghĩa gì. Giải nghĩa ngay từ mới hoặc chữ viết tắt.",
+        "Nếu có ví dụ nguồn phù hợp: nói số liệu đại diện cho ai/cái gì, vì sao dùng phép tính đó, rồi đọc kết quả trong đúng nhóm và thời điểm của ví dụ.",
+        "Chốt một ý giúp nhớ hoặc tránh nhầm."
+      ],
+      "avoid": [
+        "Không chép định nghĩa và công thức thay cho giải thích.",
+        "Không đưa nhiều thuật ngữ mới trong cùng một câu.",
+        "Không gọi người học là yếu/kém hoặc cắt bỏ phần đáp án vì họ ở B1."
+      ],
+      "success": [
+        "Người đọc được hướng dẫn hiểu từng thuật ngữ cần dùng.",
+        "Ví dụ có giải thích dữ kiện và ý nghĩa, không chỉ có phép tính."
+      ]
+    },
+    "understanding": {
+      "goal": "Giúp diễn giải ý nghĩa, phân biệt các khái niệm và giải thích lý do được nguồn hỗ trợ.",
+      "sequence": [
+        "Nêu ý trả lời trực tiếp; sau đó diễn giải bản chất bằng lời khác với định nghĩa.",
+        "Giải thích vì sao hoặc có nghĩa gì; với câu so sánh, nêu điểm khác nhau và ý nghĩa của khác biệt trên cùng một tiêu chí.",
+        "Dùng một minh họa nguồn ngắn khi giúp hiểu ý đang hỏi; nêu điều minh họa làm sáng tỏ.",
+        "Chốt quan hệ hoặc ranh giới giữa các khái niệm để tránh nhầm."
+      ],
+      "avoid": [
+        "Không chỉ đặt hai định nghĩa cạnh nhau hoặc lặp lại đáp án dưới tiêu đề giải thích.",
+        "Không giảng lại mọi dữ kiện như B1.",
+        "Không biến liên quan thành nhân quả."
+      ],
+      "success": [
+        "Có ít nhất một ý diễn giải ý nghĩa hoặc lý do khác với câu định nghĩa.",
+        "Nếu so sánh, khác biệt được giải thích chứ không chỉ liệt kê."
+      ]
+    },
+    "application": {
+      "goal": "Giúp sử dụng đúng kiến thức hoặc quy trình trong yêu cầu đang hỏi.",
+      "sequence": [
+        "Trả lời trực tiếp và xác định việc cần làm.",
+        "Nếu câu hỏi cần áp dụng: nêu dữ kiện/điều kiện, chọn cách làm và giải thích vì sao phù hợp theo nguồn.",
+        "Trình bày các bước có thứ tự; gắn mỗi bước với dữ kiện hoặc điều kiện tương ứng.",
+        "Diễn giải kết quả, đơn vị, nhóm/thời điểm và cách kiểm tra hoặc lỗi áp dụng nếu nguồn nêu."
+      ],
+      "avoid": [
+        "Không chỉ đưa công thức hoặc kết quả cuối.",
+        "Không tự tạo số liệu, ca bệnh, bài tập hoặc quy trình chưa có trong nguồn.",
+        "Không bắt người học giải câu mới để được nhận câu trả lời."
+      ],
+      "success": [
+        "Khi cần áp dụng, có cách làm và diễn giải kết quả.",
+        "Điều kiện áp dụng và đơn vị không bị bỏ qua khi ảnh hưởng đến kết quả."
+      ]
+    },
+    "analysis": {
+      "goal": "Giúp phân tách thông tin và giải thích quan hệ giữa các thành phần trong đúng bối cảnh.",
+      "sequence": [
+        "Nêu kết luận trả lời câu hỏi trước khi phân tích.",
+        "Xác định thành phần hoặc tiêu chí liên quan; khi so sánh phải dùng cùng tiêu chí cho các đối tượng.",
+        "Giải thích quan hệ hoặc ý nghĩa của khác biệt, gắn từng nhận định với căn cứ.",
+        "Nêu giả định, điều kiện hoặc giới hạn suy luận khi nguồn có và chúng ảnh hưởng cách hiểu."
+      ],
+      "avoid": [
+        "Không coi liệt kê nhiều định nghĩa là phân tích.",
+        "Không suy cơ chế hoặc nhân quả khi nguồn chỉ mô tả liên quan.",
+        "Không coi nâng cao đồng nghĩa với viết ngắn hoặc dùng thuật ngữ khó."
+      ],
+      "success": [
+        "Câu so sánh có đối chiếu cùng cơ sở; câu hỏi vì sao có quan hệ được giải thích.",
+        "Kết luận không vượt điều kiện và phạm vi bằng chứng."
+      ]
+    },
+    "evaluation": {
+      "goal": "Giúp đưa ra hoặc xem xét một phán đoán dựa trên tiêu chí và bằng chứng rõ ràng.",
+      "sequence": [
+        "Với câu hỏi cần đánh giá/lựa chọn, nêu kết luận có điều kiện và đối tượng/phạm vi đánh giá.",
+        "Nêu tiêu chí được nguồn hỗ trợ, rồi nối từng tiêu chí với bằng chứng phù hợp.",
+        "Xem xét ưu điểm, hạn chế, đánh đổi hoặc nhận định đối lập khi nguồn thực sự cung cấp.",
+        "Giải thích vì sao kết luận phù hợp và trong điều kiện nào cần thay đổi; thiếu tiêu chí hoặc dữ kiện thì nói rõ chưa thể xếp hạng/kết luận."
+      ],
+      "avoid": [
+        "Không tự tạo tiêu chí, thang điểm, ngưỡng hoặc khuyến cáo.",
+        "Không tuyên bố phương án tốt nhất cho mọi trường hợp.",
+        "Không chỉ đưa phán quyết hoặc dừng ở một danh sách ưu nhược điểm chưa gắn tiêu chí."
+      ],
+      "success": [
+        "Khi cần đánh giá, có tiêu chí và phán đoán gắn với bằng chứng.",
+        "Mức khẳng định tương xứng với giới hạn của nguồn."
+      ]
+    }
+  },
+  "topics": [
+    {
+      "id": "sang-loc",
+      "label": "Sàng lọc",
+      "scope": "screening",
+      "terms": [
+        "sàng lọc",
+        "độ nhạy",
+        "độ đặc hiệu",
+        "âm tính giả",
+        "dương tính giả",
+        "giá trị dự đoán dương",
+        "giá trị dự đoán âm",
+        "bỏ sót người bệnh",
+        "sensitivity",
+        "specificity",
+        "screening",
+        "false positive",
+        "false negative",
+        "positive predictive value",
+        "negative predictive value",
+        "PPV",
+        "NPV"
+      ],
+      "abbreviations": [
+        "Se",
+        "Sp"
+      ]
+    },
+    {
+      "id": "dich-te",
+      "label": "Dịch tễ học",
+      "scope": "epidemiology",
+      "terms": [
+        "dịch tễ",
+        "hiện mắc",
+        "mới mắc",
+        "cắt ngang",
+        "thuần tập",
+        "bệnh chứng",
+        "nguy cơ tương đối",
+        "tỷ số chênh",
+        "epidemiology",
+        "incidence",
+        "prevalence",
+        "cohort",
+        "case control",
+        "odds ratio"
+      ]
+    },
+    {
+      "id": "tiem-chung",
+      "label": "Tiêm chủng",
+      "scope": "vaccination",
+      "terms": [
+        "tiêm chủng",
+        "vắc xin",
+        "vắcxin",
+        "vacxin",
+        "vaccine",
+        "lịch tiêm",
+        "tiêm phòng",
+        "miễn dịch cộng đồng",
+        "mũi sơ sinh",
+        "tiêm nhắc"
+      ]
+    },
+    {
+      "id": "sot-xuat-huyet",
+      "label": "Sốt xuất huyết",
+      "scope": "dengue",
+      "terms": [
+        "sốt xuất huyết",
+        "dengue"
+      ]
+    },
+    {
+      "id": "ngo-doc",
+      "label": "Ngộ độc",
+      "scope": "poisoning",
+      "terms": [
+        "ngộ độc",
+        "chất độc",
+        "độc chất",
+        "poisoning",
+        "toxicology"
+      ]
+    },
+    {
+      "id": "tang-huyet-ap",
+      "label": "Tăng huyết áp",
+      "scope": "hypertension",
+      "terms": [
+        "tăng huyết áp",
+        "cao huyết áp",
+        "hypertension"
+      ]
+    },
+    {
+      "id": "dai-thao-duong",
+      "label": "Đái tháo đường",
+      "scope": "diabetes",
+      "terms": [
+        "đái tháo đường",
+        "tiểu đường",
+        "diabetes",
+        "HbA1c"
+      ]
+    }
+  ]
+}

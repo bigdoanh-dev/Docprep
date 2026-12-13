@@ -4,6 +4,8 @@ Tài liệu này mô tả đợt nâng cấp hạ tầng từ Alpha, theo các l
 
 Cập nhật tích hợp YHDP ngày 06/11: [ma trận nguồn/hợp đồng](yhdp-source-map.md), [báo cáo mới](yhdp-verification.md) và [vận hành Ollama](ollama-local.md). UI dùng nguồn `c661586`, nghiệp vụ vẫn ở Phase 1. Kết quả ngày 03/11 là baseline lịch sử, không chứng minh adapter/model thật.
 
+**Cập nhật kho content 16/11:** có thêm Content API/giao diện/tài khoản và PostgreSQL riêng cho biên soạn. Import giữ chunk chưa xác nhận; reviewer xác nhận phân loại và nội dung bằng hai quyết định. Publisher chuyển snapshot local/dev sang candidate ở runtime, sau đó mới activate. Runtime pin corpus theo turn và chặn nguồn revoked; không kết nối trực tiếp đến DB content. Xem [runbook và ERD](content-workspace.md), [kiểm chứng mới](content-workspace-verification.md). Chuẩn chữ ký và mapping chuyên môn vẫn chờ xác nhận; không coi luồng unsigned local là corpus đã nghiệm thu.
+
 ## Đơn vị triển khai
 
 Frontend React → Caddy → Business API ×2 hoặc Chat Orchestrator ×2 → PostgreSQL.
@@ -29,9 +31,9 @@ Backend vẫn có entrypoint Alpha tại `app.main:app`; hai entrypoint mới l�
 | `/v1/items/{id}/hint`, `/v1/items/{id}/explain` | Chat |
 | `/v1/*` còn lại | Business |
 
-Frontend tiếp tục gọi `/api/v1`; backend nhận `/v1`. Caddy đặt API trước SPA fallback. `/metrics`, `/readyz`, docs và OpenAPI không xuất qua proxy công khai. Mỗi app xuất hợp đồng của mình khi truy cập trong mạng nội bộ; `openapi.yaml` tại root là hợp đồng tổng hợp 59 operations. Alpha vẫn có 55 operations; bảy stub tiếp tục trả 501.
+Frontend tiếp tục gọi `/api/v1`; backend nhận `/v1`. Caddy đặt API trước SPA fallback. `/metrics`, `/readyz`, docs và OpenAPI không xuất qua proxy công khai. Mỗi app xuất hợp đồng của mình khi truy cập trong mạng nội bộ; `openapi.yaml` tại root là hợp đồng tổng hợp 60 operations. Alpha vẫn có 56 operations; bảy stub tiếp tục trả 501.
 
-[Ma trận đầy đủ 59 operations](api-matrix.md) được tạo từ chính OpenAPI của hai ứng dụng. Đường dẫn sai dưới `/api`, kể cả thiếu `/v1`, luôn trả lỗi JSON thay vì trang SPA.
+[Ma trận đầy đủ 60 operations](api-matrix.md) được tạo từ chính OpenAPI của hai ứng dụng. Đường dẫn sai dưới `/api`, kể cả thiếu `/v1`, luôn trả lỗi JSON thay vì trang SPA.
 
 ## Một turn đi qua hệ thống
 
@@ -70,7 +72,7 @@ Giữ schema public và migrations cũ; thêm 0013/0014 cho turn/lifecycle, 0015
 
 Chat được đọc các bảng cần cho xác thực, nguồn, kiểm tra trạng thái học/thi và suggestion; staff chỉ đọc id/role/active. Chat không đọc learner_identity, không ghi learning/exam/card. Business có quyền vòng đời nghiệp vụ nhưng không đọc/ghi ai_model_call. Trigger SECURITY DEFINER có search_path cố định và không cấp EXECUTE trực tiếp cho public.
 
-Bộ lọc client/server che các mẫu email, điện thoại, số định danh, token, bí danh, IPv4 và UUID. Gateway kiểm tra lại prompt. Đây là giảm dữ liệu xác định theo mẫu, không phải bộ phát hiện mọi tên riêng/PII trong văn bản tự do. Chưa nghiệm thu chất lượng nội dung hoặc tính đúng đắn y khoa.
+Bộ lọc client/server che các mẫu email, số điện thoại Việt Nam, số CCCD/CMND, token, bí danh và UUID trong **văn bản người học gõ**, ngay lúc nhận (`src/lib/privacy.ts`, `app/api/turns.py`, `app/api/chat.py`), trước khi lưu và trước khi model nào thấy. Đây là chỗ lọc nội dung duy nhất (thiết kế lại 04/12/2026): gateway chỉ kiểm tra cấu trúc prompt (`prompt_metadata_blocked`), không soi hay sửa giáo trình đã phát hành, vector hay câu trả lời, vì các mẫu từng khớp nhầm liều thuốc ("300.000-1000.000 đơn vị") và số mục ("4.1.2.1"). Không còn mẫu IPv4. Mọi đường nhập văn bản tự do mới của người học phải đi qua bộ lọc này. Đây là giảm dữ liệu xác định theo mẫu, không phải bộ phát hiện mọi tên riêng/PII trong văn bản tự do. Chưa nghiệm thu chất lượng nội dung hoặc tính đúng đắn y khoa.
 
 Logs chỉ chứa metadata và mã lỗi, không có body, prompt, token hoặc exception SQL/provider. Metrics không gắn nhãn learner/session/turn. PostgreSQL/Redis/backend/metrics không có host port trong Compose thường. Uvicorn chỉ tin IP Caddy được chỉ định; không dùng `*`.
 
@@ -85,3 +87,5 @@ Readiness khác liveness. Business kiểm tra DB/schema; Chat thêm Redis/worker
 Compose không tự rolling update. Script release drain một instance, chờ turn đang chạy, đợi proxy bỏ upstream rồi tạo lại container. Backup local mặc định mỗi 24 giờ trong profile operations, không tự xóa bản cũ; đây chưa phải RPO/RTO. Rollback chỉ dùng code tương thích schema; quay lại Alpha cũ cần restore DB riêng và kiểm tra trước khi đổi URL.
 
 Tham chiếu cơ chế: [Caddy reverse_proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy), [Lua nguyên tử trong Redis](https://redis.io/docs/latest/develop/programmability/eval-intro/) và [quyền PostgreSQL 16](https://www.postgresql.org/docs/16/ddl-priv.html). Các lựa chọn cấu hình local phải được đo lại trước khi áp dụng cho hạ tầng thật.
+
+Đăng nhập tên/mật khẩu đã được bổ sung theo lựa chọn người phụ trách ngày 10/11/2026: migration 0016, credentials riêng cho Business, form chung và token pair Phase 1. Xem [runbook đăng nhập](password-login.md). Các API mã kích hoạt/staff cũ được giữ tương thích.

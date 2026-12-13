@@ -22,7 +22,8 @@ def main():
     release.add_argument("call_id", type=UUID)
     release.add_argument("--confirm-stopped", action="store_true", required=True)
     commands.add_parser("drain")
-    commands.add_parser('index')
+    index=commands.add_parser('index')
+    index.add_argument('--corpus-version')
     state = commands.add_parser('job')
     state.add_argument('turn_id',type=UUID)
     commands.add_parser('check-models')
@@ -53,11 +54,19 @@ def main():
         from app.config import settings
         from app.chat.worker import utcnow
         cfg = PhaseConfig.load()
-        if cfg.provider != 'ollama':
-            raise SystemExit('Enable dev/test ollama explicitly before using model operations')
+        if cfg.provider not in ('ollama', 'anthropic', 'google'):
+            raise SystemExit('Enable dev/test ollama, anthropic or google explicitly before using model operations')
         model = OllamaConfig.load()
         if args.command == 'check-models':
-            try: print(json.dumps(OllamaGateway(model).revisions()))
+            if cfg.provider == 'anthropic':
+                from app.anthropic_gateway import AnthropicConfig, HostedGateway
+                gateway = HostedGateway(model, AnthropicConfig.load())
+            elif cfg.provider == 'google':
+                from app.google_gateway import GoogleConfig, GoogleGateway
+                gateway = GoogleGateway(model, GoogleConfig.load())
+            else:
+                gateway = OllamaGateway(model)
+            try: print(json.dumps(gateway.revisions()))
             except Exception: raise SystemExit('Ollama unavailable or configured models absent') from None
         else:
             from app.repo import embeddings
@@ -66,7 +75,10 @@ def main():
             try: admission.require_ready()
             finally: admission.close()
             with connect() as conn:
-                job = embeddings.enqueue(conn,cfg,model.embedding,settings()['corpus_version'],utcnow())
+                from app.repo import corpus
+                version=args.corpus_version or corpus.selected(conn)
+                corpus.recheck(conn,version,cfg.provider)
+                job = embeddings.enqueue(conn,cfg,model.embedding,version,utcnow())
             print(json.dumps({'turn_id':str(job['id']),'status':job['status']}))
     elif args.command == 'job':
         from app.repo import turns

@@ -193,6 +193,7 @@ export function Conversation({
     detail = false,
     clarifies?: number,
     mode?: string,
+    topicId?: string | null,
   ) => {
     if (busy || historyLoading || historyCursor || historyError || !text.trim())
       return;
@@ -236,6 +237,9 @@ export function Conversation({
         detail,
         ...(clarifies === undefined ? {} : { clarifies_message_id: clarifies }),
         ...(mode ? { mode } : {}),
+        // The server reads the learner's profile and routes by keywords by default.
+        // Only a reply to an ambiguous-topic clarification sends a topic explicitly.
+        ...(topicId ? { topic_id: topicId } : {}),
       };
       await postSSE(`/chat/sessions/${id}/messages`, body, (event, data) => {
         if (data.turn_id && generationRef.current === generationAtSend) setActiveTurnId(data.turn_id);
@@ -378,7 +382,7 @@ export function Conversation({
                   lastQuestion && send(lastQuestion.text, true)
                 }
                 onAskAnother={() => inputRef.current?.focus()}
-                onClarify={(query, messageId) => send(query, false, messageId)}
+                onClarify={(query, messageId, topicId) => send(query, false, messageId, undefined, topicId)}
                 onMove={(text, mode) => send(text, false, undefined, mode)}
                 onRetry={() => lastQuestion && send(lastQuestion.text)}
               />

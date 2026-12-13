@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 import json
 import logging
+import os
 import threading
 import time
 import uuid
@@ -11,13 +12,13 @@ import uuid
 import redis
 from psycopg.types.json import Jsonb
 from app import events
-from app.chat import pipeline, trace
+from app.chat import pipeline, rerank, trace
 from app.config import settings
 from app.errors import ApiError
-from app.gateway import GatewayError
+from app.gateway import GatewayError, ModelUnavailable
 from app.ollama_gateway import ModelCallUncertain, OllamaGateway
-from app.privacy import clean_tree, validate_prompt
-from app.repo import turns, chat, content, responses, units, practice
+from app.privacy import validate_prompt
+from app.repo import turns, chat, content, responses, units, practice, corpus
 from app.services import suggestions, hints
 from app.services.chat import _summary
 from app.services.responses import require_question
@@ -34,6 +35,10 @@ class TurnStopped(Exception):
     pass
 
 
+class TurnModelUnavailable(TurnStopped, ModelUnavailable):
+    """The turn's code stays "model_unavailable"; an optional call may still catch it (app/chat/adapt.py)."""
+
+
 class TurnGateway:
     """Every invocation has a durable reservation before it can reach a provider."""
     def __init__(self, worker, turn):
@@ -43,7 +48,7 @@ class TurnGateway:
         try:
             validate_prompt(system, messages)
         except GatewayError as exc:
-            raise TurnStopped("prompt_identifiers_blocked") from exc
+            raise TurnStopped("prompt_metadata_blocked") from exc
         return self._invoke('complete', task, system, messages, prompt_version)
 
     def embed(self, texts):
@@ -91,11 +96,13 @@ class TurnGateway:
             except GatewayError as exc:
                 known_finished = True  # explicit validation/acknowledged provider rejection
                 # Bypass pipeline's content-level GatewayError fallback: infrastructure has its own terminal state.
-                raise TurnStopped("model_unavailable") from exc
+                raise TurnModelUnavailable("model_unavailable") from exc
             except Exception as exc:
                 # An unexpected real-adapter failure cannot prove a remote call ended.
                 known_finished = not isinstance(gateway, OllamaGateway)
-                raise TurnStopped('model_unavailable' if known_finished else 'ai_interrupted') from exc
+                if known_finished:
+                    raise TurnModelUnavailable('model_unavailable') from exc
+                raise TurnStopped('ai_interrupted') from exc
         finally:
             # A local timeout/disconnect is NOT acknowledgement that remote generation stopped.
             with w.pool.connection() as conn:
@@ -248,6 +255,7 @@ class ChatWorker:
 
     def check(self, turn):
         with self.pool.connection() as conn:
+            corpus.recheck(conn,turn['payload'].get('_corpus_version',turn['payload'].get('corpus_version',settings()['corpus_version'])),self.cfg.provider)
             if turn['learner_id'] is not None:
                 turns.guard(conn, turn["learner_id"], utcnow())
             current = turns.get(conn, turn["id"])
@@ -263,20 +271,24 @@ class ChatWorker:
             if not session:
                 raise TurnStopped("ai_cancelled")
             if p.get('mode','auto') != 'auto':
-                return pipeline.prepare_followup(conn,p['text'],p['mode'],session['id'])
+                return pipeline.prepare_followup(conn,p['text'],p['mode'],session['id'], learner_id=learner['id'],
+                                                  profile_kind=p.get('profile_kind','lower'))
             qid = session.get("question_id")
             if qid and not chat.has_answer(conn, session["id"]):
                 question = content.approved_question(conn, qid)
                 last = responses.last_for_question(conn, learner["id"], qid)
                 if question:
-                    return pipeline.prepare_quiz_chat(conn, question, last["chosen"] if last else None, p["text"])
+                    return pipeline.prepare_quiz_chat(conn, question, last["chosen"] if last else None, p["text"],
+                                                      learner_id=learner['id'], profile_kind=p.get('profile_kind','lower'))
             return pipeline.prepare_answer(conn, p["text"], session["module_id"], p.get("detail", False),
-                                           p.get("clarifies_message_id") is not None)
+                                           p.get("clarifies_message_id") is not None, learner_id=learner["id"],
+                                           session_id=session['id'], topic_id=p.get('topic_id'),
+                                           profile_kind=p.get('profile_kind','lower'))
         q = require_question(conn, p["question_id"])
         last = responses.last_for_question(conn, learner["id"], q["id"])
         if last is None:
             raise TurnStopped("not_answered")
-        return pipeline.prepare_explain(conn, q, last["chosen"])
+        return pipeline.prepare_explain(conn, q, last["chosen"], learner_id=learner['id'])
 
     def make_hint(self, turn):
         with self.pool.connection() as conn:
@@ -306,11 +318,9 @@ class ChatWorker:
         if not isinstance(gateway, OllamaGateway) or turn['payload']['model'] != gateway.cfg.embedding:
             raise TurnStopped('index_model_not_configured')
         version = turn['payload']['corpus_version']
-        if version != settings()['corpus_version']:
-            raise TurnStopped('corpus_version_changed')
         revision = gateway.revisions()[gateway.cfg.embedding]
         with self.pool.connection() as conn:
-            snapshot = embeddings.corpus(conn)
+            snapshot = embeddings.corpus(conn,version)
             previous = {r['passage_id']:r['content_hash'] for r in conn.execute(
                 'select passage_id,content_hash from passage_embedding where model=%s and revision=%s and corpus_version=%s',
                 (gateway.cfg.embedding,revision,version))}
@@ -320,7 +330,7 @@ class ChatWorker:
         for start in range(0,len(pending),32):
             self.check(turn)
             batch = pending[start:start+32]
-            vectors = TurnGateway(self,turn).embed([clean_tree(r['context']+'\n'+r['text']) for r in batch])
+            vectors = TurnGateway(self,turn).embed([r['context']+'\n'+r['text'] for r in batch])
             if vectors.revision != revision:
                 raise TurnStopped('embedding_model_changed')
             self.check(turn)
@@ -336,7 +346,7 @@ class ChatWorker:
             current = conn.execute('select status,fence from ai_turn where id=%s for update',(turn['id'],)).fetchone()
             if not current or current['status']!='running' or current['fence']!=turn['fence']:
                 raise TurnStopped('ai_cancelled')
-            actual = embeddings.corpus(conn)
+            actual = embeddings.corpus(conn,version)
             if [(r['id'],r['content_hash']) for r in snapshot] != [(r['id'],r['content_hash']) for r in actual]:
                 raise TurnStopped('corpus_changed_during_index')
             conn.execute('update embedding_index set completed_at=now() where model=%s and revision=%s and corpus_version=%s',
@@ -348,12 +358,18 @@ class ChatWorker:
             conn.execute("update ai_turn set status='completed',finished_at=now(),result=%s where id=%s",(Jsonb(result),turn['id']))
 
     def run(self, turn):
+        version=turn['payload'].get('_corpus_version',turn['payload'].get('corpus_version',settings()['corpus_version']))
+        with corpus.pinned(version,index=turn['kind']=='index'):
+            self._run_pinned(turn)
+
+    def _run_pinned(self, turn):
         try:
             self.check(turn)
             if turn['kind'] == 'index':
                 self.index_corpus(turn)
                 return
             generated = False
+            retrieval_eval = None
             if turn["kind"] == "hint":
                 outcome, steps, generated = self.make_hint(turn)
             else:
@@ -366,23 +382,53 @@ class ChatWorker:
                             pending.append(("step", data))
                         else:
                             prepared = data
-                if self.cfg.provider == 'ollama' and turn['kind'] == 'chat' and turn['payload'].get('mode','auto') == 'auto' and (
+                if self.cfg.provider in ('ollama', 'anthropic', 'google') and turn['kind'] == 'chat' and turn['payload'].get('mode','auto') == 'auto' and (
                         prepared.task == 'answer' or prepared.outcome and prepared.outcome.state == 'insufficient_evidence'):
                     from app.chat.normalise import normalise
                     from app.repo import embeddings
                     with self.pool.connection() as conn:
-                        normalised = normalise(turn['payload']['text'], content.glossary(conn))
+                        routing = (prepared.teaching or {}).get('routing', {})
+                        search_text = routing.get('context_question', turn['payload']['text']) if routing.get('method') == 'followup' else turn['payload']['text']
+                        normalised = normalise(search_text, content.glossary(conn))
                     self.coord.emit(turn['id'], 'status', {'status': 'retrieving'})
                     # Query embedding is model I/O, outside every database context.
-                    vector = TurnGateway(self, turn).embed([turn['payload']['text']])
+                    vector = TurnGateway(self, turn).embed([search_text])
                     self.check(turn)
+                    rr = rerank.cfg()
                     with self.pool.connection() as conn:
                         session = chat.own_session(conn, learner['pseudonym_id'], turn['session_id'])
-                        found = embeddings.search(conn, normalised, vector, settings()['corpus_version'], session['module_id'])
+                        found = embeddings.search(conn, normalised, vector, turn['payload'].get('_corpus_version',settings()['corpus_version']),
+                                                  session['module_id'], limit=rr['pool'] if rr['enabled'] else settings()['retrieval']['top_k'])
+                    before_rerank = [p.id for p in found.passages]
+                    rerank_model = None
+                    rerank_failure = None
+                    rerank_gated = False
+                    if rr['enabled']:
+                        # Rerank and the sufficiency gate are model I/O too: outside every database context.
+                        gw = TurnGateway(self, turn)
+
+                        def classify(system, user):
+                            nonlocal rerank_model
+                            data, result = pipeline._ask_model(gw, 'rerank', system, user)
+                            rerank_model = result.model
+                            return data
+
+                        ranked = rerank.apply(classify, search_text, found)
+                        found = ranked.found
+                        rerank_failure, rerank_gated = ranked.failure, ranked.gated
+                        self.check(turn)
+                    retrieval_eval = {
+                        "provider": self.cfg.provider, "embedding_model": vector.model, "embedding_revision": vector.revision,
+                        "rerank": rr, "rerank_model": rerank_model, "rerank_failure": rerank_failure,
+                        "rerank_gated": rerank_gated, "before_rerank": before_rerank,
+                        "after_rerank": [p.id for p in found.passages],
+                    }
+                    with self.pool.connection() as conn:
                         pending = []
                         for kind, data in pipeline.prepare_answer(conn, turn['payload']['text'], session['module_id'],
                                 turn['payload'].get('detail', False), turn['payload'].get('clarifies_message_id') is not None,
-                                found=found):
+                                found=found, learner_id=learner['id'], session_id=session['id'],
+                                topic_id=turn['payload'].get('topic_id'), profile_kind=turn['payload'].get('profile_kind','lower')):
                             if kind == 'step': pending.append(('step', data))
                             else: prepared = data
                 for event, data in pending:
@@ -396,19 +442,26 @@ class ChatWorker:
                             self.coord.emit(turn["id"], kind, {"status": data} if kind == "status" else data)
             self.check(turn)
             with self.pool.connection() as conn:
+                corpus.recheck(conn,turn['payload'].get('_corpus_version',settings()['corpus_version']),self.cfg.provider,lock=True)
                 learner = turns.guard(conn, turn["learner_id"], utcnow())
                 current = conn.execute("select * from ai_turn where id=%s for update", (turn["id"],)).fetchone()
                 if not current or current["status"] != "running" or current["fence"] != turn["fence"]:
                     raise TurnStopped("ai_cancelled")
                 model = outcome.model
-                outcome.text = clean_tree(outcome.text)
+                # Not rewritten by app.privacy: its patterns match doses and section numbers (see there).
+                steps_snapshot = trace.stored(steps)
+                if retrieval_eval and os.environ.get("APP_ENV") in ("dev", "test"):
+                    for step in steps_snapshot:
+                        if step["kind"] == "search":
+                            step["_retrieval_eval"] = retrieval_eval
+                            break
                 mid = chat.add_message(conn, turn["session_id"], "assistant", outcome.text, utcnow(),
                     state=outcome.state, answer_format="text", citations=outcome.citations,
-                    retrieved_passage_ids=outcome.retrieved_ids, notice=outcome.notice, trace=trace.stored(steps),
+                    retrieved_passage_ids=outcome.retrieved_ids, notice=outcome.notice, trace=steps_snapshot,
                     claims_checked=outcome.claims_checked, claims_removed=outcome.claims_removed,
-                    clarify_options=clean_tree(outcome.clarify_options), searched=outcome.searched,
-                    nearest_chapter=outcome.nearest_chapter, model_version=model.model if model else None,
-                    prompt_version=model.prompt_version if model else None, corpus_version=settings()["corpus_version"],
+                    clarify_options=outcome.clarify_options, searched=outcome.searched,
+                    nearest_chapter=outcome.nearest_chapter, teaching=outcome.teaching, model_version=model.model if model else None,
+                    prompt_version=model.prompt_version if model else None, corpus_version=turn['payload'].get('_corpus_version',settings()['corpus_version']),
                     latency_ms=model.latency_ms if model else None, tokens_in=model.tokens_in if model else None,
                     tokens_out=model.tokens_out if model else None, cost=model.cost if model else None)
                 conn.execute("update chat_message set ai_turn_id=%s where id=%s", (turn["id"], mid))

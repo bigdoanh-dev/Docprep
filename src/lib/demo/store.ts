@@ -7,7 +7,11 @@ import {
   createIssueDemoAttempts,
 } from "./issueExam";
 import blueprint from "../blueprint.json";
-import { groupForQuestion, summarizeAnswers } from "../learningAnalytics";
+import {
+  assessedExamAnswers,
+  groupForQuestion,
+  summarizeAnswers,
+} from "../learningAnalytics";
 import { getActor } from "../../app/identity";
 import rawExamples from "./examples.json";
 import rawSeed from "./seed.json";
@@ -72,6 +76,7 @@ function initial() {
         version: "2026-10",
         service_given_at: null,
         research_given_at: null,
+        personalization_given_at: null as string | null,
       },
     },
     units: {} as Record<string, any>,
@@ -136,11 +141,30 @@ function seedIssueDemoResults(s: any): boolean {
   return true;
 }
 
+function repairExamAssessments(s: any): boolean {
+  if (s.exam_assessment_version === 1) return false;
+  for (const attempt of s.attempts) {
+    if (attempt.submitted_at && Array.isArray(attempt.results?.items)) {
+      Object.assign(
+        attempt.results,
+        summarizeAnswers(
+          assessedExamAnswers(attempt.results.items),
+          seed.questions,
+          seed.blueprint.groups,
+        ),
+      );
+    }
+  }
+  s.exam_assessment_version = 1;
+  return true;
+}
+
 export function readStore(): any {
   try {
     const value = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (value?.version === 2) {
-      if (seedIssueDemoResults(value)) writeStore(value);
+      const seeded = seedIssueDemoResults(value);
+      if (repairExamAssessments(value) || seeded) writeStore(value);
       return value;
     }
   } catch {
@@ -148,6 +172,7 @@ export function readStore(): any {
   }
   const s = initial();
   seedIssueDemoResults(s);
+  repairExamAssessments(s);
   writeStore(s);
   return s;
 }
@@ -523,10 +548,7 @@ function closeAttempt(s: any, a: any, auto = false) {
   a.submitted_at = now();
   a.results = {
     ...summarizeAnswers(
-      items.map((i: any) => ({
-        question_id: i.question_id,
-        correct: i.status === "ok",
-      })),
+      assessedExamAnswers(items),
       seed.questions,
       seed.blueprint.groups,
     ),
@@ -597,12 +619,25 @@ export async function demoRequest(
     if (p === "/auth/logout") return { ok: true };
     if (p === "/consent/current") return examples.ConsentText;
     if (p === "/consent") {
-      if (method === "DELETE") s.me.consent.research_given_at = null;
-      else {
+      if (method === "DELETE") {
+        const kind = parsed.searchParams.get("kind") ?? "research";
+        if (kind === "personalization")
+          s.me.consent.personalization_given_at = null;
+        else if (kind === "service") s.me.consent.service_given_at = null;
+        else s.me.consent.research_given_at = null;
+      } else {
+        // personalization left out keeps the current choice, as on the server.
+        const personal =
+          body.personalization === undefined || body.personalization === null
+            ? (s.me.consent.personalization_given_at ?? null)
+            : body.personalization
+              ? (s.me.consent.personalization_given_at ?? now())
+              : null;
         s.me.consent = {
           version: body.version,
           service_given_at: body.service ? now() : null,
           research_given_at: body.research ? now() : null,
+          personalization_given_at: personal,
         };
       }
       return s.me.consent;
@@ -1072,10 +1107,7 @@ export async function demoRequest(
         return {
           ...a.results,
           ...summarizeAnswers(
-            a.results.items.map((i: any) => ({
-              question_id: i.question_id,
-              correct: i.status === "ok",
-            })),
+            assessedExamAnswers(a.results.items),
             seed.questions,
             seed.blueprint.groups,
           ),
@@ -1134,10 +1166,7 @@ export async function demoRequest(
         total: a.questions.length,
       }));
       const assessed = scoped.flatMap((a: any) =>
-        a.results.items.map((i: any) => ({
-          question_id: i.question_id,
-          correct: i.status === "ok",
-        })),
+        assessedExamAnswers(a.results.items),
       );
       Object.assign(
         v,
@@ -1250,7 +1279,8 @@ export async function demoRequest(
       const id = Number(p.split("/")[2]);
       for (const c of s.chats) {
         const m = c.messages.find((m: any) => m.id === id);
-        if (m) m.helpful = body.helpful;
+        if (m && body.helpful != null) m.helpful = body.helpful;
+        if (m && body.understood != null) m.understood = body.understood;
       }
       return { ok: true };
     }

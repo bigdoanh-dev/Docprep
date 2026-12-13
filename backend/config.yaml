@@ -9,6 +9,7 @@ consent:                        # TODO open issue 17: the legal texts are delive
   version: "2026-10"
   service_text_vi: "Văn bản mẫu: tôi đồng ý để ứng dụng lưu kết quả học tập của tôi nhằm cung cấp dịch vụ ôn thi."
   research_text_vi: "Văn bản mẫu: tôi đồng ý cho phép dùng nhật ký sử dụng đã ẩn danh của tôi cho nghiên cứu. Tôi có thể rút lại bất cứ lúc nào."
+  personalization_text_vi: "Văn bản mẫu: tôi đồng ý để gia sư AI ghi nhớ lịch sử trò chuyện và quá trình học của tôi nhằm cá nhân hoá cách giải thích. Tôi có thể tắt bất cứ lúc nào; khi tắt, dữ liệu cá nhân hoá sẽ bị xoá."
 account_deletion: {learning_records: erase}   # erase | keep_pseudonymous. TODO open issue 13
 # The dev learner created by `python -m app.cli seed`. Học phần ids are g1–g8, the blueprint groups.
 # activation_code signs this learner in on a development machine; it is not a secret.
@@ -39,16 +40,37 @@ gateway:
   price_per_mtok:                 # USD, list prices cached 2026-09-25
     claude-sonnet-5-5: {in: 2.0, out: 10.0}
     claude-haiku-4-5: {in: 1.0, out: 5.0}
-prompt_versions: {answer: answer-v1, tutor: tutor-v1, check: check-v1, hint: hint-v1, quiz_chat: quiz-chat-v1}
+prompt_versions: {answer: answer-v1, tutor: tutor-v1, check: check-v1, hint: hint-v1, quiz_chat: quiz-chat-v1, render: render-v2, rerank: rerank-v1}
 # min_score = share of the question's content a passage must cover to count as evidence;
 # heading_boost = ranking bonus when the passage's heading names what was asked
 # Topic weights come from the blueprint (seed/blueprint.yaml): a core issue gets its group's midpoint
 # shared among the group's issues. The foundation topic is outside the blueprint, so its weight is set here.
 blueprint: {foundation_weight: 2.0}    # TODO open issue 26
-retrieval: {top_k: 5, min_score: 0.45, heading_boost: 0.15}
+retrieval: {top_k: 5, min_score: 0.45, heading_boost: 0.15,
+           # hybrid path only (app/chat/rerank.py): a model scores the RRF top `pool` 0–3; the best `top_k`
+           # are sent; below `min_score` nothing is sent (sufficiency gate). Calibrated on the silver set.
+           rerank: {enabled: true, pool: 30, top_k: 5, min_score: 2, passage_chars: 1200}}
 postcheck: {tier2_enabled: false}
 # max_steps: the most lines the work trace of one answer may show (handover/04, "Work trace").
-chat: {max_steps: 4}
+# prompt_token_budget: an estimate (app/chat/compose.py) the user message plus system prompt may not exceed;
+# below the model's context (YHDP_LLM_NUM_CTX) so the answer still fits. Over it, the lowest-ranked passages go.
+chat: {max_steps: 4, prompt_token_budget: 12000}
+# Imported B1–B5 snapshots replace legacy mixed-response personalization in normal chat.
+# Missing snapshots remain neutral; keyword routing is used when a snapshot exists.
+adaptive_teaching: {enabled: true}
+# How an answer is laid out for a learner who gave the personalization consent (app/chat/personalize.py,
+# app/chat/adapt.py). low/high: mastery (0–1) cut points; min_responses: answers on the passages'
+# competencies before any rule applies; recall_applied_gap: Bloom 1–2 accuracy minus Bloom 3–6 accuracy
+# that counts as "remembers but does not apply"; min_bloom_items: answers per side before that gap is
+# trusted; additions: sentences beyond the verified claims (a definition, reason or example a passage
+# states) allowed per level, plus reason_additions when the gap rule applies.
+# Learner-adapted teaching (app/chat/personalize.py, v2): a Bloom profile on the passages' competencies
+# (a level is held at pass_accuracy with at least min_level_items answers), the frontier's way of
+# explaining, and scaffolding: a prerequisite bridge (prerequisite mastery below weak_mastery), the
+# learner's own misconceptions, a closing self-check. Additions are sentences a passage states.
+personalization: {enabled: true, min_responses: 6, min_level_items: 2, pass_accuracy: 0.7, scaffolding: true,
+                  weak_mastery: 0.4, max_misconceptions: 2, bridge_passages: 2,
+                  additions_by_frontier: {1: 2, 2: 2, 3: 2, 4: 1, 5: 1, 6: 0}}
 # After an answer: offer practice on a cited topic the learner answered wrongly in the last window_days,
 # with at most max_items questions.
 suggestions: {window_days: 14, max_items: 3}

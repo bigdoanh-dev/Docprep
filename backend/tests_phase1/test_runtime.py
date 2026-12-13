@@ -6,6 +6,7 @@ from datetime import timedelta
 from concurrent.futures import ThreadPoolExecutor
 import pytest
 import psycopg
+from fastapi.testclient import TestClient
 from app.application import create_app
 from app.db import connect
 from app.privacy import clean, validate_prompt
@@ -46,8 +47,29 @@ def test_partition_and_no_business_gateway():
     assert "/v1/items/{question_id}/hint" in chat
     assert not hasattr(b.state, "model_slots") and not hasattr(b.state, "worker")
     merged = combined_openapi()
-    assert sum(len(v) for v in merged["paths"].values()) == 59
+    assert sum(len(v) for v in merged["paths"].values()) == 63
+    assert '/v1/me/teaching-profile' in business and '/v1/me/teaching-profile' not in chat
     assert not any(path in business and set(business[path]) & set(chat[path]) for path in chat)
+    assert "/v1/auth/login" in business and "/v1/auth/login" not in chat
+
+
+def test_password_login_works_across_business_replicas_with_private_credentials(world):
+    b, (chat, _), _, url = world
+    from app.services.auth import set_learner_credentials, password_login
+    with connect(url) as conn:
+        lid = conn.execute("select id from learner where pseudonym_id='HV-DEMO-001'").fetchone()["id"]
+        set_learner_credentials(conn, lid, "phase.student", "PhasePassword2026!")
+    with connect(url) as conn:
+        conn.execute("set role phase_business")
+        assert password_login(conn, "phase.student", "PhasePassword2026!", "10.0.0.9", utcnow())["role"] == "learner"
+    body = {"username": "phase.student", "password": "PhasePassword2026!"}
+    first = b.post("/v1/auth/login", json=body)
+    assert first.status_code == 200 and first.json()["role"] == "learner"
+    with TestClient(create_app("real", url, service="business")) as second:
+        token = first.json()["access_token"]
+        assert second.get("/v1/me", headers={"Authorization": "Bearer " + token}).status_code == 200
+        assert second.post("/v1/auth/login", json=body).status_code == 200
+    assert chat.post("/v1/auth/login", json=body).status_code == 404
 
 
 def test_provider_requires_explicit_approval(monkeypatch):
@@ -60,9 +82,50 @@ def test_provider_requires_explicit_approval(monkeypatch):
 
 
 def test_privacy():
-    value = "a@example.org 0912345678 at_secret HV-000001 192.168.1.1 123456789012"
-    assert "secret" not in clean(value) and "@" not in clean(value)
-    with pytest.raises(GatewayError): validate_prompt("", [{"role": "user", "content": value}])
+    value = "a@example.org 0912345678 at_secret HV-000001 123456789012"
+    assert clean(value) == " ".join(["[REDACTED]"] * 5)
+    # Prompts are checked for structure only: their text was minimised when it was accepted.
+    validate_prompt("", [{"role": "user", "content": "Xem mục 4.1.2.1: 300.000-1000.000 đơn vị/kg"}])
+    for bad in ([{"role": "system", "content": "x"}], [{"role": "user", "content": "x", "name": "HV-1"}],
+                [{"role": "user", "content": ["x"]}]):
+        with pytest.raises(GatewayError, match="prompt_metadata_blocked"): validate_prompt("", bad)
+
+
+@pytest.mark.parametrize("text", [
+    "Số em là 0912345678", "gọi 091 234 5678 nhé", "+84 912 345 678", "84912345678", "máy bàn 028 3822 1234",
+    "0912.345.678", "0912-345-678", "email nguyenvana@gmail.com", "mã HV-001102", "CCCD 001203004567",
+    "CMND 123456789", "Bearer abc.def", "token at_x9Y"])
+def test_identifiers_learners_type_are_removed(text):
+    assert "[REDACTED]" in clean(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Penicilin G: người lớn 300.000-1000.000 đơn vị/kg", "trẻ em 100.000-400.000đơn vị/kg", "99 00 01 02 2003 Năm",
+    "liều 1.000.000 đơn vị", "SpO2 92-96%", "0,5 - 1,0 mg/kg/giờ", "Natri máu < 125 mmol/l", "tiêm 2 liều cách 2 tháng",
+    "theo mục 4.1.2.1 và 3.2", "tiểu cầu 0.100.000/mm3", "Hct tăng 20%, tiểu cầu < 100.000/mm3"])
+def test_medical_numbers_are_kept(text):
+    assert clean(text) == text
+
+
+def test_identifiers_are_removed_when_accepted_and_numbers_are_kept_throughout(world, monkeypatch):
+    """Learner text is minimised once, at intake; prompts and answers keep doses and section numbers."""
+    from app.chat import pipeline
+    _, (c, _), fake, url = world
+    parse(ask(c, text="Số em 0912 345 678. Penicilin G 300.000-1000.000 đơn vị/kg theo mục 4.1.2.1 đúng không?"))
+    # The seed corpus answers this question, so the turn reaches the answer stage; its answer carries numbers.
+    answer = "Penicilin G: người lớn 300.000-1000.000 đơn vị/kg/ngày (mục 4.1.2.1)."
+    seen = []
+    def answered(gw, prepared):
+        seen.append(prepared.user)
+        yield "done", pipeline.ChatOutcome("answered", answer, [], [])
+    monkeypatch.setattr(pipeline, "generate", answered)
+    events = parse(ask(c))
+    assert seen and events[-1][0] == "final" and events[-1][1]["state"] == "answered"
+    with connect(url) as conn:
+        rows = conn.execute("select role, text from chat_message order by id").fetchall()
+    learner = [r["text"] for r in rows if r["role"] == "user"]
+    assert "0912" not in learner[0] and "[REDACTED]" in learner[0] and "300.000-1000.000" in learner[0]
+    assert [r["text"] for r in rows if r["role"] == "assistant"][-1] == answer
 
 
 def test_logs_never_render_arbitrary_messages_or_exception_values():
@@ -160,7 +223,8 @@ def test_database_privileges(world):
     with connect(url) as conn:
         conn.execute("set role phase_chat")
         conn.execute("select * from ai_turn")
-        for query in ("select * from learner_identity", "update exam_attempt set score=0", "update card set suspended=true", "create table forbidden(x int)"):
+        for query in ("select * from learner_identity", "select * from learner_credential",
+                      "update exam_attempt set score=0", "update card set suspended=true", "create table forbidden(x int)"):
             with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction(): conn.execute(query)
         conn.execute("reset role; set role phase_business")
         with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction(): conn.execute("select * from ai_model_call")

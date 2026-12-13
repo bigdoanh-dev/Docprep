@@ -18,6 +18,7 @@ type Props = {
   levels: (AssessmentCount & { level: number; label_vi: string })[];
   bySpecialty?: BloomSpecialty[];
   byIssue?: SpecialtyIssues[];
+  unclassifiedBloom?: AssessmentCount;
 };
 
 export function SpecialtyAnalysis({
@@ -25,6 +26,7 @@ export function SpecialtyAnalysis({
   levels,
   bySpecialty,
   byIssue,
+  unclassifiedBloom,
 }: Props) {
   const headingId = useId();
   const [perspective, setPerspective] =
@@ -35,8 +37,29 @@ export function SpecialtyAnalysis({
   const [selectedCell, setSelectedCell] = useState<string | null>(null);
   const [selectedAxisId, setSelectedAxisId] = useState<string | null>(null);
   const groups = bySpecialty ?? [];
+  // API names and issue membership take precedence; the bundled catalog supports older responses.
+  const catalog = blueprint.groups.map((group) => {
+    const moduleId = `g${group.id}`;
+    const serverGroup = byIssue?.find((g) => g.module_id === moduleId);
+    return {
+      ...group,
+      short_name:
+        serverGroup?.name.trim() ||
+        specialties?.find((s) => s.module_id === moduleId)?.name.trim() ||
+        groups.find((g) => g.module_id === moduleId)?.name.trim() ||
+        group.short_name,
+      issues:
+        serverGroup?.issues.map((issue) => ({
+          id: issue.issue_id,
+          name:
+            issue.name.trim() ||
+            group.issues.find((i) => i.id === issue.issue_id)?.name ||
+            `Vấn đề ${issue.issue_id}`,
+        })) ?? group.issues,
+    };
+  });
   // A scope change can remove a group; fall back to all instead of showing stale data.
-  const activeSpecialty = blueprint.groups.find((g) => `g${g.id}` === selected);
+  const activeSpecialty = catalog.find((g) => `g${g.id}` === selected);
   const activeGroup = groups.find((g) => g.module_id === selected);
   const definitions = levels.length
     ? levels
@@ -74,7 +97,7 @@ export function SpecialtyAnalysis({
           };
         })
       : perspective === "specialty"
-        ? blueprint.groups.map((group) => {
+        ? catalog.map((group) => {
             const count = specialtyCounts.find(
               (s) =>
                 s.module_id === `g${group.id}` ||
@@ -161,6 +184,13 @@ export function SpecialtyAnalysis({
           </button>
         </div>
       </div>
+      {perspective === "bloom" && !!unclassifiedBloom?.total && (
+        <p role="status" className="muted small">
+          {unclassifiedBloom.total} câu trả lời đang dùng phân nhóm Bloom cũ,
+          chưa được phân loại theo 6 mức. Các câu này vẫn được tính trong thống
+          kê chuyên khoa và điểm bài thi.
+        </p>
+      )}
       <div className="field matrix-filter">
         <label htmlFor={`${headingId}-specialty`}>
           {perspective === "specialty"
@@ -178,7 +208,7 @@ export function SpecialtyAnalysis({
           }}
         >
           <option value="all">Tất cả</option>
-          {blueprint.groups.map((group) => (
+          {catalog.map((group) => (
             <option key={group.id} value={`g${group.id}`}>
               {group.id}. {group.short_name}
             </option>
@@ -240,7 +270,9 @@ export function SpecialtyAnalysis({
         )}
         {!hasAssessment && (
           <p className="muted small">
-            Nộp đề thi thử để xem kết quả theo {perspectiveLabel}.{" "}
+            {perspective === "bloom" && unclassifiedBloom?.total
+              ? "Chưa có câu trả lời được phân loại theo 6 mức trong phạm vi này."
+              : `Nộp đề thi thử để xem kết quả theo ${perspectiveLabel}.`}{" "}
             <Link to="/thi-thu" className="link-btn">
               Làm đề thi thử
             </Link>

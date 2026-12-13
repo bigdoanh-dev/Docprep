@@ -1,0 +1,366 @@
+{
+  "schemaVersion": "3.0",
+  "learnerId": "synthetic-insufficient",
+  "mockData": {
+    "synthetic": true,
+    "scenario": "insufficient",
+    "description": "Mỗi chủ đề chỉ có một mẫu B1. Trả lời trung tính, không gán thiếu dữ liệu thành năng lực thấp.",
+    "purpose": "Kiểm thử cách giảng; không phải kết quả đánh giá người học thật."
+  },
+  "learningProfile": {
+    "profileKind": "learning",
+    "asOf": "2026-12-10T00:00:00+07:00",
+    "profileVersion": "mock-insufficient-learning-v2",
+    "topics": [
+      {
+        "topicId": "sang-loc",
+        "topicLabel": "Sàng lọc",
+        "bloomEstimate": {
+          "estimatedBloomLevel": null,
+          "status": "insufficient_evidence",
+          "currentValidity": "not_established",
+          "confidence": {
+            "level": "not_established"
+          },
+          "conflicts": []
+        },
+        "bloomEvidence": {
+          "levels": [
+            {
+              "bloomLevel": "B1",
+              "label": "Nhớ",
+              "independentTaskCount": 1,
+              "correctCount": 1,
+              "measurementRunCount": 1,
+              "observedRate": 1
+            },
+            {
+              "bloomLevel": "B2",
+              "label": "Hiểu",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B3",
+              "label": "Vận dụng",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B4",
+              "label": "Phân tích",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B5",
+              "label": "Đánh giá",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            }
+          ]
+        }
+      },
+      {
+        "topicId": "dich-te",
+        "topicLabel": "Dịch tễ học",
+        "bloomEstimate": {
+          "estimatedBloomLevel": null,
+          "status": "insufficient_evidence",
+          "currentValidity": "not_established",
+          "confidence": {
+            "level": "not_established"
+          },
+          "conflicts": []
+        },
+        "bloomEvidence": {
+          "levels": [
+            {
+              "bloomLevel": "B1",
+              "label": "Nhớ",
+              "independentTaskCount": 1,
+              "correctCount": 1,
+              "measurementRunCount": 1,
+              "observedRate": 1
+            },
+            {
+              "bloomLevel": "B2",
+              "label": "Hiểu",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B3",
+              "label": "Vận dụng",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B4",
+              "label": "Phân tích",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B5",
+              "label": "Đánh giá",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            }
+          ]
+        }
+      },
+      {
+        "topicId": "tiem-chung",
+        "topicLabel": "Tiêm chủng",
+        "bloomEstimate": {
+          "estimatedBloomLevel": null,
+          "status": "insufficient_evidence",
+          "currentValidity": "not_established",
+          "confidence": {
+            "level": "not_established"
+          },
+          "conflicts": []
+        },
+        "bloomEvidence": {
+          "levels": [
+            {
+              "bloomLevel": "B1",
+              "label": "Nhớ",
+              "independentTaskCount": 1,
+              "correctCount": 1,
+              "measurementRunCount": 1,
+              "observedRate": 1
+            },
+            {
+              "bloomLevel": "B2",
+              "label": "Hiểu",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B3",
+              "label": "Vận dụng",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B4",
+              "label": "Phân tích",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B5",
+              "label": "Đánh giá",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "mockExamProfile": {
+    "profileKind": "mock_exam",
+    "asOf": "2026-12-10T00:00:00+07:00",
+    "profileVersion": "mock-insufficient-mock_exam-v2",
+    "topics": [
+      {
+        "topicId": "sang-loc",
+        "topicLabel": "Sàng lọc",
+        "bloomEstimate": {
+          "estimatedBloomLevel": null,
+          "status": "insufficient_evidence",
+          "currentValidity": "not_established",
+          "confidence": {
+            "level": "not_established"
+          },
+          "conflicts": []
+        },
+        "bloomEvidence": {
+          "levels": [
+            {
+              "bloomLevel": "B1",
+              "label": "Nhớ",
+              "independentTaskCount": 1,
+              "correctCount": 1,
+              "measurementRunCount": 1,
+              "observedRate": 1
+            },
+            {
+              "bloomLevel": "B2",
+              "label": "Hiểu",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B3",
+              "label": "Vận dụng",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B4",
+              "label": "Phân tích",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B5",
+              "label": "Đánh giá",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            }
+          ]
+        }
+      },
+      {
+        "topicId": "dich-te",
+        "topicLabel": "Dịch tễ học",
+        "bloomEstimate": {
+          "estimatedBloomLevel": null,
+          "status": "insufficient_evidence",
+          "currentValidity": "not_established",
+          "confidence": {
+            "level": "not_established"
+          },
+          "conflicts": []
+        },
+        "bloomEvidence": {
+          "levels": [
+            {
+              "bloomLevel": "B1",
+              "label": "Nhớ",
+              "independentTaskCount": 1,
+              "correctCount": 1,
+              "measurementRunCount": 1,
+              "observedRate": 1
+            },
+            {
+              "bloomLevel": "B2",
+              "label": "Hiểu",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B3",
+              "label": "Vận dụng",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B4",
+              "label": "Phân tích",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B5",
+              "label": "Đánh giá",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            }
+          ]
+        }
+      },
+      {
+        "topicId": "tiem-chung",
+        "topicLabel": "Tiêm chủng",
+        "bloomEstimate": {
+          "estimatedBloomLevel": null,
+          "status": "insufficient_evidence",
+          "currentValidity": "not_established",
+          "confidence": {
+            "level": "not_established"
+          },
+          "conflicts": []
+        },
+        "bloomEvidence": {
+          "levels": [
+            {
+              "bloomLevel": "B1",
+              "label": "Nhớ",
+              "independentTaskCount": 1,
+              "correctCount": 1,
+              "measurementRunCount": 1,
+              "observedRate": 1
+            },
+            {
+              "bloomLevel": "B2",
+              "label": "Hiểu",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B3",
+              "label": "Vận dụng",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B4",
+              "label": "Phân tích",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            },
+            {
+              "bloomLevel": "B5",
+              "label": "Đánh giá",
+              "independentTaskCount": 0,
+              "correctCount": 0,
+              "measurementRunCount": 0,
+              "observedRate": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

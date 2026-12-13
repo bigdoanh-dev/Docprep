@@ -12,6 +12,20 @@ from app.db import connect
 from app.repo import embeddings, turns
 from app.api.deps import get_gateway
 from app.config import settings
+
+
+def test_teaching_render_disables_repetition_penalties_for_evidence_ids(monkeypatch):
+    from app.ollama_gateway import OllamaConfig, OllamaGateway
+    gateway = OllamaGateway(OllamaConfig('http://localhost:11434', 'qwen', 'embed', 4096, 30))
+    monkeypatch.setattr(gateway, 'revisions', lambda **_: {'qwen': 'revision'})
+    captured = []
+    def call(path, body, deadline):
+        captured.append(body)
+        return {'message': {'content': '{}'}, 'done': True}
+    monkeypatch.setattr(gateway, '_call', call)
+    gateway.complete('render', 'system', [{'role': 'user', 'content': 'question'}], 'render-test')
+    assert captured[0]['options'] == {'temperature': 0, 'num_ctx': 4096,
+                                    'presence_penalty': 0, 'frequency_penalty': 0, 'repeat_penalty': 1}
 from app.chat.worker import utcnow
 from .test_runtime import ask, parse, wait
 
@@ -45,9 +59,10 @@ def test_ollama_wire_payload_metadata_and_normalised_embeddings():
     assert calls[1][1]['model']=='bge-m3'
     assert calls[1][1]['truncate'] is False
     with pytest.raises(GatewayError,match='role_not_configured'):
-        gateway.complete('check','s',[],'check-v1')
-    with pytest.raises(GatewayError):gateway.embed(['a@example.org'])
-    with pytest.raises(GatewayError):gateway.complete('answer','s',[{'role':'user','content':'at_private'}],'v1')
+        gateway.complete('embed','s',[],'v1')
+    with pytest.raises(GatewayError,match='embedding_payload_blocked'):gateway.embed(['  '])
+    with pytest.raises(GatewayError,match='prompt_metadata_blocked'):
+        gateway.complete('answer','s',[{'role':'system','content':'q'}],'v1')
     assert len(calls)==2
 
 
@@ -210,12 +225,12 @@ def test_tutor_modes_keep_owned_evidence_history_and_default_idempotency(world):
     repeat = other.post(path, json={'text':'Vắc xin viêm gan B mũi sơ sinh tiêm khi nào?', 'mode':'auto'},
                         headers={'Idempotency-Key':'default-mode'})
     assert repeat.headers['x-turn-id'] == first.headers['x-turn-id']
-    for mode in ('giai_thich','so_sanh','vi_du','tom_tat'):
+    for mode in ('giai_thich','so_sanh','vi_du','tom_tat','ngan_gon','don_gian'):
         response = other.post(path, json={'text':'Làm rõ kiến thức trong nguồn', 'mode':mode},
                               headers={'Idempotency-Key':mode})
         assert parse(response)[-1][1]['mode'] == mode
         assert parse(response)[-1][1]['state'] == 'answered'
-    assert c.get(path).json()['items'][-1]['mode'] == 'tom_tat'
+    assert c.get(path).json()['items'][-1]['mode'] == 'don_gian'
     for mode in ('kiem_tra','cham'):
         assert c.post(path, json={'text':'nội dung', 'mode':mode}).status_code == 501
 

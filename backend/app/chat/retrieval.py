@@ -12,6 +12,8 @@ from dataclasses import dataclass
 
 from app.chat.normalise import Normalised, fold_dashes, tokens
 from app.config import settings
+from app.repo import corpus
+from app.text import unaccent
 
 _COLUMNS = """p.id, p.document_id, d.title as document_title, p.chapter, p.section, p.page_start, p.article,
               p.text, p.text_unaccented, p.context, p.context_unaccented, p.competency_code"""
@@ -45,10 +47,11 @@ def _passage(row: dict, score: float) -> Passage:
                    article=row["article"], text=row["text"], score=score, competency_code=row["competency_code"])
 
 
-_REAL = "not exists (select 1 from document d where d.id = p.document_id and d.is_synthetic)"
+_REAL = "not exists (select 1 from document d where d.id = p.document_id and d.is_synthetic) and corpus_passage_visible(p.id)"
 
 
 def _idf(conn, terms: list[str]) -> dict[str, float]:
+    corpus.scope(conn)
     # The sample bank's placeholder passages are not part of the corpus: they are neither counted nor found.
     total = conn.execute(f"select count(*) c from passage p where {_REAL}").fetchone()["c"]
     rows = conn.execute(
@@ -82,7 +85,11 @@ def search(conn, n: Normalised, top_k: int, min_score: float, module_id: str | N
     return find(conn, n, top_k, min_score, module_id).passages
 
 
-def find(conn, n: Normalised, top_k: int, min_score: float, module_id: str | None = None) -> Found:
+def find(conn, n: Normalised, top_k: int, min_score: float, module_id: str | None = None,
+         competency_codes: list[str] | None = None) -> Found:
+    """Keyword search. `competency_codes` limits it to passages of those competencies (the layout
+    stage uses it for the prerequisite a learner is weak on, app/chat/personalize.py)."""
+    corpus.scope(conn)
     if not n.terms:
         return Found([])
     tsquery = " | ".join(n.terms)  # terms are \w+ tokens, so no escaping is needed
@@ -91,10 +98,15 @@ def find(conn, n: Normalised, top_k: int, min_score: float, module_id: str | Non
     if module_id:
         module_filter = "and p.competency_code = any(select unnest(competency_codes) from module where id = %s)"
         params.append(module_id)
+    if competency_codes is not None:
+        module_filter += " and p.competency_code = any(%s)"
+        params.append(competency_codes)
     rows = conn.execute(
-        f"""select {_COLUMNS}, ts_rank_cd(p.tsv, to_tsquery('simple', %s), 1) as rank
+        f"""select {_COLUMNS}, ts_rank_cd(p.tsv, to_tsquery('simple', %s), 1) as rank,
+              m.classification_snapshot->'augmentation' as augmentation
             from passage p join document d on d.id = p.document_id
-            where p.tsv @@ to_tsquery('simple', %s) and not d.is_synthetic {module_filter}""", params).fetchall()
+            left join corpus_release_member m on m.release_id=p.release_id and m.passage_id=p.id
+            where p.tsv @@ to_tsquery('simple', %s) and not d.is_synthetic and corpus_passage_visible(p.id) {module_filter}""", params).fetchall()
     if not rows:
         return Found([])
 
@@ -110,7 +122,12 @@ def find(conn, n: Normalised, top_k: int, min_score: float, module_id: str | Non
         text = fold_dashes((row["text_unaccented"] if n.plain else row["text"]).lower())
         coverage = _coverage(n, f"{context} {text}", idf)
         if coverage >= min_score:
-            scored.append((coverage + heading_boost * _coverage(n, context, idf), row["rank"], row))
+            meta = row.get("augmentation") or {}
+            metadata = " ".join(meta.get("keywords", []) + [q["question"] for q in meta.get("questions", [])])
+            metadata = unaccent(metadata) if n.plain else metadata
+            # Draft metadata can break a close ranking tie. It cannot admit unsupported evidence.
+            boost = 0.03 * _coverage(n, fold_dashes(metadata.lower()), idf) if metadata else 0
+            scored.append((coverage + heading_boost * _coverage(n, context, idf) + boost, row["rank"], row))
         elif coverage > 0:
             missed.append((coverage, row["rank"], row))
     scored.sort(key=lambda s: (-s[0], -s[1], s[2]["id"]))
@@ -120,8 +137,32 @@ def find(conn, n: Normalised, top_k: int, min_score: float, module_id: str | Non
     return Found([], _passage(missed[0][2], missed[0][0]) if missed else None)
 
 
+def with_section_context(conn, passages: list[Passage]) -> list[Passage]:
+    """Add at most one short sibling as a distinct citable passage in the same release and revision."""
+    if not passages or not any(p.id.startswith("yhdp:") for p in passages):
+        return passages
+    ids = [p.id for p in passages]
+    row = conn.execute(
+        f"""select {_COLUMNS} from passage p join document d on d.id=p.document_id
+            join corpus_release_member sibling on sibling.release_id=p.release_id and sibling.passage_id=p.id
+            join corpus_release_member hit on hit.release_id=sibling.release_id
+              and hit.source_revision_ref=sibling.source_revision_ref
+              and hit.classification_snapshot->'augmentation'->>'parent_id'
+                  = sibling.classification_snapshot->'augmentation'->>'parent_id'
+              and hit.classification_snapshot->'augmentation'->>'context_child_id'
+                  = sibling.classification_snapshot->'augmentation'->>'source_chunk_id'
+            join passage source on source.id=hit.passage_id and source.document_id=p.document_id
+              and source.competency_code=p.competency_code
+            where hit.passage_id=any(%s) and not(p.id=any(%s)) and not d.is_synthetic
+              and length(p.text)<=1800 and corpus_passage_visible(p.id)
+            order by array_position(%s::text[], hit.passage_id), p.id limit 1""", (ids, ids, ids),
+    ).fetchone()
+    return [*passages, _passage(row, 0.0)] if row else passages
+
+
 def get_passages(conn, ids: list[str]) -> dict[str, Passage]:
+    corpus.scope(conn)
     rows = conn.execute(
-        f"select {_COLUMNS} from passage p join document d on d.id = p.document_id where p.id = any(%s)",
+        f"select {_COLUMNS} from passage p join document d on d.id = p.document_id where p.id = any(%s) and corpus_passage_visible(p.id)",
         (ids,)).fetchall()
     return {r["id"]: _passage(r, 0.0) for r in rows}

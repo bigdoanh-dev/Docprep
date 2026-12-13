@@ -59,7 +59,7 @@ def skills(conn, learner: dict, scope: str, now: datetime) -> dict:
     # Real scores of finished mock attempts, oldest first, and the answers given in them by level.
     attempts = list(reversed(repo.mock_attempts(conn, learner["id"], 3 if scope == "latest3" else None)))
     return {
-        **assessment.summary(conn, learner["id"], [a["attempt_id"] for a in attempts]),
+        **assessment.summary(conn, learner["id"], [a["attempt_id"] for a in attempts], six_levels=True),
         "days_to_exam": _days_to_exam(learner, now),
         "scope": scope,
         "coverage": {"assessed_topics": len(assessed & set(core)), "total_topics": len(core), "modules": modules},
@@ -151,6 +151,7 @@ def rhythm(conn, learner: dict, now: datetime) -> dict:
 
     return {
         "days_to_exam": _days_to_exam(learner, now),
+        "streak_days": repo.streak_days(conn, learner["pseudonym_id"], timezone, now, STUDY_KINDS),
         "week": {"minutes": sum(minutes.get(d, 0) for d in this_week),
                  "previous_minutes": sum(minutes.get(d, 0) for d in last_week),
                  "study_days": len(active & set(this_week)), "days_elapsed": today.weekday() + 1},

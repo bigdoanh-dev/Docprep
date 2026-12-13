@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Phòng thử nghiệm · Chatbot theo năng lực</title>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/lesson.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Trang chủ demo"><span class="brand-icon">D</span><span>DocPrep <small>LAB</small></span></a>
+    <div class="top-actions"><span class="tag">Bản thử nghiệm</span><button id="connection-toggle" class="connection-button" aria-expanded="false" aria-controls="connection-panel"><span id="model-dot" class="dot"></span><span id="model-status">Đang kiểm tra Ollama</span><span>⚙</span></button></div>
+  </header>
+  <section id="connection-panel" class="connection-panel" hidden>
+    <div><label for="ollama-url">Server Ollama</label><input id="ollama-url" placeholder="http://127.0.0.1:11434" autocomplete="url"></div>
+    <div><label for="ollama-model">Model đã cài</label><input id="ollama-model" list="installed-models" placeholder="qwen2.5:7b"><datalist id="installed-models"></datalist></div>
+    <button id="check-model" class="primary">Kiểm tra kết nối</button>
+    <p id="connection-help" class="muted">Câu hỏi và chỉ dẫn cách giảng được gửi đến server này. Demo không tự tải model.</p>
+  </section>
+  <main class="layout">
+    <aside class="sidebar">
+      <div class="section-label">01 / HỒ SƠ ĐẦU VÀO</div>
+      <h1>Cùng kiến thức. <br><span>Cách giảng phù hợp.</span></h1>
+      <p class="intro">Chọn hồ sơ giả lập để thử cách giảng theo năng lực. Bạn cũng có thể nạp kết quả ĐGNL có sẵn.</p>
+      <label class="upload" id="upload-zone" for="profile-file"><span class="upload-icon">↥</span><strong>Nạp hồ sơ JSON</strong><span>Kéo thả hoặc chọn profiles.json</span><small>Tối đa 4 MB · dữ liệu giữ trong phiên này</small><input id="profile-file" type="file" accept=".json,application/json"></label>
+      <div id="upload-status" class="file-status" role="status">Chưa nạp file. Bạn có thể thử hồ sơ mẫu bên dưới.</div>
+      <label for="sample-select">Hoặc dùng hồ sơ mô phỏng</label>
+      <div class="sample-row"><select id="sample-select" aria-label="Hồ sơ mẫu"><option value="">Chọn hồ sơ mẫu…</option></select><button id="download-profile" class="icon-button" title="Tải hồ sơ hiện tại" aria-label="Tải hồ sơ hiện tại" disabled>↓</button></div>
+      <p id="sample-description" class="aside-note"></p>
+      <div class="divider"></div>
+      <div class="section-label">02 / PHẠM VI ĐÁNH GIÁ</div>
+      <div class="field"><label for="topic">Chủ đề đang hỏi</label><select id="topic"></select><p id="topic-status" class="aside-note" role="status"></p></div>
+      <div class="field"><label for="profile-kind">Hồ sơ sử dụng</label><select id="profile-kind"><option value="lower">Ưu tiên hồ sơ thấp hơn</option><option value="learning">Ôn tập</option><option value="mock_exam">Test / Thi thử</option></select></div>
+      <div id="profile-summary" class="profile-summary"></div>
+      <details class="evidence-details"><summary>Chi tiết bằng chứng B1–B5</summary><div id="profile-evidence"></div></details>
+      <p class="aside-note">Hồ sơ nhập được dùng tại mốc snapshot để thử cách giảng. Demo không xác minh hay cập nhật Bloom từ cuộc trò chuyện.</p>
+    </aside>
+    <section class="workspace" aria-label="Khu vực thử chatbot">
+      <div class="workspace-heading"><div><div class="section-label">03 / THỬ CÂU TRẢ LỜI</div><h2>Gia sư theo năng lực</h2></div><button id="clear" class="quiet-button">Cuộc trò chuyện mới ↗</button></div>
+      <div class="workspace-toolbar"><div class="tabs" role="group" aria-label="Chế độ thử"><button id="mode-chat" class="active" aria-pressed="true">Hỏi đáp</button><button id="mode-compare" aria-pressed="false">So sánh hai cách giảng</button></div><span id="corpus-status" class="corpus-status">RAG từ tài liệu demo</span></div>
+      <div id="compare-panel" class="compare-panel" hidden><label>Mức Bloom · Bản A<select id="compare-a"><option value="B1" selected>B1 — Nhớ</option><option value="B2">B2 — Hiểu</option><option value="B3">B3 — Vận dụng</option><option value="B4">B4 — Phân tích</option><option value="B5">B5 — Đánh giá</option></select></label><span>↔</span><label>Mức Bloom · Bản B<select id="compare-b"><option value="B1">B1 — Nhớ</option><option value="B2">B2 — Hiểu</option><option value="B3">B3 — Vận dụng</option><option value="B4" selected>B4 — Phân tích</option><option value="B5">B5 — Đánh giá</option></select></label><p>Chọn hai mức Bloom để so sánh cách giảng trên cùng câu hỏi, nguồn và câu trả lời nền.</p></div>
+      <div id="conversation" class="conversation" aria-live="polite">
+        <div id="welcome" class="welcome"><div class="welcome-mark">✳</div><h3>Bắt đầu từ một câu hỏi.</h3><p>Demo nhận diện chủ đề qua thuật ngữ trong câu hỏi, rồi dùng hồ sơ của đúng chủ đề. Bạn có thể chọn chủ đề thủ công.</p><div id="starters" class="starters"></div><div class="how-it-works"><span>Nhận diện chủ đề</span><b>→</b><span>RAG tìm nguồn</span><b>→</b><span>Cách giảng theo hồ sơ</span></div></div>
+      </div>
+      <div id="turn-status" class="turn-status" role="status" hidden><span class="spinner"></span><span id="turn-status-text"></span><span id="turn-elapsed" aria-hidden="true"></span></div>
+      <form id="chat-form" class="composer"><div class="composer-input"><label class="sr-only" for="question">Câu hỏi</label><textarea id="question" rows="2" maxlength="4000" placeholder="Nhập câu hỏi, có thể kèm thuật ngữ của chủ đề…"></textarea><button id="send" class="send-button" type="submit" aria-label="Gửi câu hỏi">↑</button><button id="cancel" class="quiet-button" type="button" hidden>Dừng</button></div><div class="composer-footer"><label id="explanation-control" for="preference">Cách giải thích<select id="preference"><option value="auto">Theo hồ sơ</option><option value="basic">Giải thích từ cơ bản</option><option value="concise">Ngắn gọn</option><option value="detailed">Chi tiết hơn</option></select></label><small>Enter để gửi · Shift + Enter xuống dòng</small></div></form>
+      <p class="workspace-note">Nguồn seed chưa thẩm định chuyên môn. Chat phục vụ học tập, không tư vấn cho ca bệnh cụ thể.</p>
+    </section>
+  </main>
+</body>
+</html>

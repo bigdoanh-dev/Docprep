@@ -23,6 +23,7 @@ from app.repo import chat as repo
 from app.repo import content
 from app.repo import exams as exams_repo
 from app.repo import responses as responses_repo
+from app.repo import learners as learners_repo
 from app.schemas.chat import AnswerEvent, FinalEvent, StatusEvent, StepEvent
 from app.services import suggestions
 from app.services.responses import require_question
@@ -121,14 +122,21 @@ def passage(conn, passage_id: str) -> dict:
     return view
 
 
-def rate(conn, learner: dict, message_id: int, helpful: bool) -> dict:
-    """ "Hữu ích": the learner's verdict on an answer they were given. The last one stands."""
-    if not repo.rate_answer(conn, learner["pseudonym_id"], message_id, helpful):
+def rate(conn, learner: dict, message_id: int, helpful: bool | None, understood: bool | None = None) -> dict:
+    """ "Hữu ích" and "Tôi đã hiểu / chưa hiểu": the learner's verdicts on an answer they were given.
+    The last one of each stands."""
+    if not repo.rate_answer(conn, learner["pseudonym_id"], message_id, helpful, understood):
         raise ApiError(404, "message_not_found", "Không tìm thấy tin nhắn.")
     return {"ok": True}
 
 
 # ---- one turn -----------------------------------------------------------------------------------
+
+def require_tutor_available(conn, learner: dict, now: datetime) -> None:
+    learners_repo.lock(conn, learner["id"])
+    if exams_repo.has_running_attempt(conn, learner["id"], now):
+        raise ApiError(409, "tutor_unavailable", "Không hỏi gia sư trong khi làm bài thi. Hãy nộp bài trước.")
+
 
 def begin_turn(conn, learner: dict, session_id: int, text: str, detail: bool, now: datetime,
                clarifies_message_id: int | None = None) -> dict:
@@ -224,7 +232,7 @@ def _turn(connect: Connect, slots, gateway, session_id: int, prepare: Callable[[
             citations=outcome.citations, retrieved_passage_ids=outcome.retrieved_ids, notice=outcome.notice,
             trace=trace.stored(steps) or None, claims_checked=outcome.claims_checked, claims_removed=outcome.claims_removed,
             clarify_options=outcome.clarify_options or None, searched=outcome.searched or None,
-            nearest_chapter=outcome.nearest_chapter,
+            nearest_chapter=outcome.nearest_chapter, teaching=outcome.teaching,
             model_version=model.model if model else None, prompt_version=model.prompt_version if model else None,
             corpus_version=settings()["corpus_version"], latency_ms=model.latency_ms if model else None,
             tokens_in=model.tokens_in if model else None, tokens_out=model.tokens_out if model else None,
@@ -250,7 +258,7 @@ def _turn(connect: Connect, slots, gateway, session_id: int, prepare: Callable[[
 
 
 def answer_events(connect: Connect, slots, gateway, learner: dict, session: dict, text: str, detail: bool,
-                  clarifying: bool, now: datetime) -> Iterator[Event]:
+                  clarifying: bool, now: datetime, *, topic_id=None, profile_kind='lower') -> Iterator[Event]:
     """The answer to a chat question, and the suggestions the learner's own record calls for.
     In a chat opened from a quiz item the first answer is about that item; later ones are ordinary."""
     def prepare(conn):
@@ -259,14 +267,16 @@ def answer_events(connect: Connect, slots, gateway, learner: dict, session: dict
             question = content.approved_question(conn, question_id)
             if question is not None:
                 last = responses_repo.last_for_question(conn, learner["id"], question_id)
-                return prepare_quiz_chat(conn, question, last["chosen"] if last else None, text)
-        return prepare_answer(conn, text, session["module_id"], detail, clarifying)
+                return prepare_quiz_chat(conn, question, last["chosen"] if last else None, text,
+                                         learner_id=learner['id'], profile_kind=profile_kind)
+        return prepare_answer(conn, text, session["module_id"], detail, clarifying, learner_id=learner["id"],
+                              session_id=session['id'], topic_id=topic_id, profile_kind=profile_kind)
 
     return _turn(connect, slots, gateway, session["id"], prepare, now,
                  after_answer=lambda conn, message_id, outcome: suggestions.after_answer(conn, learner, message_id, outcome, now))
 
 
 def explain_events(connect: Connect, slots, gateway, session_id: int, question: dict, chosen: str | None,
-                   now: datetime) -> Iterator[Event]:
+                   now: datetime, *, learner_id=None) -> Iterator[Event]:
     """The tutor's "Giải thích thêm" on a quiz item."""
-    return _turn(connect, slots, gateway, session_id, lambda conn: prepare_explain(conn, question, chosen), now)
+    return _turn(connect, slots, gateway, session_id, lambda conn: prepare_explain(conn, question, chosen, learner_id=learner_id), now)

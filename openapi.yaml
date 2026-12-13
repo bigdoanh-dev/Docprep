@@ -30,6 +30,45 @@ info:
     '
   version: 1.0.0-draft.1
 paths:
+  /v1/auth/login:
+    post:
+      tags:
+      - auth
+      summary: Sign in with a learner username or staff email
+      operationId: password_login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordLoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      x-roles:
+      - public
   /v1/auth/activate:
     post:
       tags:
@@ -296,6 +335,7 @@ paths:
           enum:
           - service
           - research
+          - personalization
           type: string
           default: research
           title: Kind
@@ -1165,6 +1205,16 @@ paths:
         schema:
           type: string
           title: Unit Id
+      - name: idempotency-key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Repeat with the same key to retry safely; the stored response is returned.
+          title: Idempotency-Key
+        description: Repeat with the same key to retry safely; the stored response is returned.
       requestBody:
         required: true
         content:
@@ -2555,6 +2605,139 @@ paths:
       - admin
       security:
       - bearer: []
+  /v1/me/teaching-profile:
+    get:
+      tags:
+      - account
+      summary: Own assessment snapshot for adaptive teaching
+      operationId: get_teaching_profile
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingProfileView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - bearer: []
+      x-roles:
+      - learner
+    put:
+      tags:
+      - account
+      summary: Import an unverified demo profile (dev/test only)
+      operationId: import_teaching_profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeachingProfileImport'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingProfileView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: '`business_profile_exists`: cannot overwrite a Business-published snapshot.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - bearer: []
+      x-roles:
+      - learner
+    delete:
+      tags:
+      - account
+      summary: Remove own imported demo profile (dev/test only)
+      operationId: remove_teaching_profile
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeachingProfileView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      security:
+      - bearer: []
+      x-roles:
+      - learner
   /v1/chat/sessions:
     post:
       tags:
@@ -2883,7 +3066,7 @@ paths:
     post:
       tags:
       - chat
-      summary: Mark an answer helpful or not
+      summary: Mark an answer helpful or not, understood or not
       operationId: rate_message
       parameters:
       - name: message_id
@@ -3962,6 +4145,19 @@ components:
       title: Alert
       description: Something a rule found worth attention. The sentences are templates filled with the numbers that triggered
         it.
+    AssessmentCount:
+      properties:
+        correct:
+          type: integer
+          title: Correct
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - correct
+      - total
+      title: AssessmentCount
     AttemptItemView:
       properties:
         module_id:
@@ -4456,6 +4652,11 @@ components:
           type: boolean
           title: Research
           default: false
+        personalization:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Personalization
       additionalProperties: false
       type: object
       required:
@@ -4463,7 +4664,8 @@ components:
       - service
       title: ConsentRequest
       examples:
-      - research: false
+      - personalization: false
+        research: false
         service: true
         version: 2026-10
     ConsentStatus:
@@ -4485,11 +4687,18 @@ components:
             format: date-time
           - type: 'null'
           title: Research Given At
+        personalization_given_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Personalization Given At
       type: object
       required:
       - version
       - service_given_at
       - research_given_at
+      - personalization_given_at
       title: ConsentStatus
       examples:
       - service_given_at: '2026-10-10T02:05:00Z'
@@ -4505,14 +4714,20 @@ components:
         research_text_vi:
           type: string
           title: Research Text Vi
+        personalization_text_vi:
+          type: string
+          title: Personalization Text Vi
       type: object
       required:
       - version
       - service_text_vi
       - research_text_vi
+      - personalization_text_vi
       title: ConsentText
       examples:
-      - research_text_vi: 'Văn bản mẫu: tôi đồng ý cho phép dùng nhật ký sử dụng đã ẩn danh của tôi cho nghiên cứu. Tôi có
+      - personalization_text_vi: 'Văn bản mẫu: tôi đồng ý để gia sư AI ghi nhớ lịch sử trò chuyện và quá trình học của tôi
+          nhằm cá nhân hoá cách giải thích. Tôi có thể tắt bất cứ lúc nào.'
+        research_text_vi: 'Văn bản mẫu: tôi đồng ý cho phép dùng nhật ký sử dụng đã ẩn danh của tôi cho nghiên cứu. Tôi có
           thể rút lại bất cứ lúc nào.'
         service_text_vi: 'Văn bản mẫu: tôi đồng ý để ứng dụng lưu kết quả học tập của tôi nhằm cung cấp dịch vụ ôn thi.'
         version: 2026-10
@@ -5516,6 +5731,9 @@ components:
           - 1
           - 2
           - 3
+          - 4
+          - 5
+          - 6
           title: Level
         label_vi:
           type: string
@@ -5992,6 +6210,12 @@ components:
             type: object
           type: array
           title: Chat Sessions
+        teaching_profile:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Teaching Profile
       type: object
       required:
       - exported_at
@@ -6000,6 +6224,7 @@ components:
       - attempts
       - cards
       - chat_sessions
+      - teaching_profile
       title: MyData
       examples:
       - attempts:
@@ -6151,6 +6376,27 @@ components:
         id: tc-p02
         page: 8
         section: 2.1 Vắc xin tiêm cho trẻ sơ sinh
+    PasswordLoginRequest:
+      properties:
+        username:
+          type: string
+          maxLength: 254
+          minLength: 1
+          title: Username
+        password:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Password
+      additionalProperties: false
+      type: object
+      required:
+      - username
+      - password
+      title: PasswordLoginRequest
+      examples:
+      - password: AlphaLocal2026!
+        username: learner.demo
     PlanComposition:
       properties:
         new:
@@ -6597,6 +6843,12 @@ components:
       title: PriorityTopic
     ProgressRhythm:
       properties:
+        streak_days:
+          type: integer
+          minimum: 0.0
+          title: Streak Days
+          description: Consecutive study days in Asia/Ho_Chi_Minh, anchored at today or yesterday. Same study kinds as week.study_days;
+            app visits do not count. No 56-day cap.
         days_to_exam:
           type: integer
           title: Days To Exam
@@ -6634,6 +6886,7 @@ components:
           description: This week, newest first.
       type: object
       required:
+      - streak_days
       - days_to_exam
       - week
       - heatmap
@@ -6826,6 +7079,7 @@ components:
           module_id: g1
           now: 0.93
           short_name: Sức khỏe quần thể và dự phòng
+        streak_days: 5
         week:
           days_elapsed: 6
           minutes: 200
@@ -6853,6 +7107,9 @@ components:
             $ref: '#/components/schemas/SpecialtyIssues'
           type: array
           title: Issues By Specialty
+        unclassified_bloom:
+          $ref: '#/components/schemas/AssessmentCount'
+          description: Answered items still using the legacy grouped Bloom taxonomy; never split into invented six-level counts.
         days_to_exam:
           type: integer
           title: Days To Exam
@@ -6886,6 +7143,7 @@ components:
       - specialties
       - bloom_by_specialty
       - issues_by_specialty
+      - unclassified_bloom
       - days_to_exam
       - scope
       - coverage
@@ -6932,18 +7190,30 @@ components:
           total_topics: 54
         days_to_exam: 142
         levels:
-        - correct: 12
-          label_vi: Nhớ, Hiểu
+        - correct: 0
+          label_vi: Ghi nhớ
           level: 1
-          total: 15
-        - correct: 19
-          label_vi: Vận dụng
+          total: 0
+        - correct: 0
+          label_vi: Hiểu
           level: 2
-          total: 32
-        - correct: 4
-          label_vi: Phân tích, Đánh giá
+          total: 0
+        - correct: 0
+          label_vi: Vận dụng
           level: 3
-          total: 9
+          total: 0
+        - correct: 0
+          label_vi: Phân tích
+          level: 4
+          total: 0
+        - correct: 0
+          label_vi: Đánh giá
+          level: 5
+          total: 0
+        - correct: 0
+          label_vi: Sáng tạo
+          level: 6
+          total: 0
         mock_scores:
         - attempt_id: 3
           score: 29
@@ -6976,6 +7246,9 @@ components:
           rank: 3
           total: 3
         scope: latest3
+        unclassified_bloom:
+          correct: 35
+          total: 56
     QuestionBank:
       properties:
         approved:
@@ -8268,6 +8541,96 @@ components:
       - target
       - id
       title: SuggestionAction
+    TeachingProfileImport:
+      properties:
+        profiles:
+          additionalProperties: true
+          type: object
+          title: Profiles
+          description: Existing assessment output or profiles.json. Imported as an unverified demo snapshot only.
+      additionalProperties: false
+      type: object
+      required:
+      - profiles
+      title: TeachingProfileImport
+      examples:
+      - profiles:
+          learningProfile:
+            profileKind: learning
+            topics:
+            - bloomEstimate:
+                estimatedBloomLevel: B1
+                status: estimated_demo
+              topicId: sang-loc
+              topicLabel: Sàng lọc
+    TeachingProfileView:
+      properties:
+        profiles:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Profiles
+        source:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
+        imports_allowed:
+          type: boolean
+          title: Imports Allowed
+          default: false
+        personalization_enabled:
+          type: boolean
+          title: Personalization Enabled
+          default: false
+        topics:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Topics
+          default: []
+      type: object
+      required:
+      - profiles
+      - source
+      - updated_at
+      - imports_allowed
+      - personalization_enabled
+      - topics
+      title: TeachingProfileView
+      examples:
+      - imports_allowed: true
+        personalization_enabled: false
+        topics:
+        - id: sang-loc
+          label: Sàng lọc
+          scope: screening
+        - id: dich-te
+          label: Dịch tễ học
+          scope: epidemiology
+        - id: tiem-chung
+          label: Tiêm chủng
+          scope: vaccination
+        - id: sot-xuat-huyet
+          label: Sốt xuất huyết
+          scope: dengue
+        - id: ngo-doc
+          label: Ngộ độc
+          scope: poisoning
+        - id: tang-huyet-ap
+          label: Tăng huyết áp
+          scope: hypertension
+        - id: dai-thao-duong
+          label: Đái tháo đường
+          scope: diabetes
     TokenPair:
       properties:
         access_token:
@@ -8745,6 +9108,13 @@ components:
           description: The clarified question to send when the learner taps this option.
           title: Query
           type: string
+        topic_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Topic choice for keyword-routing clarification; absent for glossary senses.
+          title: Topic Id
       required:
       - term
       - label_vi
@@ -8796,6 +9166,8 @@ components:
             - tom_tat
             - kiem_tra
             - cham
+            - ngan_gon
+            - don_gian
             type: string
           - type: 'null'
           default: null
@@ -9019,6 +9391,8 @@ components:
             - tom_tat
             - kiem_tra
             - cham
+            - ngan_gon
+            - don_gian
           - type: 'null'
           title: Mode
         role:
@@ -9095,6 +9469,11 @@ components:
           - type: boolean
           - type: 'null'
           title: Helpful
+        understood:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Understood
         trace:
           items:
             $ref: '#/components/schemas/StepEvent'
@@ -9119,6 +9498,7 @@ components:
       - nearest_chapter
       - suggestions
       - helpful
+      - understood
       - trace
       title: ChatMessage
     ChatMessageList:
@@ -9280,6 +9660,22 @@ components:
         text:
           type: string
           title: Text
+        topic_id:
+          anyOf:
+          - type: string
+            maxLength: 160
+            minLength: 1
+          - type: 'null'
+          title: Topic Id
+          description: Manual topic override; omitted/auto uses keyword routing.
+        profile_kind:
+          type: string
+          enum:
+          - lower
+          - learning
+          - mock_exam
+          title: Profile Kind
+          default: lower
         mode:
           type: string
           enum:
@@ -9290,6 +9686,8 @@ components:
           - tom_tat
           - kiem_tra
           - cham
+          - ngan_gon
+          - don_gian
           title: Mode
           default: auto
         detail:
@@ -9338,12 +9736,19 @@ components:
     RatingRequest:
       properties:
         helpful:
-          type: boolean
+          anyOf:
+          - type: boolean
+          - type: 'null'
           title: Helpful
+          description: '"Hữu ích".'
+        understood:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Understood
+          description: '"Tôi đã hiểu" (true) or "Tôi chưa hiểu" (false).'
       additionalProperties: false
       type: object
-      required:
-      - helpful
       title: RatingRequest
       examples:
       - helpful: true
