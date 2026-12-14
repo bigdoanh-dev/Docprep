@@ -13,7 +13,7 @@ class MetadataFormatter(logging.Formatter):
     def format(self, record):
         allowed = {"http_response", "turn_failed", "dispatch_unavailable", "turn_worker_exception", "suggestions_failed"}
         data = {"level": record.levelname, "event": record.msg if isinstance(record.msg, str) and record.msg in allowed else "runtime_event"}
-        for key in ("request_id", "turn_id", "service", "instance", "method", "route", "status", "duration_s", "error_type"):
+        for key in ("request_id", "turn_id", "trace_id", "service", "instance", "method", "route", "status", "duration_s", "error_type"):
             if hasattr(record, key):
                 data[key] = getattr(record, key)
         return json.dumps(data)
@@ -43,6 +43,9 @@ def instrument(app):
     quarantine = Gauge("docprep_ai_quarantined", "Unconfirmed model calls", registry=registry)
     pool_used = Gauge("docprep_db_pool_used", "Borrowed pool connections", registry=registry)
     terminals = Gauge("docprep_ai_turns", "Turn count by status", ["status"], registry=registry)
+    trace_skips=Gauge('docprep_trace_skipped','Opportunistic metadata traces skipped because of contention or errors',registry=registry)
+    stage_quantiles=Gauge('docprep_stage_milliseconds','Rolling last 10000 private spans, not an SLA',['stage','quantile'],registry=registry)
+    call_usage=Gauge('docprep_recent_model_usage','Last 10000 calls: observed usage, missing tokens are unknown',['kind'],registry=registry)
     app.state.queue_wait_metric = Histogram("docprep_ai_queue_wait_seconds", "Time until claim", registry=registry)
     app.state.reconnect_metric = Counter("docprep_ai_reconnects", "Event resume requests", registry=registry)
     handler = logging.StreamHandler()
@@ -72,7 +75,7 @@ def instrument(app):
         response.headers["X-Service-Instance"] = service + ":" + instance
         response.headers["X-Content-Type-Options"] = "nosniff"
         log.info("http_response", extra={"request_id": rid, "service": service, "instance": instance,
-                 "method": request.method, "route": route, "status": response.status_code, "duration_s": elapsed})
+                 "method": request.method, "route": route, "status": response.status_code, "duration_s": elapsed,"trace_id":response.headers.get("X-Trace-ID")})
         return response
 
     @app.get("/readyz", include_in_schema=False)
@@ -98,6 +101,18 @@ def instrument(app):
         pool_used.set(stats.get("pool_size", 0) - stats.get("pool_available", 0))
         if service == "chat":
             with app.state.pool.connection() as conn:
+                from app.chat.production import STAGES,dropped
+                trace_skips.set(dropped())
+                stage_quantiles.clear()
+                for row in conn.execute("""with recent as (select stage,elapsed_ms from ai_stage_span
+                      where created_at>now()-interval '1 day' order by id desc limit 10000)
+                      select stage,percentile_cont(array[.5,.95,.99]) within group(order by elapsed_ms) as q
+                      from recent where stage=any(%s) group by stage""",(list(STAGES),)):
+                    for label,value in zip(('0.5','0.95','0.99'),row['q']):stage_quantiles.labels(row['stage'],label).set(value)
+                usage=conn.execute("""with recent as (select tokens_in,tokens_out from ai_model_call order by started_at desc limit 10000)
+                    select count(*) calls,count(tokens_in) known_input,count(tokens_out) known_output,
+                    coalesce(sum(tokens_in),0) tokens_in,coalesce(sum(tokens_out),0) tokens_out from recent""").fetchone()
+                for key,value in usage.items():call_usage.labels(key).set(value)
                 counts = {r["status"]: r["n"] for r in conn.execute("select status,count(*) n from ai_turn group by status")}
                 for status in ("queued", "running", "completed", "failed", "cancelled", "interrupted"):
                     terminals.labels(status).set(counts.get(status, 0))

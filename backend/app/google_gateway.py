@@ -22,8 +22,7 @@ from app.ollama_gateway import ModelCallUncertain, OllamaConfig, OllamaGateway, 
 from app.privacy import validate_prompt
 
 API = 'https://generativelanguage.googleapis.com/v1beta'
-TASKS = ('answer', 'tutor', 'hint', 'quiz_chat', 'check', 'render', 'rerank', 'content_tag',
-         'router', 'rerank_aspects', 'summary', 'memory_extract')
+TASKS = ('answer', 'tutor', 'hint', 'quiz_chat', 'check', 'render', 'rerank', 'content_tag', 'router', 'aspect_rerank', 'evidence_verify', 'evidence_scope', 'grounded_answer', 'conditional_nli', 'grounded_repair')
 # Finish reasons that mean the answer was withheld, not completed.
 REFUSED = {'SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY'}
 # Overload and rate-limit answers mean nothing was generated, so a retry cannot duplicate an answer.
@@ -93,15 +92,35 @@ class GoogleGateway(OllamaGateway):
         if task not in TASKS:
             raise GatewayError('model_role_not_configured')
         validate_prompt(system, messages)
+        from app.chat.production import output_reserve
+        output_limit=output_reserve(self)
+        if task=='aspect_rerank':
+            from app.chat.evidence_policy import config
+            output_limit=min(output_limit,config()['output_tokens'])
+        if task=='evidence_verify':
+            from app.chat.coverage import config as coverage_config
+            output_limit=min(output_limit,coverage_config()['output_tokens'])
+        if task=='evidence_scope':
+            from app.chat.coverage import config as coverage_config
+            output_limit=min(output_limit,coverage_config()['scope_output_tokens'])
+        if task=='answer':
+            from app.chat import coverage
+            if coverage.enabled():output_limit=min(output_limit,coverage.config()['generator_reserve'])
+        if task in ('grounded_answer','grounded_repair','conditional_nli'):
+            from app.chat.grounded_answer import config as grounded_config
+            output_limit=min(output_limit,grounded_config()['nli_output_tokens' if task=='conditional_nli' else 'output_tokens'])
+        if task=='router':
+            from app.chat.router import config as router_config
+            output_limit=min(output_limit,router_config()['max_output_tokens'])
         body = {
             'systemInstruction': {'parts': [{'text': system}]},
             'contents': [{'role': 'model' if m['role'] == 'assistant' else 'user', 'parts': [{'text': m['content']}]}
                          for m in messages],
             # Every pipeline task asks for one JSON object.
-            'generationConfig': {'responseMimeType': 'application/json', 'maxOutputTokens': self.hosted.max_tokens},
+            'generationConfig': {'responseMimeType': 'application/json', 'maxOutputTokens': output_limit},
         }
         started = time.monotonic()
-        delays = () if task == 'content_tag' else RETRY_DELAYS
+        delays = () if task in ('content_tag','router','aspect_rerank','evidence_verify','evidence_scope', 'grounded_answer', 'conditional_nli', 'grounded_repair') else RETRY_DELAYS
         for attempt in range(len(delays) + 1):
             budget = self._budget(deadline)
             try:

@@ -11,7 +11,7 @@ class ApiError(Exception):
 
 
 def error_response(status: int, code: str, message_vi: str, details: dict | None = None) -> JSONResponse:
-    headers = {"Retry-After": "5"} if status == 429 and code == "ai_queue_full" else None
+    headers = {"Retry-After": "5"} if status == 429 and code in ('ai_queue_full','ai_session_queue_full','ai_rate_limited') else None
     return JSONResponse({"error": {"code": code, "message_vi": message_vi, "details": details}}, status_code=status, headers=headers)
 
 
