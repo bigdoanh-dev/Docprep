@@ -8,6 +8,10 @@ CLAIM = """
 if redis.call('GET', KEYS[1]) ~= ARGV[1] then return nil end
 if redis.call('ZCARD', KEYS[3]) >= tonumber(ARGV[3]) then return nil end
 local first = redis.call('ZRANGE', KEYS[2], 0, 0)
+if ARGV[4] and ARGV[4] ~= '' then
+  if not redis.call('ZSCORE', KEYS[2], ARGV[4]) then return nil end
+  first = {ARGV[4]}
+end
 if #first == 0 then return nil end
 redis.call('ZREM', KEYS[2], first[1])
 redis.call('ZADD', KEYS[3], ARGV[2], first[1])
@@ -71,9 +75,9 @@ class Admission:
                                   self.learner_key(turn)],
                             args=[str(turn["id"]), turn["seq"]])
 
-    def claim(self, epoch, now):
+    def claim(self, epoch, now, turn_id=None):
         return self.claim_script(keys=[self.key("ready"), self.key("queue"), self.key("processing")],
-                                 args=[epoch, now, self.cfg.active])
+                                 args=[epoch, now, self.cfg.active, str(turn_id) if turn_id else ''])
 
     def release(self, turn):
         self.release_script(keys=[self.key("queue"), self.key("processing"),
