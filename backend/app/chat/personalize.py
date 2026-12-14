@@ -177,13 +177,13 @@ def _weak_prerequisites(conn, learner_id: int, codes: list[str], c: dict) -> tup
                  and mastery_of(r["theta"]) < c["weak_mastery"])
 
 
-def _misconceptions(conn, learner_id: int, codes: list[str], c: dict) -> tuple[Misconception, ...]:
+def _misconceptions(conn, learner_id: int, codes: list[str], c: dict, since=None) -> tuple[Misconception, ...]:
     rows = conn.execute(
         """select q.stem, q.options, r.chosen from item_response r
            join question q on q.id = r.question_id and q.version = r.question_version
            where r.learner_id = %s and not r.correct and r.chosen is not null and q.competency_code = any(%s)
-             and not q.is_synthetic
-           order by r.created_at desc limit %s""", (learner_id, codes, c["max_misconceptions"] * 3)).fetchall()
+             and not q.is_synthetic and r.created_at>=coalesce(%s::timestamptz,'-infinity')
+           order by r.created_at desc limit %s""", (learner_id, codes, since,c["max_misconceptions"] * 3)).fetchall()
     out, seen = [], set()
     for r in rows:
         opts = {o.get("key"): o for o in r["options"] or []}
@@ -216,7 +216,16 @@ def with_bridge(conn, policy: Policy | None, query: Normalised) -> Policy | None
 
 def for_turn(conn, learner_id: int | None, codes: list[str], query: Normalised | None = None) -> Policy | None:
     """The policy for this turn, or None: switched off, no consent, or too little known."""
-    if learner_id is None or not cfg()["enabled"] or consent.active(conn, learner_id, "personalization") is None:
-        return None
-    policy = policy_for(signals(conn, learner_id, codes))
+    if learner_id is None or not cfg()['enabled']:return None
+    from app.chat import profile_cache
+    grant=consent.active(conn,learner_id,'personalization')
+    if not grant or grant['version']!=settings()['consent']['version']:return None
+    auth=consent.snapshot(conn,learner_id)
+    if not auth['grants']['personalization']['granted']:return None
+    observed=profile_cache.rungs(conn,learner_id,codes)
+    if not observed:return None  # Async cache miss never turns into inline aggregation or assumed ability.
+    c=cfg()
+    grant=consent.active(conn,learner_id,'personalization')
+    weak=tuple(p for p in _weak_prerequisites(conn,learner_id,codes,c) if sum(n for n,_ in profile_cache.rungs(conn,learner_id,[p[0]]).values())>=c['min_responses'])
+    policy = policy_for(Signals(observed,weak,_misconceptions(conn,learner_id,codes,c,since=grant['given_at'])))
     return with_bridge(conn, policy, query) if query is not None else policy

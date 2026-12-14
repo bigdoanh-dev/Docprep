@@ -16,23 +16,30 @@ def consent_text() -> dict:
     cfg = settings()["consent"]
     return {"version": cfg["version"], "service_text_vi": cfg["service_text_vi"],
             "research_text_vi": cfg["research_text_vi"],
-            "personalization_text_vi": cfg["personalization_text_vi"]}
+            "personalization_text_vi": cfg["personalization_text_vi"],"policy_version":settings()["production_controls"]["policy_version"]}
 
 
 def consent_status(conn, learner_id: int) -> dict:
     service = consent_repo.active(conn, learner_id, "service")
     research = consent_repo.active(conn, learner_id, "research")
     personalization = consent_repo.active(conn, learner_id, "personalization")
+    valid=lambda r: bool(r and r['version']==settings()['consent']['version'] and r['policy_version']==settings()['production_controls']['policy_version'])
     return {"version": service["version"] if service else None,
-            "service_given_at": service["given_at"] if service else None,
-            "research_given_at": research["given_at"] if research else None,
-            "personalization_given_at": personalization["given_at"] if personalization else None}
+            "service_given_at": service["given_at"] if valid(service) else None,
+            "research_given_at": research["given_at"] if valid(research) else None,
+            "personalization_given_at": personalization["given_at"] if valid(personalization) else None,
+            "policy_version":service['policy_version'] if service else None,
+            "required_policy_version":settings()['production_controls']['policy_version'],
+            "updated_at":max((r['updated_at'] for r in (service,research,personalization) if r),default=None)}
 
 
 def give_consent(conn, learner_id: int, version: str, service: bool, research: bool, now: datetime,
                  personalization: bool | None = None) -> dict:
     """Record the service consent (required) and set the optional ones as asked. personalization None
     keeps the learner's current choice, as long as it was given to the current text."""
+    # Serialize the entire read/modify/write choice with turn authorization/commit.
+    # In particular, POST personalization=false must use the same lock as DELETE consent.
+    conn.execute('select pg_advisory_xact_lock(71103,%s)', (learner_id,))
     current = settings()["consent"]["version"]
     if version != current:
         raise ApiError(409, "consent_version_outdated", "Nội dung đồng ý đã thay đổi. Vui lòng đọc lại.")
@@ -43,18 +50,14 @@ def give_consent(conn, learner_id: int, version: str, service: bool, research: b
         consent_repo.give(conn, learner_id, "service", current, now)
     # Research consent follows the version too: consent to an older text is not consent to this one.
     active_research = consent_repo.active(conn, learner_id, "research")
-    if active_research and (not research or active_research["version"] != current):
+    if active_research and (not research or active_research["version"] != current or active_research["policy_version"]!=settings()["production_controls"]["policy_version"]):
         consent_repo.withdraw(conn, learner_id, "research", now)
         active_research = None
     if research and active_research is None:
         consent_repo.give(conn, learner_id, "research", current, now)
     active_personal = consent_repo.active(conn, learner_id, "personalization")
-    if active_personal and (personalization is False or active_personal["version"] != current):
+    if active_personal and (personalization is False or active_personal["version"] != current or active_personal["policy_version"]!=settings()["production_controls"]["policy_version"]):
         consent_repo.withdraw(conn, learner_id, "personalization", now)
-        from app.chat.long_memory import forget_memory
-        learner = learner_repo.get(conn, learner_id)
-        if learner:
-            forget_memory(conn, learner_id, learner["pseudonym_id"], all_memories=True, mode="revoked")
         active_personal = None
     if personalization and active_personal is None:
         consent_repo.give(conn, learner_id, "personalization", current, now)
@@ -64,11 +67,6 @@ def give_consent(conn, learner_id: int, version: str, service: bool, research: b
 def withdraw_consent(conn, learner_id: int, kind: str, now: datetime) -> dict:
     conn.execute("select pg_advisory_xact_lock(71103, %s)", (learner_id,))
     consent_repo.withdraw(conn, learner_id, kind, now)
-    if kind == "personalization":
-        from app.chat.long_memory import forget_memory
-        learner = learner_repo.get(conn, learner_id)
-        if learner:
-            forget_memory(conn, learner_id, learner["pseudonym_id"], all_memories=True, mode="revoked")
     return consent_status(conn, learner_id)
 
 
