@@ -1,3 +1,4 @@
+import { MemoryPanel } from "../memory/MemoryPanel";
 import { ProfilePhoto } from "../../components/ProfilePhoto";
 import { LearnerProfilePanel } from "../workspace/LearnerProfilePanel";
 import {
@@ -118,6 +119,7 @@ export function Account() {
       {error && <LoadError message={error} onRetry={reload} />}{" "}
       {actor.role === "learner" && !data && !error && <Loading />}
       {data && <LearnerProfilePanel me={data} />}
+      {data && actor.role === "learner" && <MemoryPanel key={`${actor.id}-${!!data.consent?.personalization_given_at}`} enabled={!!data.consent?.personalization_given_at} live={actor.mode === "live"} />}
       {data && (
         <form onSubmit={save} className="settings-grid">
           <section className="panel stack">
