@@ -9,7 +9,7 @@ import {
   type Citation,
   type SuggestionAccepted,
 } from "../lib/api";
-import { chipLabel, type TurnView } from "../lib/chatTurn";
+import { canRetryTurn, hasKnowledgeEvidence, chipLabel, type TurnView } from "../lib/chatTurn";
 import { dayMonth } from "../lib/format";
 import { AiStar } from "./AiStar";
 import { AnswerText, CitationChip } from "./Answer";
@@ -63,7 +63,7 @@ export function AssistantTurn({
     return (
       <div className="card stack" role="alert">
         <p>{view.error}</p>
-        {latest && (
+        {latest && canRetryTurn(view) && (
           <div>
             <button className="btn" onClick={onRetry} disabled={busy}>
               Thử lại
@@ -90,7 +90,7 @@ export function AssistantTurn({
             Gia sư AI
           </div>
           <AnswerText result={result} onCite={onCite} />
-          {!quiz && latest && view.messageId !== null && (
+          {!quiz && latest && view.messageId !== null && hasKnowledgeEvidence(view) && (
             <AnswerFeedback
               messageId={view.messageId}
               initial={view.understood}
@@ -252,7 +252,7 @@ export function AssistantTurn({
       {view.suggestions.length > 0 && !quiz && (
         <SuggestionBox suggestions={view.suggestions} />
       )}
-      {latest && view.state === "answered" && view.messageId !== null && (
+      {latest && hasKnowledgeEvidence(view) && view.messageId !== null && (
         <TutorMoves view={view} busy={busy} onMove={onMove} />
       )}
     </>

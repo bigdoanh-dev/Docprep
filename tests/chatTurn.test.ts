@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   applyEvent,
+  canRetryTurn,
+  hasKnowledgeEvidence,
   chipLabel,
   failTurn,
   fromStored,
@@ -170,7 +172,7 @@ test("a stored message gives the view the live turn gave", () => {
 });
 
 test("the chip says what was checked, or the last thing done", () => {
-  assert.equal(chipLabel(play(LIVE)), "Trích dẫn 1 đoạn · giữ 1/2 nhận định");
+  assert.equal(chipLabel(play(LIVE)), "Đã tra 1 nguồn · kiểm tra 2 nhận định");
   const searchedOnly = play([
     ["step", step("s1", "search", "Đã tìm trong 9 tài liệu", "done")],
     [
@@ -188,4 +190,30 @@ test("the chip says what was checked, or the last thing done", () => {
   ]);
   assert.equal(chipLabel(searchedOnly), "Đã tìm trong 9 tài liệu");
   assert.equal(chipLabel(startTurn()), null);
+});
+
+
+test('terminal turn cannot regress when a delayed stream publishes stale events', () => {
+  const done=applyEvent(startTurn(),'final',{state:'answered',message_id:12,turn_status:'completed'});
+  for (const event of ['answer','status','step','final']) {
+    assert.equal(applyEvent(done,event,{text:'stale draft',status:'retrieving'}),done);
+  }
+});
+
+test('mandatory NLI qualification failure keeps its code and is not a retry action', () => {
+  const failed=applyEvent(startTurn(),'final',{turn_status:'failed',error:{
+    code:'mandatory_nli_model_not_qualified',message_vi:'Cần hoàn tất cấu hình kiểm chứng.'
+  }});
+  assert.equal(failed.phase,'failed');
+  assert.equal(canRetryTurn(failed),false);
+  assert.equal(canRetryTurn(failTurn(failed,failed.error!)),false);
+  assert.equal(canRetryTurn(failTurn(startTurn(),'Thiếu bộ nhớ','sandbox_memory_pressure')),true);
+});
+
+test('history acknowledgement does not offer knowledge teaching actions', () => {
+ const history={...startTurn(),phase:'done' as const,state:'answered' as const,text:'Bạn đã hỏi: Máy in là gì?',messageId:12};
+ assert.equal(hasKnowledgeEvidence(history),false);
+ const checked={...history,citations:[CITE],summary:{sources:1,claims_checked:1,claims_removed:0}};
+ assert.equal(hasKnowledgeEvidence(checked),true);
+ assert.equal(hasKnowledgeEvidence({...checked,summary:{sources:1,claims_checked:0,claims_removed:1}}),false);
 });
