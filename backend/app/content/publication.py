@@ -77,6 +77,7 @@ def export_release(conn,user,version,chunk_ids):
             'document':{k:row[k] for k in ('title','external_doc_id','issuer','publication_year','source_kind','citation_mode','source_availability')},
             'text':row['text'],'search_text':row['search_text'],'kind':row['kind'],'location':row['location'],
             'source_hash':row['content_sha256'], 'taxonomy_version':tag['taxonomy_version'],
+            'needs_review':row['needs_review'],'refs':row['refs'],
             'classification':{k:tag[k] for k in ('van_de','mien','bloom_ceiling','content_type','population','ly_do')},
             'mapping':mapping,'approvals':json.loads(json.dumps(decisions,default=str))})
         if pages:=derived_pages(row):chunks[-1]['page_map']=pages
@@ -112,6 +113,8 @@ def publish(conn,package,actor):
     if old:
         if old['manifest_sha256']!=h:raise ValueError('Version already used for a different manifest')
         return {'release_id':str(old['id']),'reused':True}
+    from .evidence_metadata import release_envelopes
+    evidence=release_envelopes(m['chunks'])
     rid=uuid4();seen=set()
     conn.execute("insert into corpus_release(id,version,manifest,manifest_sha256,trust,status) values(%s,%s,%s,%s,'local_dev','candidate')",(rid,m['version'],Jsonb(m),h))
     for c in m['chunks']:
@@ -149,7 +152,7 @@ def publish(conn,package,actor):
             values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',
             (pid,did,(loc.get('section_path') or [None])[0],loc.get('anchor'),article,page,code,c['classification']['content_type'],
              c['text'],unaccent(c['text']),m['version'],context,unaccent(context),rid))
-        snapshot=c['classification']
+        snapshot={**c['classification'],'_runtime':evidence[c['id']]}
         if augmentation:
             snapshot={**snapshot,'augmentation':{**augmentation,'source_chunk_id':c['source_chunk_id']}}
         conn.execute('insert into corpus_release_member values(%s,%s,%s,%s,%s,%s,%s)',
@@ -158,12 +161,17 @@ def publish(conn,package,actor):
 
 
 def activate(conn,version,actor,reason,channel='local',revoke=False):
+    from app.repo import corpus
+    if corpus.evaluation_active():raise ValueError('evaluation_cannot_activate')
     dev_only()
     if not reason.strip():raise ValueError('Activation/revocation reason required')
     conn.execute('select pg_advisory_xact_lock(7419004)')
     conn.execute('select pg_advisory_xact_lock(hashtextextended(%s,0))',('corpus:'+version,))
     row=conn.execute('select * from corpus_release where version=%s for update',(version,)).fetchone()
     if not row or row['status']=='revoked':raise ValueError('Release absent or revoked')
+    if not revoke:
+        from app.content import release_gate
+        release_gate.require(conn,row)
     old=conn.execute('select * from corpus_activation where channel=%s for update',(channel,)).fetchone()
     conn.execute('update corpus_release set status=%s where id=%s',('revoked' if revoke else 'ready',row['id']))
     if not revoke:
