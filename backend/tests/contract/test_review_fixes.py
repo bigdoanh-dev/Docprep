@@ -107,7 +107,7 @@ def test_an_unknown_request_field_is_rejected(mock_client):
 # 6b. Operation ids were FastAPI's path-derived defaults.
 def test_operation_ids_are_short_and_unique():
     ids = [op["operationId"] for ops in SPEC["paths"].values() for op in ops.values()]
-    assert len(ids) == len(set(ids)) == 59
+    assert len(ids) == len(set(ids)) == 56
     assert not [i for i in ids if "_v1_" in i or not re.fullmatch(r"[a-z][a-z0-9_]*", i)]
 
 
@@ -124,7 +124,10 @@ def test_every_response_field_is_required(method, path, route):
 def test_event_fields_are_required():
     for name in ("StatusEvent", "StepEvent", "AnswerEvent", "FinalEvent"):
         schema = SPEC["components"]["schemas"][name]
-        assert set(schema["required"]) == set(schema["properties"]), name
+        # Stage6/7 metadata is additive: legacy finals may omit only these fields.
+        optional = {"evidence_status", "evidence_coverage", "answer_verification"} if name == "FinalEvent" else set()
+        assert set(schema["required"]) == set(schema["properties"]) - optional, name
+        assert optional <= set(schema["properties"])
 
 
 def test_no_model_is_split_into_input_and_output_variants():

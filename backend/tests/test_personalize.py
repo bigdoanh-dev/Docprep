@@ -150,7 +150,12 @@ def _make_known(conn, learner):
 
 def test_the_answer_prompt_never_carries_the_profile(conn, learner, clock):
     _make_known(conn, learner)
-    consent.give(conn, learner["id"], "personalization", "v1", clock.now)
+    from app.config import settings
+    version=settings()['consent']['version']
+    consent.give(conn,learner['id'],'service',version,clock.now)
+    consent.give(conn,learner['id'],'personalization',version,clock.now)
+    from app.chat.profile_cache import aggregate
+    assert aggregate(conn,learner['id'])
     base, p = _prepared(conn), _prepared(conn, learner["id"])
     assert (p.user, p.system, p.passages, p.check_text) == (base.user, base.system, base.passages, base.check_text)
     assert "Hồ sơ người học" not in p.user and (p.policy.secure, p.policy.frontier) == (2, 3) and p.question == Q

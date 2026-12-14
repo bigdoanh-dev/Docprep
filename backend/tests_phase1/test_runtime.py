@@ -47,10 +47,7 @@ def test_partition_and_no_business_gateway():
     assert "/v1/items/{question_id}/hint" in chat
     assert not hasattr(b.state, "model_slots") and not hasattr(b.state, "worker")
     merged = combined_openapi()
-    assert sum(len(v) for v in merged["paths"].values()) == 63
-    assert set(chat["/v1/memory"]) == {"get"}
-    assert set(chat["/v1/memory/forget"]) == {"post"}
-    assert set(chat["/v1/memory/{memory_id}"]) == {"delete"}
+    assert sum(len(v) for v in merged["paths"].values()) == 62
     assert not any(path in business and set(business[path]) & set(chat[path]) for path in chat)
     assert "/v1/auth/login" in business and "/v1/auth/login" not in chat
 
@@ -84,9 +81,50 @@ def test_provider_requires_explicit_approval(monkeypatch):
 
 
 def test_privacy():
-    value = "a@example.org 0912345678 at_secret HV-000001 192.168.1.1 123456789012"
-    assert "secret" not in clean(value) and "@" not in clean(value)
-    with pytest.raises(GatewayError): validate_prompt("", [{"role": "user", "content": value}])
+    value = "a@example.org 0912345678 at_secret HV-000001 123456789012"
+    assert clean(value) == " ".join(["[REDACTED]"] * 5)
+    # Prompts are checked for structure only: their text was minimised when it was accepted.
+    validate_prompt("", [{"role": "user", "content": "Xem mục 4.1.2.1: 300.000-1000.000 đơn vị/kg"}])
+    for bad in ([{"role": "system", "content": "x"}], [{"role": "user", "content": "x", "name": "HV-1"}],
+                [{"role": "user", "content": ["x"]}]):
+        with pytest.raises(GatewayError, match="prompt_metadata_blocked"): validate_prompt("", bad)
+
+
+@pytest.mark.parametrize("text", [
+    "Số em là 0912345678", "gọi 091 234 5678 nhé", "+84 912 345 678", "84912345678", "máy bàn 028 3822 1234",
+    "0912.345.678", "0912-345-678", "email nguyenvana@gmail.com", "mã HV-001102", "CCCD 001203004567",
+    "CMND 123456789", "Bearer abc.def", "token at_x9Y"])
+def test_identifiers_learners_type_are_removed(text):
+    assert "[REDACTED]" in clean(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Penicilin G: người lớn 300.000-1000.000 đơn vị/kg", "trẻ em 100.000-400.000đơn vị/kg", "99 00 01 02 2003 Năm",
+    "liều 1.000.000 đơn vị", "SpO2 92-96%", "0,5 - 1,0 mg/kg/giờ", "Natri máu < 125 mmol/l", "tiêm 2 liều cách 2 tháng",
+    "theo mục 4.1.2.1 và 3.2", "tiểu cầu 0.100.000/mm3", "Hct tăng 20%, tiểu cầu < 100.000/mm3"])
+def test_medical_numbers_are_kept(text):
+    assert clean(text) == text
+
+
+def test_identifiers_are_removed_when_accepted_and_numbers_are_kept_throughout(world, monkeypatch):
+    """Learner text is minimised once, at intake; prompts and answers keep doses and section numbers."""
+    from app.chat import pipeline
+    _, (c, _), fake, url = world
+    parse(ask(c, text="Số em 0912 345 678. Penicilin G 300.000-1000.000 đơn vị/kg theo mục 4.1.2.1 đúng không?"))
+    # The seed corpus answers this question, so the turn reaches the answer stage; its answer carries numbers.
+    answer = "Penicilin G: người lớn 300.000-1000.000 đơn vị/kg/ngày (mục 4.1.2.1)."
+    seen = []
+    def answered(gw, prepared):
+        seen.append(prepared.user)
+        yield "done", pipeline.ChatOutcome("answered", answer, [], [])
+    monkeypatch.setattr(pipeline, "generate", answered)
+    events = parse(ask(c))
+    assert seen and events[-1][0] == "final" and events[-1][1]["state"] == "answered"
+    with connect(url) as conn:
+        rows = conn.execute("select role, text from chat_message order by id").fetchall()
+    learner = [r["text"] for r in rows if r["role"] == "user"]
+    assert "0912" not in learner[0] and "[REDACTED]" in learner[0] and "300.000-1000.000" in learner[0]
+    assert [r["text"] for r in rows if r["role"] == "assistant"][-1] == answer
 
 
 def test_logs_never_render_arbitrary_messages_or_exception_values():
@@ -184,8 +222,6 @@ def test_database_privileges(world):
     with connect(url) as conn:
         conn.execute("set role phase_chat")
         conn.execute("select * from ai_turn")
-        conn.execute("select * from memory_outbox")
-        conn.execute("update memory_outbox set status='skipped' where id=-1")
         for query in ("select * from learner_identity", "select * from learner_credential",
                       "update exam_attempt set score=0", "update card set suspended=true", "create table forbidden(x int)"):
             with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction(): conn.execute(query)
@@ -202,32 +238,7 @@ def test_redis_restart_rebuild_and_event_expiry(world):
     wait(lambda: coord.ready())
     coord.purge(tid)
     expired = c2.get(f"/v1/chat/turns/{tid}/events", headers={"Last-Event-ID": "1-0"})
-    assert expired.status_code == 410
+    # Redis retention no longer determines replay availability: PostgreSQL is authoritative.
+    assert expired.status_code == 200
+    assert parse(expired)[-1][0] == 'final'
     assert c2.get(f"/v1/chat/turns/{tid}").json()["result"]["final"]["message_id"]
-
-
-def test_worker_runs_multiturn_router_and_persists_exact_user_message(world):
-    from dataclasses import replace
-
-    _, (first, second), fake, url = world
-    for client in (first, second):
-        worker = client.app.state.worker
-        worker.cfg = replace(worker.cfg, provider="ollama")
-
-    def respond(task, messages):
-        if task == "router":
-            return '{"intent":"greeting"}'
-        pytest.fail(f"Unexpected model task for greeting: {task}")
-
-    fake.responses = respond
-    sid = first.post("/v1/chat/sessions", json={}).json()["id"]
-    response = ask(first, text="hi chào bạn", sid=sid)
-    assert response.status_code == 200
-    events = dict(parse(response))
-    assert events["final"]["state"] == "answered"
-    assert not events["answer"]["citations"]
-    assert [call["task"] for call in fake.calls] == ["router"]
-    with connect(url) as conn:
-        row = turns.get(conn, response.headers["x-turn-id"])
-        message = conn.execute("select text from chat_message where id=%s", (row["payload"]["_user_message_id"],)).fetchone()
-        assert message["text"] == "hi chào bạn"

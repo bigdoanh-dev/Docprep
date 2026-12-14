@@ -38,7 +38,7 @@ def test_ollama_wire_payload_metadata_and_normalised_embeddings():
     assert answer.tokens_in==2 and answer.tokens_out==3 and not answer.from_cache
     body=calls[0][1]
     assert body['stream'] is False and body['think'] is False and body['format']=='json'
-    assert body['options']=={'temperature':.2,'num_ctx':16384}
+    assert body['options']=={'temperature':.2,'num_ctx':16384,'num_predict':2048}
     result=gateway.embed(['source'])
     assert result.vectors==[[.6,.8,0.]] and result.model=='bge-m3'
     assert calls[1][0]=='/api/embed'
@@ -46,8 +46,9 @@ def test_ollama_wire_payload_metadata_and_normalised_embeddings():
     assert calls[1][1]['truncate'] is False
     with pytest.raises(GatewayError,match='role_not_configured'):
         gateway.complete('embed','s',[],'v1')
-    with pytest.raises(GatewayError):gateway.embed(['a@example.org'])
-    with pytest.raises(GatewayError):gateway.complete('answer','s',[{'role':'user','content':'at_private'}],'v1')
+    with pytest.raises(GatewayError,match='embedding_payload_blocked'):gateway.embed(['  '])
+    with pytest.raises(GatewayError,match='prompt_metadata_blocked'):
+        gateway.complete('answer','s',[{'role':'system','content':'q'}],'v1')
     assert len(calls)==2
 
 
@@ -118,12 +119,28 @@ def test_response_from_another_model_is_rejected():
     with pytest.raises(GatewayError,match='model_mismatch'): gateway.embed(['source'])
 
 
-def enable(world,gateway):
+def enable(world,gateway,monkeypatch):
+    # Native-adapter tests use an actual published fixture; legacy seed is no longer
+    # a permissible substitute for a release. MockTransport never contacts Ollama.
+    from .test_corpus_publication import package
+    from app.content import publication
+    from app.content.service import canonical,sha
+    monkeypatch.setenv('PHASE_ALLOW_UNVERIFIED_CORPUS','1')
+    with connect(world[3]) as conn:
+        p=package(conn,settings()['corpus_version']);chunk=p['manifest']['chunks'][0]
+        text=conn.execute("select text from passage where id='tc-p02'").fetchone()['text']
+        chunk['text']=text;chunk['search_text']=text
+        chunk['source_hash']=sha(canonical([text,chunk['location'],chunk['kind']]))
+        p['manifest_sha256']=sha(canonical(p['manifest']))
+        release=publication.publish(conn,p,'mock-transport-fixture-only')
+        publication.activate(conn,settings()['corpus_version'],'fixture','isolated adapter test')
+        pid=conn.execute('select passage_id from corpus_release_member where release_id=%s',(release['release_id'],)).fetchone()['passage_id']
     for c in world[1]:
         c.app.dependency_overrides[get_gateway]=lambda:gateway
         c.app.state.phase_config=replace(c.app.state.phase_config,provider='ollama')
         c.app.state.worker.cfg=c.app.state.phase_config
         c.app.state.model_gateway=gateway
+    return pid
 
 
 def index(world,gateway):
@@ -138,25 +155,36 @@ def index(world,gateway):
     return job
 
 
-def test_index_and_hybrid_chat_are_durable_scoped_and_hash_pinned(world):
+def test_index_and_hybrid_chat_are_durable_scoped_and_hash_pinned(world,monkeypatch):
     from tests.conftest import birth_dose_json
     with connect(world[3]) as conn:reply=birth_dose_json(conn)
     def respond(request,body):
         if request.url.path=='/api/embed':return httpx.Response(200,json={'embeddings':[[1,0,0] for _ in body['input']]})
+        # The real worker now asks a reranker before the generator. Return the
+        # task's actual wire schema; an answer object is not a rerank response.
+        if body['messages'][0]['content'].startswith('You rank search results'):
+            import re
+            blocks=re.split(r'\[P(\d+)\]',body['messages'][-1]['content'])
+            scores={blocks[i]:3 if 'Vắc xin viêm gan B mũi sơ sinh' in blocks[i+1] else 0 for i in range(1,len(blocks)-1,2)}
+            return httpx.Response(200,json={'done':True,'message':{'content':json.dumps({'scores':scores})}})
         return httpx.Response(200,json={'done':True,'message':{'content':reply}})
-    gateway,calls=model(respond); enable(world,gateway)
+    gateway,calls=model(respond); pid=enable(world,gateway,monkeypatch)
+    reply=reply.replace('tc-p02',pid)
     job=index(world,gateway)
     c=world[1][0]
     assert c.get(f"/v1/chat/turns/{job['id']}").status_code==404
     response=ask(c,key='hybrid')
     assert parse(response)[-1][1]['state']=='answered'
-    assert len([x for x in calls if x[0]=='/api/chat'])==1
-    assert c.get('/v1/passages/tc-p02').status_code==200
+    assert len([x for x in calls if x[0]=='/api/chat'])==2
+    generator_input=[body for path,body in calls if path=='/api/chat'][-1]['messages'][-1]['content']
+    assert '['+pid+']' in generator_input
+    assert c.get('/v1/passages/'+pid).status_code==200
     second=index(world,gateway)
     with connect(world[3]) as conn:
         assert turns.get(conn,second['id'])['result']['embedded']==0
         assert embeddings.ready(conn,CFG.embedding,'test-revision',settings()['corpus_version'])
-        conn.execute("update passage set text=text||' updated' where id='tc-p02'")
+        # Published text is immutable; a stale vector hash must still fail readiness.
+        conn.execute("update passage_embedding set content_hash='stale' where passage_id=%s",(pid,))
         assert not embeddings.ready(conn,CFG.embedding,'test-revision',settings()['corpus_version'])
         conn.execute('set role phase_chat')
         # Exercise actual runtime grants, not only the fixture owner's privileges.
@@ -171,11 +199,11 @@ def test_index_and_hybrid_chat_are_durable_scoped_and_hash_pinned(world):
         with pytest.raises(Exception),conn.transaction():conn.execute('select * from passage_embedding')
 
 
-def test_unknown_provider_call_retains_quarantine_after_redis_recovery(world):
+def test_unknown_provider_call_retains_quarantine_after_redis_recovery(world,monkeypatch):
     def respond(request,body):
         if request.url.path=='/api/embed':return httpx.Response(200,json={'embeddings':[[1,0] for _ in body['input']]})
         raise httpx.ReadTimeout('not logged',request=request)
-    gateway,calls=model(respond); enable(world,gateway); index(world,gateway)
+    gateway,calls=model(respond); enable(world,gateway,monkeypatch); index(world,gateway)
     response=ask(world[1][0])
     assert parse(response)[-1][1]['turn_status']=='interrupted'
     tid=response.headers['x-turn-id']
