@@ -20,6 +20,8 @@ def partition(service):
         result.append(router)
         from app.api.context import router as context_router
         result.append(context_router)
+        from app.api.memory_control import router as memory_router
+        result.append(memory_router)
     return result
 
 
