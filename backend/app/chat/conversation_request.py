@@ -1,0 +1,42 @@
+"""Literal conversation operations and clause boundaries, never medical inference."""
+import re
+
+
+def request_surface(q):
+ """Remove conversational framing, never content conditions or quoted titles."""
+ text=re.sub(r'^(?:tôi|mình|em)\s+(?:vẫn\s+)?(?:chưa|không)\s+hiểu\s*[,;:]\s*','',q.strip(),flags=re.I)
+ text=re.sub(r'^(?:(?:hãy|vui lòng|bây giờ|bạn có thể)\s+)+','',text,flags=re.I)
+ text=re.sub(r'\s+(?:giúp|cho)\s+(?:tôi|mình|em)\s*[.!?]*$','',text,flags=re.I)
+ text=re.sub(r'^(giải thích|diễn giải|trình bày)(?:\s+lại)?\s+(?:đơn giản|dễ hiểu|rõ ràng|ngắn gọn|chi tiết|kỹ)(?:\s+hơn)?(?:\s+về)?(?:\s+|[.!?]*$)',r'\1 ',text,flags=re.I)
+ return text.strip()
+
+def explanation_followup(q):
+ return bool(re.fullmatch(r'(?:giải thích|diễn giải|trình bày)(?:\s+(?:thêm|lại))?[.!?]*',request_surface(q),re.I))
+
+
+def greeting(q):
+ """Whole-utterance greetings only; never swallow a question after a greeting."""
+ return bool(re.fullmatch(r'(?:xin chào|chào(?: bạn(?: nhé)?)?|hello|hi|hey|good morning|good evening)[.!?\s]*',q.strip(),re.I))
+
+
+def history_request(q):
+ text=re.sub(r'^(?:(?:hãy|vui lòng)\s+)+','',q.strip(),flags=re.I)
+ if re.search(r'\b(giải thích|bổ sung|kiến thức mới|cho thêm)\b',text,re.I):return None
+ if re.match(r'^(?:tóm tắt|tổng hợp)\s+(?:nội dung|lịch sử|những gì|các nội dung)\s+(?:đã|vừa|hội thoại)',text,re.I):return {'kind':'summary','plural':True}
+ if re.match(r'^(?:nhắc|đọc|chép|trích)\s+lại\s+(?:(?:nguyên văn|nguyên|đúng)\s+)?(?:câu trả lời|lời trả lời|trả lời của)',text,re.I):return {'kind':'assistant_exact','plural':False}
+ if (re.match(r'^(?:nhắc|đọc|chép|trích)\s+lại\s+(?:(?:nguyên văn|nguyên|đúng)\s+)?(?:câu hỏi|những câu|câu (?:tôi|mình|em) (?:đã )?hỏi)',text,re.I)
+     or re.match(r'^(?:liệt kê (?:các |những )?câu hỏi|tôi đã hỏi)',text,re.I)
+     or re.match(r'^câu hỏi\s+(?:thứ \w+|đầu tiên|cuối cùng)\s+của (?:tôi|mình|em)\s+là gì',text,re.I)):
+  return {'kind':'user_exact','plural':bool(re.search(r'những câu|các câu|liệt kê|tôi đã hỏi',text,re.I))}
+ return None
+
+
+def clauses(text):
+ """Split only unquoted markers with a body; retain original spans verbatim.
+ A quoted title may contain 'khi/nếu/đối với'. Ambiguous names should be quoted.
+ """
+ quoted=[m.span() for m in re.finditer(r'[“\"][^”\"]+[”\"]',text)]
+ matches=[m for m in re.finditer(r'\s+(?:trong điều kiện|trong trường hợp|đối với|ngoại trừ|không áp dụng|khi|nếu)\s+\S',text,re.I) if not any(a<=m.start()+1<b for a,b in quoted)]
+ if not matches:return text,[]
+ start=matches[0].start()
+ return text[:start].strip(),[text[start:].strip(' .?!')]
