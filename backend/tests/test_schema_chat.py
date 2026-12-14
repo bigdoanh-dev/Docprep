@@ -17,6 +17,7 @@ EXPECTED_TABLES = {
     "corpus_release", "corpus_release_member", "corpus_activation", "corpus_activation_event",
     "question_bloom_label",
     "dialogue_state", "conversation_summary", "learner_context_memory",
+    "learner_memory_operation", "learner_memory_suppression",
     "dialogue_state_legacy_v1", "session_summary", "learner_memory_state", "learner_memory",
     "memory_index", "memory_suppression", "memory_outbox",
 }

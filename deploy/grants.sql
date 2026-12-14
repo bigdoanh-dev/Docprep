@@ -66,3 +66,8 @@ revoke all on dialogue_state_legacy_v1,session_summary,learner_memory_state,
 grant delete,select(learner_id) on learner_memory to phase_chat;
 grant delete,select(session_id) on session_summary,dialogue_state_legacy_v1 to phase_chat;
 grant select(learner_id,status),update(status,lease_token,last_error) on memory_outbox to phase_chat;
+
+-- Explicit learner control is owned by Chat; operation ledger has metadata only.
+revoke all on learner_memory_operation,learner_memory_suppression from phase_business;
+grant select,insert,update,delete on learner_memory_operation,learner_memory_suppression to phase_chat;
+grant update(memory_revision) on learner to phase_chat;
