@@ -47,6 +47,7 @@ class ContextPack:
     tokenizer_version: str
     diagnostics: dict
     reference_map: dict=field(default_factory=dict)
+    memory_note_ids: tuple[str,...]=()
 
     def router_json(self):return json.dumps(self.data,ensure_ascii=False,separators=(',',':'))
 
@@ -94,7 +95,7 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
     requested_ordinal=ordinal_request(question)
     reference_n=requested_ordinal[1] if requested_ordinal and requested_ordinal[0]=='turn' else None
     explicit=[]
-    aliases={str(r['id']):f'T{i+1}' for i,r in enumerate(rows)}
+    aliases={str(r['id']):f'T{r.get("session_ordinal",i+1)}' for i,r in enumerate(rows)}
     memory_pending=(state.pending_clarification or {}).get('cross_session')
     from app.chat.reference_resolver import norm
     chosen=memory_pending and any(norm(question)==norm(t) for t in memory_pending.get('topics',[]))
@@ -103,7 +104,7 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
     cross,cross_rows=long_term.search(conn,learner_id,session,auth,lookup)
     if chosen and cross and cross['status']=='resolved':
         cross['restored_question']=memory_pending['question']
-    for i,r in enumerate(cross_rows,len(rows)+1):aliases[str(r['id'])]=f'T{i}'
+    for i,r in enumerate(cross_rows,max((r.get('session_ordinal',i+1) for i,r in enumerate(rows)),default=0)+1):aliases[str(r['id'])]=f'T{i}'
     if referenced_turn_ids:
         requested=set(map(str,referenced_turn_ids))
         explicit=[r for r in rows if str(r['id']) in requested]
@@ -121,13 +122,15 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
         explicit=[r for r in rows if str(r['id'])==chosen.first_turn_id or str(r['id']) in chosen.turn_ids][-8:]
         diagnostics['reference_status']='topic_id'
     elif reference_n:
-        if reference_n>len(rows):diagnostics['reference_status']='out_of_range'
-        else:explicit=[rows[reference_n-1]];diagnostics['reference_status']='ordinal_turn'
+        target=next((r for i,r in enumerate(rows,1) if r.get('session_ordinal',i)==reference_n),None)
+        if target is None:diagnostics['reference_status']='out_of_range'
+        else:explicit=[target];diagnostics['reference_status']='ordinal_turn'
     elif observation.action=='return' and active:
         explicit=[r for r in rows if str(r['id'])==active.first_turn_id or str(r['id']) in active.turn_ids][-3:]
     elif referenced_entities:
         ids={e['source_turn_id'] for e in referenced_entities}
         explicit=[r for r in rows if str(r['id']) in ids]
+    history_redacted=bool(rows and any(r.get('session_ordinal',i)!=i for i,r in enumerate(rows,1)))
     data={'schema':'context.pack.v1','current_question':clean(question),
           'active_topic':({'id':registry[state.active_topic].id,'title':registry[state.active_topic].title} if state.active_topic in registry else None),
           'topic_contract':'prior-and-proposed-v1',
@@ -137,7 +140,7 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
           'referenced_entities':[{k:v for k,v in e.items() if k!='source_turn_id'} for e in referenced_entities],
           'pending_clarification':state.pending_clarification if observation.action not in ('switch','correct','cancel','return') else None,
           'recent_messages':[],'relevant_historical_turns':[],'conversation_summary':None,
-          'authorized_learner_preferences':[],'policy':{'memory_is_medical_evidence':False,
+          'authorized_learner_preferences':[],'authorized_learner_notes':[],'memory_controls':{'history_redacted':history_redacted},'policy':{'memory_is_medical_evidence':False,
              'personalization_allowed':auth['grants']['personalization']['granted'],
              'historical_preferences_are_not_active_preferences':True}}
     if cross is not None:
@@ -202,10 +205,17 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
         before=len(selected);add_row(meta,'recent_messages')
         if len(selected)==before and str(meta['id']) not in selected:break
     data['recent_messages'].reverse()
+    selected_notes=[]
     for preference in dialogue.preferences(conn,learner_id,session['module_id'],session['context_epoch'],auth):
         data['authorized_learner_preferences'].append({'content':clean(preference['content']),'verification':'user_preference','medical_evidence':False})
         if count()>limit:data['authorized_learner_preferences'].pop();break
-    diagnostics.update(permission_epoch=session['context_epoch'],summary_version=state.summary_version,
+        if preference['provenance'].get('type')=='explicit_note':selected_notes.append(str(preference['id']))
+    from app.repo import memory_control
+    for note in memory_control.notes(conn,learner_id,session['module_id'],session['context_epoch'],auth):
+        data['authorized_learner_notes'].append({'content':clean(note['content']),'verification':'learner_statement','medical_evidence':False,'source':'explicit_user_note'})
+        if count()>limit:data['authorized_learner_notes'].pop();break
+        selected_notes.append(str(note['id']))
+    diagnostics.update(memory_revision=memory_control.revision(conn,learner_id),permission_epoch=session['context_epoch'],summary_version=state.summary_version,
                        observation=observation.data(),context_window=window,output_reserve=reserve,
                        tokenizer_model=tok.model,tokenizer_revision=tok.revision)
     visible_aliases={v['turn'] for layer in ('recent_messages','relevant_historical_turns') for v in data[layer]}
@@ -218,7 +228,7 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
         item={'id':t.id,'title':t.title,'ordinal':position,'source_turns':sources}
         data['topic_registry'].append(item)
         if count()>limit:data['topic_registry'].pop()
-    return ContextPack(data,tuple(reference_map.values()),count(),limit,tok.version,diagnostics,reference_map)
+    return ContextPack(data,tuple(reference_map.values()),count(),limit,tok.version,diagnostics,reference_map,tuple(selected_notes))
 
 
 def record_completed(conn, learner_id, session_id, turn_id, tok, observation=None, authorization_snapshot=None):

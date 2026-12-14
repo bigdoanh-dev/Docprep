@@ -66,9 +66,10 @@ def capture(conn, cfg, learner, session_id, version, kind='chat', configuration_
     if session['module_id'] and content.module(conn, session['module_id']) is None:
         raise ApiError(404, 'module_not_found', 'Không tìm thấy học phần.')
     release = corpus.reference(conn, version)
+    from app.repo.memory_control import revision
     return {"schema": "turn.context.v1", "trace_id": str(uuid4()),
             "session_id": session_id, "module_id": session['module_id'],
-            "state_version": session['state_version'], "corpus": release,
+            "state_version": session['state_version'], "memory_revision":revision(conn,learner['id']), "corpus": release,
             "consent": consent.snapshot(conn, learner['id']),
             "configuration": configuration_snapshot or configuration(cfg)}
 
@@ -106,6 +107,9 @@ def recheck(conn, cfg, turn, gateway=None):
     if configuration(cfg, gateway)['version'] != c['configuration']['version']:
         raise ApiError(409, 'turn_configuration_changed', 'Cấu hình AI đã thay đổi. Hãy gửi lại câu hỏi.')
     consent.recheck(conn, turn['learner_id'], c['consent'])
+    from app.repo.memory_control import revision
+    if c.get('memory_revision',0)!=revision(conn,turn['learner_id']):
+        raise ApiError(409,'memory_changed','Bộ nhớ đã thay đổi. Lượt cũ đã dừng; hãy gửi yêu cầu mới.')
     session = conn.execute('select s.* from chat_session s join learner l on l.pseudonym_id=s.learner_pid '
                            'where s.id=%s and l.id=%s', (turn['session_id'], turn['learner_id'])).fetchone()
     if not session or session['module_id'] != c['module_id'] or session['state_version'] != c['state_version']:

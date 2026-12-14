@@ -345,8 +345,9 @@ class ChatWorker:
             tid = self.coord.claim(self.coord.epoch(), time.time(), candidate['id']) if candidate else None
             turn = conn.execute("""update ai_turn t set status='running',owner=%s,
                 fence=fence+1,attempt=attempt+1,heartbeat_at=now(),
-                context=case when session_id is not null then jsonb_set(context,'{state_version}',
-                    to_jsonb((select s.state_version from chat_session s where s.id=t.session_id))) else context end
+                context=case when session_id is not null then jsonb_set(jsonb_set(context,'{state_version}',
+                    to_jsonb((select s.state_version from chat_session s where s.id=t.session_id))),
+                    '{memory_revision}',to_jsonb((select l.memory_revision from learner l where l.id=t.learner_id))) else context end
                 where id=%s and status='queued' returning *""", (self.owner, tid)).fetchone() if tid else None
         if turn:
             with self.pool.connection() as observed:
@@ -434,11 +435,16 @@ class ChatWorker:
                 context_window=min(getattr(getattr(gateway,'cfg',None),'context',None) or context_pack.config()['context_window'],router.config()['max_input_tokens']+router.config()['max_output_tokens']),
                 cache=context_pack.DialogueCache(self.coord.r,self.coord.p),authorization_snapshot=turn['context']['consent'])
         turn['_memory_source_ids']=list(pack.source_turn_ids)
+        turn['_memory_note_ids']=list(pack.memory_note_ids)
         # No database connection or transaction exists during Router model I/O.
         bounded={**turn,'deadline_at':min(turn['deadline_at'],utcnow()+timedelta(seconds=router.config()['timeout_s']))}
         from app.chat import coverage
         if coverage.enabled():turn['_generation_context']=pack.data
         decision=router.route(question,pack,context_pack.tokenizer(model),TurnGateway(self,bounded))
+        refs=decision.plan.referenced_turn_ids if decision.plan else [pack.reference_map[a] for a in (pack.data.get('cross_session_reference') or {}).get('sources',[]) if a in pack.reference_map]
+        pending=(decision.trace.get('reference_facts') or {}).get('pending') or {}
+        origin=pending.get('origin_turn_id')
+        turn['_memory_dependency_ids']=list(dict.fromkeys([*refs,*([origin] if origin in pack.source_turn_ids else [])]))
         decision.trace['personalization_used']=pack.data['policy']['personalization_allowed']
         decision.trace['memory_epoch']=pack.diagnostics['permission_epoch']
         self.check(turn)
@@ -638,6 +644,8 @@ class ChatWorker:
                     tok=context_pack.tokenizer(model),before_seq=turn['seq'],
                     context_window=getattr(getattr(gateway,'cfg',None),'context',None),
                     cache=context_pack.DialogueCache(self.coord.r,self.coord.p),authorization_snapshot=turn['context']['consent'])
+                # Without Router this pack is diagnostic only, not model input.
+                # Do not taint an independent question with every prior topic.
                 # Persist metadata only; personal context text is not copied into the turn or logs.
                 metadata={'state_status':pack.diagnostics['state_status'],'cache_status':pack.diagnostics['cache_status'],'token_count':pack.token_count,
                           'tokenizer_version':pack.tokenizer_version,'source_turn_ids':list(pack.source_turn_ids),
@@ -650,6 +658,14 @@ class ChatWorker:
             if not session:
                 raise TurnStopped("ai_cancelled")
             if p.get('mode','auto') != 'auto' and not decision:
+                from app.repo import dialogue
+                from app.chat.dialogue_memory import authorized_answer
+                last=conn.execute("select ai_turn_id from chat_message where session_id=%s and role='assistant' and state='answered' order by id desc limit 1",(session['id'],)).fetchone()
+                source=str(last['ai_turn_id']) if last and last['ai_turn_id'] else None
+                originals=dialogue.original(conn,learner['id'],session['id'],[source]) if source else []
+                if not originals or not authorized_answer(originals[0],turn['context']['consent']):
+                    return iter([('prepared',pipeline.Prepared(pipeline.ChatOutcome('insufficient_evidence',pipeline.INSUFFICIENT_COPY,[],[],notice='Nguồn hội thoại trước không còn được phép dùng làm ngữ cảnh.'),[]))])
+                turn['_memory_dependency_ids']=[source]
                 return pipeline.prepare_followup(conn,p['text'],p['mode'],session['id'])
             qid = session.get("question_id")
             if qid and not chat.has_answer(conn, session["id"]):
@@ -916,7 +932,7 @@ class ChatWorker:
                     v=turn['_answer_verification']
                     final['answer_verification']={'checked':v.get('checked',False),'repair_rounds':v.get('repair_rounds',0),'model_calls':len(v.get('calls',[])),'reason':v.get('reason')}
                 final['source_references'] = references
-                result = {"answer": answer, "final": final}
+                result = {"answer": answer, "final": final,"_memory_source_turn_ids":turn.get("_memory_dependency_ids",[]),"_memory_note_ids":turn.get("_memory_note_ids",[])}
                 if turn.get("_candidate_pool") is not None:result["_candidate_pool"]=turn["_candidate_pool"]
                 for key in ("_ranked_pool","_evidence_pack","_evidence_coverage","_atomic_budget","_rescue","_scope_verification","_answer_verification","_checked_answer"):
                     if key in turn:result[key]=turn[key]
@@ -970,6 +986,7 @@ class ChatWorker:
         except Exception as exc:
             code = exc.code if isinstance(exc, ApiError) else str(exc) if isinstance(exc, TurnStopped) else "ai_failed"
             message={
+                'memory_changed':'Bộ nhớ đã thay đổi. Lượt cũ đã dừng; hãy gửi yêu cầu mới.',
                 'sandbox_memory_pressure':'Máy đang thiếu bộ nhớ để chạy AI. Lượt xử lý đã dừng. Hãy chờ hoặc đóng bớt ứng dụng rồi thử lại.',
                 'sandbox_resource_unverified':'Chưa kiểm tra được tài nguyên máy để tiếp tục chạy AI. Lượt xử lý đã dừng; hãy thử lại sau.',
                 'mandatory_nli_model_not_qualified':'Chưa thể công bố câu trả lời vì chưa có model kiểm chứng NLI được thẩm định. Cần hoàn tất cấu hình kiểm chứng; gửi lại câu hỏi sẽ không khắc phục được lỗi này.'

@@ -265,7 +265,8 @@ def recover(conn, learner_id, session_id, *, before_seq=None, cache=None, author
     if restricted:status='restricted_turn_scope'
     cache_status='not_used'
     if cache is not None:
-        key=f"dialogue:v1:{learner_id}:{session_id}:{session['state_version']}:{session['context_epoch']}:{int(authorization['grants']['personalization']['granted'])}"
+        from app.repo.memory_control import revision
+        key=f"dialogue:v1:{learner_id}:{session_id}:{session['state_version']}-{revision(conn,learner_id)}:{session['context_epoch']}:{int(authorization['grants']['personalization']['granted'])}"
         try:
             value=cache.get(key)
             encoded=json.dumps(state.model_dump(),ensure_ascii=False,sort_keys=True)

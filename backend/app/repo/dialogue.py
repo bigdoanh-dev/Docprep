@@ -46,27 +46,32 @@ def catalogue(conn, learner_id, session_id, *, before_seq=None, limit=4096):
         raise ApiError(409,'context_history_limit','Lịch sử vượt giới hạn phục hồi; cần phân trang hoặc bảo trì.')
     if any(r['question'] is None or r['assistant_message_id'] is None for r in rows):
         raise ApiError(409,'context_history_unlinked','Lịch sử cũ thiếu liên kết turn/message; không giả lập phiên mới.')
-    return rows
+    from app.repo import memory_control
+    visible=memory_control.visible_ids(conn,learner_id,[r['id'] for r in rows])
+    for i,row in enumerate(rows,1):row['session_ordinal']=i
+    return [r for r in rows if str(r['id']) in visible]
 
 
 def original(conn, learner_id, session_id, ids):
     if not ids:return []
-    return conn.execute('''select t.id,t.seq,t.created_at asked_at,t.session_id,u.text question,m.text answer,m.state,m.claims_checked,m.citations,m.corpus_version,t.context,
+    from app.repo.memory_control import source_predicate
+    return conn.execute(f'''select t.id,t.seq,t.created_at asked_at,t.session_id,u.text question,m.text answer,m.state,m.claims_checked,m.citations,m.corpus_version,t.context,
         t.result->'final'->'source_references' source_references,
         t.result->'_context_observation' observation,t.result->'_evidence_coverage' evidence_coverage,
         t.result->'_checked_answer' checked_answer,m.notice
         from ai_turn t join chat_session s on s.id=t.session_id join learner l on l.pseudonym_id=s.learner_pid
         join chat_message u on u.id=t.user_message_id and u.session_id=s.id
         join chat_message m on m.ai_turn_id=t.id and m.role='assistant' and m.session_id=s.id
-        where l.id=%s and t.learner_id=l.id and s.id=%s and t.status='completed' and t.id=any(%s::uuid[])
+        where l.id=%s and t.learner_id=l.id and s.id=%s and t.status='completed' and t.id=any(%s::uuid[]) and {source_predicate()}
         order by t.seq''', (learner_id,session_id,list(ids))).fetchall()
 
 
 def summary_sources(conn, learner_id, session_id, ids):
-    return conn.execute('''select t.id,t.seq,left(u.text,300) question,length(u.text)>300 truncated from ai_turn t
+    from app.repo.memory_control import source_predicate
+    return conn.execute(f'''select t.id,t.seq,left(u.text,300) question,length(u.text)>300 truncated from ai_turn t
         join chat_session s on s.id=t.session_id join learner l on l.pseudonym_id=s.learner_pid
         join chat_message u on u.id=t.user_message_id and u.session_id=s.id and u.role='user'
-        where l.id=%s and t.learner_id=l.id and s.id=%s and t.status='completed' and t.id=any(%s::uuid[])
+        where l.id=%s and t.learner_id=l.id and s.id=%s and t.status='completed' and t.id=any(%s::uuid[]) and {source_predicate()}
         order by t.seq''',(learner_id,session_id,list(ids))).fetchall()
 
 
@@ -148,6 +153,6 @@ def remember_preference(conn, learner_id, session_id, turn_id, content, module_i
 
 def preferences(conn, learner_id, module_id, epoch, authorization):
     if not authorization['grants']['personalization']['granted']:return []
-    return conn.execute("""select content,provenance,source_turn_id from learner_context_memory
+    return conn.execute("""select id,content,provenance,source_turn_id from learner_context_memory
         where learner_id=%s and kind='learning_preference' and active and permission_epoch=%s
           and (module_id is null or module_id=%s) order by created_at desc limit 8""",(learner_id,epoch,module_id)).fetchall()

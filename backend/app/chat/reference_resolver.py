@@ -61,6 +61,7 @@ def resolve(question,pack):
     request=ordinal_request(question);vs=views(pack);out={'version':'reference-resolver-v1','kind':None,'entities':[],'turn_aliases':[],'certain':False}
     if not request:return out
     kind,n=request;out['kind']=kind
+    if pack.data.get('memory_controls',{}).get('history_redacted') and kind!='turn':return out
     if n<1:return out
     if kind=='turn':
         selected=[v for v in vs if v.get('turn')==f'T{n}']
