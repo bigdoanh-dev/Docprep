@@ -22,6 +22,13 @@ def corpus(conn,version=None):
         from passage p join document d on d.id=p.document_id where not d.is_synthetic and corpus_passage_visible(p.id) order by p.id""").fetchall()
 
 
+def enqueue_for_index(conn, cfg, model, corpus_version, now):
+    """Index candidates before activation; preserve trust checks and restore Chat visibility scope."""
+    with releases.pinned(corpus_version, index=True):
+        releases.recheck(conn, corpus_version, cfg.provider)
+        return enqueue(conn, cfg, model, corpus_version, now)
+
+
 def enqueue(conn, cfg, model, corpus_version, now):
     conn.execute('select pg_advisory_xact_lock(%s)', (turns.ADMISSION_LOCK,))
     old = conn.execute("select * from ai_turn where kind='index' and payload->>'model'=%s and status in ('queued','running')", (model,)).fetchone()

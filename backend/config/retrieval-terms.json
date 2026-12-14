@@ -1,0 +1,46 @@
+{
+  "version": "medical-query-v1",
+  "policy": "Additive retrieval hints and abbreviations, not medical equivalence. No brand/generic substitution. Development dictionary requires corpus review before production.",
+  "terms": [
+    {
+      "term": "tăng huyết áp",
+      "aliases": [
+        "THA"
+      ]
+    },
+    {
+      "term": "đái tháo đường",
+      "aliases": [
+        "ĐTĐ",
+        "DTD"
+      ]
+    },
+    {
+      "term": "sốt xuất huyết Dengue",
+      "aliases": [
+        "SXHD",
+        "Dengue"
+      ]
+    },
+    {
+      "term": "sốt rét",
+      "aliases": [
+        "malaria"
+      ]
+    },
+    {
+      "term": "triệu chứng",
+      "aliases": [
+        "biểu hiện",
+        "dấu hiệu"
+      ]
+    },
+    {
+      "term": "phòng bệnh",
+      "aliases": [
+        "dự phòng",
+        "phòng chống"
+      ]
+    }
+  ]
+}
