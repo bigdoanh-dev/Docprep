@@ -22,6 +22,8 @@ revoke all on alembic_version from phase_business;
 grant select on alembic_version to phase_business;
 
 -- Derived indexes belong to Chat; approved passage/document content stays read-only.
+grant select,insert,update,delete on dialogue_state,conversation_summary,learner_context_memory to phase_chat;
+revoke all on dialogue_state,conversation_summary,learner_context_memory from phase_business;
 revoke all on embedding_index,passage_embedding from phase_business;
 grant select,insert,update,delete on embedding_index,passage_embedding to phase_chat;
 
@@ -39,6 +41,28 @@ do $$ begin
  end if;
 end $$;
 
-grant select,insert,update,delete on dialogue_state, session_summary, learner_memory_state,
-  learner_memory, memory_index, memory_suppression, memory_outbox to phase_chat;
-grant insert on audit_log to phase_chat;
+-- Ordered delivery log: terminal entries are written by the transaction trigger.
+grant select,insert on ai_turn_event to phase_chat;
+grant execute on function corpus_release_guard(text) to phase_chat;
+grant select,insert,update,delete on ai_memory_job to phase_chat;
+
+-- Stage9 metadata remains private; gateway/service accounts have purpose-specific access.
+grant select,insert,delete on ai_stage_span to phase_chat;
+grant select,insert,update,delete on ai_circuit,data_lifecycle_job to phase_chat;
+grant select on consent_audit to phase_business;
+revoke insert,update,delete on consent_audit from phase_business,phase_chat;
+grant select on corpus_evaluation to phase_chat;
+do $$ begin
+ if exists(select 1 from pg_roles where rolname='phase_publisher') then
+  grant select,insert,update on corpus_evaluation to phase_publisher;
+ end if;
+end $$;
+grant select,insert,update,delete on learner_topic_profile,learner_profile_job to phase_chat;
+
+-- Retired Memory is never exposed to Business. Chat only receives the columns
+-- required for consent-driven erasure, not permission to serve legacy content.
+revoke all on dialogue_state_legacy_v1,session_summary,learner_memory_state,
+  learner_memory,memory_index,memory_suppression,memory_outbox from phase_business,phase_chat;
+grant delete,select(learner_id) on learner_memory to phase_chat;
+grant delete,select(session_id) on session_summary,dialogue_state_legacy_v1 to phase_chat;
+grant select(learner_id,status),update(status,lease_token,last_error) on memory_outbox to phase_chat;

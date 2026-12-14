@@ -33,19 +33,15 @@ gateway:
   max_tokens: 8000
   models:                         # provider/model switch is configuration only (open issue 2)
     answer: {id: claude-sonnet-5-5, effort: low}
+    router: {id: claude-sonnet-5-5, effort: low}
     tutor: {id: claude-sonnet-5-5, effort: low}
     hint: {id: claude-sonnet-5-5, effort: low}
     quiz_chat: {id: claude-sonnet-5-5, effort: low}
     check: {id: claude-haiku-4-5}
-    router: {id: claude-haiku-4-5}
-    rerank: {id: claude-haiku-4-5}
-    rerank_aspects: {id: claude-haiku-4-5}
-    summary: {id: claude-haiku-4-5}
-    memory_extract: {id: claude-haiku-4-5}
   price_per_mtok:                 # USD, list prices cached 2026-09-25
     claude-sonnet-5-5: {in: 2.0, out: 10.0}
     claude-haiku-4-5: {in: 1.0, out: 5.0}
-prompt_versions: {answer: answer-v1, tutor: tutor-v1, check: check-v1, hint: hint-v1, quiz_chat: quiz-chat-v1, render: render-v2, rerank: rerank-v1, router: router-v1, rerank_aspects: rerank-v2, summary: summary-v1, memory_extract: memory-extract-v1}
+prompt_versions: {grounded_answer: grounded-answer-v1, conditional_nli: conditional-nli-v1, grounded_repair: grounded-repair-v1, evidence_scope: evidence-scope-v1, evidence_verify: evidence-coverage-v1, aspect_rerank: aspect-rerank-v1, router: router-v2, answer: answer-v1, tutor: tutor-v1, check: check-v1, hint: hint-v1, quiz_chat: quiz-chat-v1, render: render-v2, rerank: rerank-v1}
 # min_score = share of the question's content a passage must cover to count as evidence;
 # heading_boost = ranking bonus when the passage's heading names what was asked
 # Topic weights come from the blueprint (seed/blueprint.yaml): a core issue gets its group's midpoint
@@ -60,18 +56,6 @@ postcheck: {tier2_enabled: false}
 # prompt_token_budget: an estimate (app/chat/compose.py) the user message plus system prompt may not exceed;
 # below the model's context (YHDP_LLM_NUM_CTX) so the answer still fits. Over it, the lowest-ranked passages go.
 chat: {max_steps: 4, prompt_token_budget: 12000}
-multiturn: {enabled: true, max_recall_rounds: 1, max_rescue_rounds: 1, rrf_k: 60, max_queries: 3, conditional_nli: true, rerank_pool: 10, rerank_passage_chars: 600}
-memory_management:
-  enabled: true
-  router_context_budget: 2500
-  summary_soft_tokens: 1800
-  summary_hard_tokens: 2500
-  summary_max_tokens: 800
-  recent_tail_messages: 6
-  max_recall_items: 5
-  recall_token_budget: 400
-  fts_top_k: 10
-  vector_top_k: 10
 # How an answer is laid out for a learner who gave the personalization consent (app/chat/personalize.py,
 # app/chat/adapt.py). low/high: mastery (0–1) cut points; min_responses: answers on the passages'
 # competencies before any rule applies; recall_applied_gap: Bloom 1–2 accuracy minus Bloom 3–6 accuracy
@@ -113,3 +97,65 @@ dashboard:
     activation_rate_min: 0.6
     review_r2_target_days: 7
     report_open_days: 14
+# Phase 2 Memory Builder. Enable only with a hash-verified tokenizer for the selected model.
+# It prepares the Router ContextPack but does not rewrite questions or generate medical answers.
+memory_context: {enabled: false, model: 'qwen2.5:3b', context_window: 4096, output_reserve: 768,
+                 summary_threshold: 1200, summary_min_turns: 12, summary_batch: 64}
+
+router: {enabled: false, max_output_tokens: 1024, timeout_s: 90, retries: 1, max_input_tokens: 3072, query_token_budget: 512, max_queries: 6}
+
+multi_retrieval: {enabled: false, branch_k: 30, candidate_count: 12, candidate_tokens: 2304, per_slot: 1,
+                  query_tokens: 128, batch_tokens: 512, max_queries: 6, statement_ms: 5000,
+                  fts_fallback: true, fusion: quota, rrf_k: 60}
+
+aspect_rerank: {enabled: false, candidates: 12, input_tokens: 3072, output_tokens: 1024, preview_tokens: 100,
+                linked_preview_tokens: 48, max_links: 8, max_depth: 2, max_nodes: 24, evidence_tokens: 2304,
+                evidence_count: 12, timeout_s: 90, retries: 1, max_batches: 2, min_score: 2}
+
+evidence_coverage:
+  enabled: false
+  input_tokens: 3072
+  output_tokens: 1024
+  timeout_s: 40
+  generator_reserve: 768
+  schema_overhead: 64
+  scope_output_tokens: 512
+  generation_seconds: 45
+  verification_seconds: 15
+  commit_seconds: 5
+  rescue_min_seconds: 100
+  max_rescue_rounds: 1
+
+grounded_answer:
+  enabled: false
+  output_tokens: 1024
+  nli_output_tokens: 512
+  max_claims: 8
+  repairs: 1
+  timeout_s: 45
+  repair_min_seconds: 45
+  commit_seconds: 5
+  # Exact provider model/revision only after a clinically adjudicated claim-evidence evaluation.
+  # Synthetic engineering labels never qualify a production verifier.
+  qualified_nli_models: []
+
+# Engineering guardrails. SLO/policy approval and clinical golden data remain rollout gates.
+production_controls:
+  version: production-controls-v1
+  max_model_calls: 16
+  max_input_units: 131072
+  max_output_tokens: 32768
+  default_output_tokens: 2048
+  model_timeout_s: 120
+  commit_reserve_s: 5
+  circuit_failures: 3
+  circuit_cooldown_s: 30
+  trace_sample_rate: 1.0
+  trace_retention_days: 7
+  policy_version: data-policy-v1-draft
+release_gate:
+  policy_version: release-gate-v1-draft
+  policy_approved: false
+  recall_min: 0.9
+  aspect_recall_min: 0.9
+  max_recall_drop: 0.0

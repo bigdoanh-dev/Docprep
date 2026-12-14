@@ -43,6 +43,9 @@ async def lifespan(app: FastAPI):
                     check_ready(conn)
             else:
                 check_ready(conn)
+            if app.state.service=='chat' and env('APP_ENV') in ('staging','production'):
+                from app.ops.recovery import require_history_provenance
+                require_history_provenance(conn)
     except Exception:
         pool.close()
         raise
@@ -104,8 +107,13 @@ def create_app(mode: str | None = None, database_url: str | None = None, *, serv
     """mode "real" needs the database (database_url, or DATABASE_URL); "mock" serves the contract's
     examples and needs nothing."""
     mode = app_mode(mode)
+    if mode=='real' and service=='alpha' and env('APP_ENV') not in ('dev','test'):
+        raise RuntimeError('use_split_services: the legacy alpha entrypoint is dev/test only')
     from app.config import model_provider
     from app.phase_config import PhaseConfig
+    if mode == 'real' and service == 'chat':
+        from app.phase_config import validate_pipeline_configuration
+        validate_pipeline_configuration()
     phase_cfg = PhaseConfig.load() if service != "alpha" else None
     provider = model_provider() if service == "alpha" else (phase_cfg.provider if service == "chat" else "none")
     app = FastAPI(

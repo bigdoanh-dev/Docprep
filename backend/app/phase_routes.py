@@ -2,8 +2,7 @@
 from fastapi import APIRouter
 from app.api import V1_ROUTERS
 
-CHAT = {"create_chat_session", "list_chat_sessions", "list_chat_messages", "get_passage", "rate_message",
-        "list_memories", "delete_memory", "forget_memories"}
+CHAT = {"create_chat_session", "list_chat_sessions", "list_chat_messages", "get_passage", "rate_message"}
 REPLACED = {"ask_question", "explain_item", "get_hint"}
 
 
@@ -19,6 +18,8 @@ def partition(service):
     if service == "chat":
         from app.api.turns import router
         result.append(router)
+        from app.api.context import router as context_router
+        result.append(context_router)
     return result
 
 

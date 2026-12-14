@@ -39,6 +39,8 @@ class TurnView(Schema):
     turn_status: Literal['queued', 'running', 'completed', 'failed', 'cancelled', 'interrupted']
     result: dict | None = None
     error: dict | None = None
+    client_message_id: str | None = None
+    trace_id: str | None = None
 
 
 class ActiveTurn(Schema):
@@ -47,26 +49,37 @@ class ActiveTurn(Schema):
 
 def _submit(request, conn, learner, now, kind, route, key, raw):
     cfg = request.app.state.phase_config
+    conn.execute('select pg_advisory_xact_lock(%s)', (turns.ADMISSION_LOCK,))
+    turns.guard(conn, learner['id'], now)
+    if raw.get('mode') in ('kiem_tra','cham'):
+        raise ApiError(501,'tutor_mode_not_supported','Tạo và chấm câu hỏi gia sư mới chưa được mở trong Phase 1.')
+    client_id = raw.get('client_message_id')
+    if key is None and client_id:
+        key = str(client_id)
+    if key is None and kind == 'chat':
+        raise ApiError(422, 'request_identity_required', 'Cần Idempotency-Key hoặc client_message_id để gửi câu hỏi.')
+    if key is not None and (not key.strip() or len(key) > 128):
+        raise ApiError(422, 'invalid_request', 'Idempotency-Key phải có từ 1 đến 128 ký tự.')
+    fingerprint_raw = {k:v for k,v in raw.items() if not (k == 'mode' and v == 'auto') and not (k == 'client_message_id' and v is None)}
+    if key:
+        old = turns.replay(conn, learner['id'], route, key, fingerprint_raw)
+        if old:
+            return old
     if cfg.provider == "disabled":
         raise ApiError(503, "ai_disabled", "Tính năng sinh câu trả lời AI chưa được bật.")
     worker = request.app.state.worker
     if worker.draining or not worker.healthy():
         raise ApiError(503, "ai_unavailable", "Dịch vụ AI đang tạm dừng nhận lượt mới.")
-    request.app.state.admission.require_ready()
-    if key is not None and (not key.strip() or len(key) > 128):
-        raise ApiError(422, "invalid_request", "Idempotency-Key phải có từ 1 đến 128 ký tự.")
+    # Acceptance is durable in PostgreSQL, even while Redis dispatch is unavailable.
     payload = clean_tree(raw)
     payload['_corpus_version'] = corpus.selected(conn)
     corpus.recheck(conn,payload['_corpus_version'],cfg.provider)
-    if raw.get('mode') in ('kiem_tra','cham'):
-        raise ApiError(501,'tutor_mode_not_supported','Tạo và chấm câu hỏi gia sư mới chưa được mở trong Phase 1.')
 
     def begin():
         if kind == "chat":
             session = service.begin_turn(conn, learner, raw["session_id"], payload["text"], payload["detail"],
                                          now, payload.get("clarifies_message_id"))
-            payload["_user_message_id"] = session["user_message_id"]
-            return session["id"]
+            return session["id"],session['user_message_id']
         q = require_question(conn, payload["question_id"])
         if kind == "explain":
             return service.begin_explain(conn, learner, q["id"], now)[0]
@@ -82,8 +95,9 @@ def _submit(request, conn, learner, now, kind, route, key, raw):
         events.record(conn, learner["pseudonym_id"], "chat_turn", now, ref_type="tutor_session", ref_id=sid)
         return sid
 
-    fingerprint_raw = {k:v for k,v in raw.items() if not (k == 'mode' and v == 'auto')}
-    return turns.submit(conn, cfg, learner["id"], kind, route, key or str(uuid4()), fingerprint_raw, payload, now, begin)
+    from app.chat.turn_context import configuration
+    return turns.submit(conn, cfg, learner["id"], kind, route, key or str(uuid4()), fingerprint_raw, payload, now, begin,
+                        configuration_snapshot=configuration(cfg, worker.gateway_factory()))
 
 
 def _read(request, learner_id, turn_id):
@@ -93,98 +107,79 @@ def _read(request, learner_id, turn_id):
         principal = authenticate(conn, _bearer_token(request), utcnow())
         if principal.subject_type != "learner" or principal.subject_id != learner_id:
             raise ApiError(403, "forbidden", "Bạn không có quyền đọc lượt AI.")
-        # Revalidate consent/account on every poll, including a connection opened before revocation.
+        # Revalidate under the same mutex as withdrawal, including an already-open stream.
+        turns.lock_learner(conn,learner_id)
         from app.repo.consent import has_current_service_consent
         from app.config import settings
         learner = conn.execute("select active from learner where id=%s", (learner_id,)).fetchone()
         if not learner or not learner["active"] or not has_current_service_consent(
                 conn, learner_id, settings()["consent"]["version"]):
             raise ApiError(403, "consent_required", "Quyền sử dụng đã thay đổi.")
-        return turns.own(conn, learner_id, turn_id)
+        return turns.authorize_result(conn,turns.own(conn, learner_id, turn_id))
 
 
 def _cursor(request, turn_id, cursor):
     if not cursor:
         return "0-0"
-    if not re.fullmatch(r"\d+-\d+", cursor):
+    if not re.fullmatch(r"\d{1,19}-\d{1,19}", cursor):
         raise ApiError(422, "invalid_event_id", "Mã sự kiện không hợp lệ.")
-    first = request.app.state.admission.r.xrange(request.app.state.admission.key(f"events:{turn_id}"), count=1)
-    if not first or tuple(map(int, cursor.split("-"))) < tuple(map(int, first[0][0].split("-"))):
-        raise ApiError(410, "event_history_expired", "Tiến trình cũ đã hết hạn. Hãy tải trạng thái lượt AI.")
     return cursor
 
 
+def _events(request, learner_id, turn_id, after):
+    # Authentication is rechecked for every batch, even after reconnect/restart.
+    turn = _read(request, learner_id, turn_id)
+    with request.app.state.pool.connection() as conn:
+        rows = turns.events(conn, turn_id, after)
+    return turn, rows
+
+
 async def stream(request, learner_id, turn_id, cursor="0-0"):
-    state = request.app.state
-    key = state.admission.key(f"events:{turn_id}")
-    last_heartbeat, position = 0.0, None
-    answer_sent = False
+    last = int(cursor.split('-')[0])
     try:
         while True:
-            turn = await asyncio.to_thread(_read, request, learner_id, turn_id)
-            # XREAD in async Redis: waiting subscribers occupy neither DB connections nor worker threads.
-            try:
-                batches = await state.redis_async.xread({key: cursor}, block=500, count=100)
-            except Exception:
-                batches = []  # the DB snapshot still supplies a committed terminal result
-            for _, entries in batches:
-                for event_id, fields in entries:
-                    cursor = event_id
-                    event, data = fields["event"], json.loads(fields["data"])
-                    # Lifecycle revocation cannot publish stale answer events.
-                    if event in ("answer", "final"):
-                        turn = await asyncio.to_thread(_read, request, learner_id, turn_id)
-                        if turn["status"] != "completed":
-                            continue
-                        if event == "final" and not answer_sent:
-                            # A reconnect may start immediately after answer, or the subscriber may have
-                            # mounted after it. Replacing the same answer view is idempotent.
-                            yield format_sse("answer", turn["result"]["answer"])
-                            answer_sent = True
-                        if event == "answer":
-                            answer_sent = True
-                    yield format_sse(event, data, event_id)
-                    if event == "final":
-                        return
-            turn = await asyncio.to_thread(_read, request, learner_id, turn_id)
-            if turns.terminal(turn):
-                if turn["status"] == "completed":
-                    if not answer_sent:
-                        yield format_sse("answer", turn["result"]["answer"])
-                    yield format_sse("final", turn["result"]["final"])
+            turn, rows = await asyncio.to_thread(_events, request, learner_id, turn_id, last)
+            for row in rows:
+                event, data = row['event'], row['data']
+                if event in ('answer','final'):
+                    # Never trust cached model text. Resolve terminal payload from durable result.
+                    turn = await asyncio.to_thread(_read, request, learner_id, turn_id)
+                    if event == 'answer' and turn['status'] != 'completed':
+                        continue
+                    data = (turn['result'][event] if turn['status']=='completed'
+                            else turns.final_failure(turn))
+                last = row['seq']
+                yield format_sse(event, data, f"{last}-0")
+                if event == 'final':
+                    return
+            if turns.terminal(turn) and len(rows)<100:
+                # Legacy turns and clients reconnecting past final recover by snapshot.
+                if turn['status']=='completed':
+                    yield format_sse('answer',turn['result']['answer'])
+                    yield format_sse('final',turn['result']['final'])
                 else:
-                    yield format_sse("final", turns.final_failure(turn))
+                    yield format_sse('final',turns.final_failure(turn))
                 return
-            if turn["status"] == "queued":
-                try:
-                    rank = await state.redis_async.zrank(state.admission.key("queue"), str(turn_id))
-                    current = rank + 1 if rank is not None else 1
-                    if current != position:
-                        yield format_sse("status", {"status": "queued", "position": current, "turn_id": str(turn_id)})
-                        position = current
-                except Exception:
-                    pass
-            now = asyncio.get_running_loop().time()
-            if now - last_heartbeat >= 10:
-                yield ": heartbeat\n\n"
-                last_heartbeat = now
             if await request.is_disconnected():
                 return
+            yield ': heartbeat\n\n'
+            await asyncio.sleep(0.5)
     except ApiError as exc:
-        yield format_sse("final", {"turn_id": str(turn_id), "turn_status": "cancelled", "state": None,
-                                   "message_id": None, "error": {"code": exc.code, "message_vi": exc.message_vi}})
+        yield format_sse('final', {'turn_id':str(turn_id),'state':None,
+            'message_id':None,'error':{'code':exc.code,'message_vi':exc.message_vi}})
 
 
 def _response(request, learner_id, turn):
     return EventStreamResponse(stream(request, learner_id, turn["id"]),
-        headers={"X-Turn-ID": str(turn["id"]), "Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+        headers={"X-Turn-ID": str(turn["id"]), "X-Trace-ID": (turn.get('context') or {}).get('trace_id',''),
+                 "Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @router.post("/chat/sessions/{session_id}/messages", response_class=EventStreamResponse, **SSE)
 def ask_question(request: Request, session_id: int, body: NewChatMessage,
                  idempotency_key: str | None = IDEMPOTENCY, conn=Conn, now=Now, learner=Learner):
     turn = _submit(request, conn, learner, now, "chat", f"/chat/sessions/{session_id}/messages", idempotency_key,
-                   {**body.model_dump(), "session_id": session_id})
+                   {**body.model_dump(mode='json'), "session_id": session_id})
     return _response(request, learner["id"], turn)
 
 
@@ -238,24 +233,27 @@ async def wait_hint(request, learner_id, turn_id):
 
 @router.get("/chat/turns/active", response_model=ActiveTurn, **LEARNER)
 def active_turn(conn=Conn, learner=Learner):
-    row = conn.execute("select * from ai_turn where learner_id=%s and status in ('queued','running')",
+    turns.lock_learner(conn,learner['id'])
+    turns.expire_owned(conn, learner['id'])
+    row = conn.execute("select * from ai_turn where learner_id=%s and status in ('queued','running') order by seq limit 1",
                        (learner["id"],)).fetchone()
     return {"item": turns.snapshot(row) if row else None}
 
 
 @router.get("/chat/turns/{turn_id}", response_model=TurnView, **LEARNER)
 def get_turn(turn_id: UUID, conn=Conn, learner=Learner):
-    return turns.snapshot(turns.own(conn, learner["id"], turn_id))
+    turns.lock_learner(conn,learner["id"])
+    return turns.snapshot(turns.authorize_result(conn,turns.own(conn, learner["id"], turn_id)))
 
 
 @router.get("/chat/turns/{turn_id}/events", response_class=EventStreamResponse, **SSE)
 def turn_events(request: Request, turn_id: UUID, last_event_id: str | None = Header(None), conn=Conn, learner=Learner):
     request.app.state.reconnect_metric.inc()
-    turns.own(conn, learner["id"], turn_id)
-    request.app.state.admission.require_ready()
+    turns.lock_learner(conn,learner["id"])
+    owned=turns.own(conn, learner["id"], turn_id)
     cursor = _cursor(request, turn_id, last_event_id)
     return EventStreamResponse(stream(request, learner["id"], turn_id, cursor),
-        headers={"X-Turn-ID": str(turn_id), "Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+        headers={"X-Turn-ID": str(turn_id), "X-Trace-ID":str((owned.get("context") or {}).get("trace_id") or ""), "Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @router.delete("/chat/turns/{turn_id}", response_model=TurnView, **LEARNER)
@@ -263,4 +261,5 @@ def cancel_turn(turn_id: UUID, conn=Conn, learner=Learner):
     turns.lock_learner(conn, learner["id"])
     turns.own(conn, learner["id"], turn_id)
     turns.failure(conn, turn_id, "cancelled", "ai_cancelled", "Bạn đã hủy lượt AI.")
-    return turns.snapshot(turns.own(conn, learner["id"], turn_id))
+    turns.lock_learner(conn,learner["id"])
+    return turns.snapshot(turns.authorize_result(conn,turns.own(conn, learner["id"], turn_id)))
