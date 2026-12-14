@@ -28,6 +28,10 @@ def requested(question):
 
 
 def _upsert(conn, session, learner_id, turn, key, content, payload, kind='learner_statement'):
+    from app.repo import memory_control
+    if (str(turn['id']) not in memory_control.visible_ids(conn,learner_id,[turn['id']])
+            or not memory_control.key_allowed(conn,learner_id,session['module_id'],key)):
+        raise ApiError(409,'memory_forgotten','Nguồn đã được quên; không ghi lại từ job cũ.')
     ident = uuid5(NAMESPACE_URL, f'ltm:{learner_id}:{session["module_id"]}:{session["context_epoch"]}:{key}')
     old = conn.execute('select * from learner_context_memory where id=%s for update', (ident,)).fetchone()
     source = {'turn_id': str(turn['id']), 'session_id': session['id'], 'at': turn['asked_at'].isoformat()}
@@ -42,7 +46,7 @@ def _upsert(conn, session, learner_id, turn, key, content, payload, kind='learne
                   'medical_evidence': False, 'verification': 'learner_statement' if kind!='learning_preference' else 'user_preference',
                   'version': previous.get('version', 0)+1, 'sources': sources,
                   'consent_record_id': turn['context']['consent']['grants']['personalization']['record_id'],
-                  'module_id': session['module_id']}
+                  'module_id': session['module_id'],'memory_key':key}
     conn.execute('''insert into learner_context_memory
         (id,learner_id,module_id,kind,content,provenance,permission_epoch,source_turn_id)
         values(%s,%s,%s,%s,%s,%s,%s,%s) on conflict(id) do update
