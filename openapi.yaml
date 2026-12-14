@@ -2983,142 +2983,6 @@ paths:
       - learner
       security:
       - bearer: []
-  /v1/memory:
-    get:
-      tags:
-      - memory
-      summary: List active learner memories
-      operationId: list_memories
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MemoryList'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-      security:
-      - bearer: []
-      x-roles:
-      - learner
-  /v1/memory/{memory_id}:
-    delete:
-      tags:
-      - memory
-      summary: Forget one learner memory
-      operationId: delete_memory
-      parameters:
-      - name: memory_id
-        in: path
-        required: true
-        schema:
-          type: string
-          title: Memory Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForgetResult'
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-          description: Unauthorized
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-          description: Forbidden
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-          description: Not Found
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-          description: Unprocessable Entity
-      x-roles:
-      - learner
-      security:
-      - bearer: []
-  /v1/memory/forget:
-    post:
-      tags:
-      - memory
-      summary: Forget memories by scope
-      operationId: forget_memories
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ForgetRequest'
-        required: true
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForgetResult'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '404':
-          description: Not Found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '422':
-          description: Unprocessable Entity
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-      security:
-      - bearer: []
-      x-roles:
-      - learner
   /v1/items/{question_id}/explain:
     post:
       tags:
@@ -3618,6 +3482,114 @@ paths:
             text/event-stream:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+      x-roles:
+      - learner
+      security:
+      - bearer: []
+  /v1/chat/sessions/{session_id}/preferences:
+    post:
+      tags:
+      - chat
+      summary: Save an explicitly stated learning preference with live personalization consent
+      operationId: remember_learning_preference
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LearningPreference'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningPreferenceRef'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Unprocessable Entity
+      x-roles:
+      - learner
+      security:
+      - bearer: []
+  /v1/chat/sessions/{session_id}/context-preview:
+    post:
+      tags:
+      - chat
+      summary: Build authorized conversation context without a model call
+      operationId: preview_context
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Session Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContextQuestion'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextPreview'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Unprocessable Entity
       x-roles:
       - learner
       security:
@@ -4696,18 +4668,42 @@ components:
             format: date-time
           - type: 'null'
           title: Personalization Given At
+        policy_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Policy Version
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
+        required_policy_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Required Policy Version
       type: object
       required:
       - version
       - service_given_at
       - research_given_at
       - personalization_given_at
+      - policy_version
+      - updated_at
+      - required_policy_version
       title: ConsentStatus
       examples:
       - service_given_at: '2026-10-10T02:05:00Z'
         version: 2026-10
     ConsentText:
       properties:
+        policy_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Policy Version
         version:
           type: string
           title: Version
@@ -4722,6 +4718,7 @@ components:
           title: Personalization Text Vi
       type: object
       required:
+      - policy_version
       - version
       - service_text_vi
       - research_text_vi
@@ -8927,7 +8924,7 @@ components:
       - retention
       title: WeeklyActive
     AnswerEvent:
-      description: 'SSE event `answer`: the text, released only after the post-check.'
+      description: 'SSE event `answer`: the text, released only after post-check and durable terminal commit.'
       examples:
       - citations:
         - article: null
@@ -9020,6 +9017,39 @@ components:
       - query
       title: ClarifyOption
       type: object
+    EvidenceAspectCoverage:
+      properties:
+        aspect_id:
+          title: Aspect Id
+          type: string
+        status:
+          enum:
+          - supported
+          - partially_supported
+          - missing
+          - conflicting
+          - unusable
+          title: Status
+          type: string
+        evidence_ids:
+          items:
+            type: string
+          title: Evidence Ids
+          type: array
+        reason:
+          title: Reason
+          type: string
+        independent:
+          title: Independent
+          type: boolean
+      required:
+      - aspect_id
+      - status
+      - evidence_ids
+      - reason
+      - independent
+      title: EvidenceAspectCoverage
+      type: object
     FinalEvent:
       description: 'SSE event `final`: always the last event of the stream.'
       examples:
@@ -9100,6 +9130,44 @@ components:
           - type: 'null'
           default: null
           title: Error
+        trace_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Trace Id
+        answer_verification:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          default: null
+          description: Checked-answer summary; draft medical text is never streamed.
+          title: Answer Verification
+        evidence_status:
+          anyOf:
+          - enum:
+            - full
+            - partial
+            - insufficient
+            - conflicting
+            type: string
+          - type: 'null'
+          default: null
+          title: Evidence Status
+        evidence_coverage:
+          description: Per-aspect published evidence verdict; conversation memory is not corpus evidence.
+          items:
+            $ref: '#/components/schemas/EvidenceAspectCoverage'
+          title: Evidence Coverage
+          type: array
+        source_references:
+          description: Pinned release, document revision and section anchor for checked citations.
+          items:
+            additionalProperties: true
+            type: object
+          title: Source References
+          type: array
         format:
           default: text
           enum:
@@ -9143,6 +9211,8 @@ components:
       - turn_id
       - turn_status
       - error
+      - trace_id
+      - source_references
       - format
       - trace_summary
       - clarify_options
@@ -9186,9 +9256,15 @@ components:
         status:
           enum:
           - queued
+          - accepted
+          - context_resolving
+          - retrieving
+          - reranking
+          - evidence_checking
+          - generating
+          - verifying
           - answering
           - checking_sources
-          - retrieving
           title: Status
           type: string
         turn_id:
@@ -9522,62 +9598,41 @@ components:
       - title
       - updated_at
       title: ChatSessionSummary
-    ForgetRequest:
+    ContextPreview:
       properties:
-        memory_id:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Memory Id
-        topic:
-          anyOf:
-          - type: string
-            maxLength: 200
-            minLength: 1
-          - type: 'null'
-          title: Topic
-        all:
-          type: boolean
-          title: All
-          default: false
-        mode:
-          type: string
-          enum:
-          - revoked
-          - deleted
-          title: Mode
-          default: revoked
-      additionalProperties: false
-      type: object
-      title: ForgetRequest
-      examples:
-      - all: false
-        mode: revoked
-        topic: giá trị dự báo dương
-    ForgetResult:
-      properties:
-        revoked_count:
+        context:
+          additionalProperties: true
+          type: object
+          title: Context
+        token_count:
           type: integer
-          title: Revoked Count
-        new_epoch:
+          title: Token Count
+        token_limit:
           type: integer
-          title: New Epoch
-        mode:
-          type: string
-          enum:
-          - revoked
-          - deleted
-          title: Mode
+          title: Token Limit
+        diagnostics:
+          additionalProperties: true
+          type: object
+          title: Diagnostics
       type: object
       required:
-      - revoked_count
-      - new_epoch
-      - mode
-      title: ForgetResult
-      examples:
-      - mode: revoked
-        new_epoch: 2
-        revoked_count: 1
+      - context
+      - token_count
+      - token_limit
+      - diagnostics
+      title: ContextPreview
+    ContextQuestion:
+      properties:
+        question:
+          type: string
+          maxLength: 8000
+          minLength: 1
+          title: Question
+      additionalProperties: false
+      type: object
+      required:
+      - question
+      title: ContextQuestion
     Hint:
       properties:
         text:
@@ -9610,111 +9665,53 @@ components:
           section: 2.1 Tỷ lệ hiện mắc
         generated: true
         text: 'Hãy xác định mẫu số trước: đó là toàn bộ dân số của xã tại thời điểm khảo sát.'
-    MemoryItem:
+    LearningPreference:
+      properties:
+        source_turn_id:
+          type: string
+          format: uuid
+          title: Source Turn Id
+        content:
+          type: string
+          maxLength: 400
+          minLength: 1
+          title: Content
+        module_id:
+          anyOf:
+          - type: string
+            maxLength: 80
+            minLength: 1
+          - type: 'null'
+          title: Module Id
+      additionalProperties: false
+      type: object
+      required:
+      - source_turn_id
+      - content
+      title: LearningPreference
+    LearningPreferenceRef:
       properties:
         id:
           type: string
           title: Id
-        memory_type:
-          type: string
-          enum:
-          - learning_open_question
-          - learning_goal
-          - learning_preference
-          - correction
-          title: Memory Type
-        purpose:
-          type: string
-          enum:
-          - cross_session_context
-          - personalization_preference
-          title: Purpose
-        module_id:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Module Id
-        semantic_key:
-          type: string
-          title: Semantic Key
-        content:
-          type: string
-          title: Content
-        source_session_id:
-          anyOf:
-          - type: integer
-          - type: 'null'
-          title: Source Session Id
-        source_message_ids:
-          items:
-            type: integer
-          type: array
-          title: Source Message Ids
-        status:
-          type: string
-          enum:
-          - active
-          - superseded
-          - archived
-          - revoked
-          - deleted
-          title: Status
-        version:
-          type: integer
-          title: Version
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
       type: object
       required:
       - id
-      - memory_type
-      - purpose
-      - module_id
-      - semantic_key
-      - content
-      - source_session_id
-      - source_message_ids
-      - status
-      - version
-      - created_at
-      title: MemoryItem
-    MemoryList:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/MemoryItem'
-          type: array
-          title: Items
-        memory_epoch:
-          type: integer
-          title: Memory Epoch
-      type: object
-      required:
-      - items
-      - memory_epoch
-      title: MemoryList
-      examples:
-      - items:
-        - content: Muốn học tiếp giá trị dự báo dương
-          created_at: '2026-10-10T02:05:00Z'
-          id: 00000000-0000-4000-8000-000000000103
-          memory_type: learning_open_question
-          module_id: g1
-          purpose: cross_session_context
-          semantic_key: gia tri du bao duong
-          source_message_ids:
-          - 128
-          source_session_id: 42
-          status: active
-          version: 1
-        memory_epoch: 1
+      title: LearningPreferenceRef
     NewChatMessage:
       properties:
         text:
           type: string
+          maxLength: 8000
+          minLength: 1
           title: Text
+        client_message_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Message Id
+          description: Stable UUID per logical message; reuse on network retry.
         mode:
           type: string
           enum:
@@ -9737,6 +9734,7 @@ components:
         clarifies_message_id:
           anyOf:
           - type: integer
+            exclusiveMinimum: 0.0
           - type: 'null'
           title: Clarifies Message Id
           description: Set when this message answers a needs_clarification message.
@@ -9753,17 +9751,22 @@ components:
         title:
           anyOf:
           - type: string
+            maxLength: 200
           - type: 'null'
           title: Title
         module_id:
           anyOf:
           - type: string
+            maxLength: 80
+            minLength: 1
           - type: 'null'
           title: Module Id
           description: Limit retrieval to one học phần.
         question_id:
           anyOf:
           - type: string
+            maxLength: 120
+            minLength: 1
           - type: 'null'
           title: Question Id
           description: Open the chat from a quiz item.
@@ -9826,6 +9829,16 @@ components:
             type: object
           - type: 'null'
           title: Error
+        client_message_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Client Message Id
+        trace_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Trace Id
       type: object
       required:
       - turn_id
@@ -9834,6 +9847,8 @@ components:
       - turn_status
       - result
       - error
+      - client_message_id
+      - trace_id
       title: TurnView
   securitySchemes:
     bearer:
