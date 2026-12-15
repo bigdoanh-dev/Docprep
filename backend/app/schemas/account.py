@@ -28,6 +28,7 @@ _ME = {
 
 
 class ConsentText(Schema):
+    policy_version: str | None = None
     version: str
     service_text_vi: str
     research_text_vi: str
@@ -59,6 +60,9 @@ class ConsentStatus(Schema):
     service_given_at: datetime | None = None
     research_given_at: datetime | None = None
     personalization_given_at: datetime | None = None
+    policy_version: str | None = None
+    updated_at: datetime | None = None
+    required_policy_version: str | None = None
 
     model_config = with_example(_CONSENT)
 

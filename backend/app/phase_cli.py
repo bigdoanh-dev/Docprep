@@ -77,8 +77,7 @@ def main():
             with connect() as conn:
                 from app.repo import corpus
                 version=args.corpus_version or corpus.selected(conn)
-                corpus.recheck(conn,version,cfg.provider)
-                job = embeddings.enqueue(conn,cfg,model.embedding,version,utcnow())
+                job = embeddings.enqueue_for_index(conn,cfg,model.embedding,version,utcnow())
             print(json.dumps({'turn_id':str(job['id']),'status':job['status']}))
     elif args.command == 'job':
         from app.repo import turns

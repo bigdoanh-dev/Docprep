@@ -13,32 +13,25 @@ def test_migrate_is_a_no_op_on_a_migrated_database(conn):
     assert conn.execute("select version_num from alembic_version").fetchone()["version_num"] == before
 
 
-def test_a_database_stamped_0011_without_the_document_flag_gets_it(conn):
-    """0011 gained `document.is_synthetic` after its first commit; 0012 adds it where it is missing."""
-    # Reconstruct the older schema rather than merely changing its version label while
-    # retaining the later Phase 1 tables/triggers. This fixture uses the disposable test DB.
-    conn.execute("""drop trigger published_passage_immutable on passage;
-                    drop function published_passage_immutable();
-                    drop function corpus_passage_visible(text,boolean);
-                    alter table passage drop column release_id;
-                    drop table corpus_activation_event,corpus_activation,corpus_release_member,corpus_release;
-                    drop function corpus_snapshot_immutable();
-                    drop table learner_credential;
-                    drop function invalidate_passage_embedding() cascade;
-                    drop table passage_embedding,embedding_index;
-                    drop function phase1_invalidate_ai() cascade;
-                    drop table ai_outbox, ai_model_call, ai_purge;
-                    alter table chat_message drop column ai_turn_id;
-                    drop table ai_turn;
-                    alter table question drop column bloom_level_6;
-                    alter table document drop column is_synthetic""")
-    conn.execute("update alembic_version set version_num = '0011'")
+def _rebuild_at(conn, revision):
+    """Use the already guarded disposable fixture, never fake an older Alembic stamp."""
+    from alembic import command
+    from app.db import _alembic_config
+    from tests.conftest import test_database_url
+    url=test_database_url()
+    conn.rollback()
+    conn.execute('drop schema public cascade; create schema public')
     conn.commit()
-    migrate(env("DATABASE_URL_TEST"))
-    column = conn.execute("""select count(*) n from information_schema.columns
-                             where table_name = 'document' and column_name = 'is_synthetic'""").fetchone()["n"]
-    from app.db import head_revision
-    assert column == 1 and conn.execute("select version_num from alembic_version").fetchone()["version_num"] == head_revision()
+    command.upgrade(_alembic_config(url),revision)
+
+
+def test_a_database_stamped_0011_without_the_document_flag_gets_it(conn):
+    _rebuild_at(conn,'0011')
+    migrate(env('DATABASE_URL_TEST'))
+    column=conn.execute("""select count(*) n from information_schema.columns
+        where table_name='document' and column_name='is_synthetic'""").fetchone()['n']
+    assert column==1
+    check_ready(conn)
 
 
 def test_a_migrated_database_is_ready(conn):
@@ -48,25 +41,23 @@ def test_a_migrated_database_is_ready(conn):
 
 def test_upgrade_from_legacy_local_corpus_0017_preserves_data(conn):
     from uuid import uuid4
+    # Reproduce the historical local fork: corpus schema existed while stamped 0017.
+    _rebuild_at(conn,'0018')
     rid=uuid4()
-    conn.execute("insert into corpus_release(id,version,manifest,manifest_sha256,trust,status) values(%s,'legacy-preserved','{}','test','local_dev','candidate')",(rid,))
+    conn.execute("""insert into corpus_release(id,version,manifest,manifest_sha256,trust,status)
+        values(%s,'legacy-preserved','{}','test','local_dev','candidate')""",(rid,))
     conn.execute('alter table question drop column bloom_level_6')
     conn.execute("update alembic_version set version_num='0017'")
     conn.commit()
     migrate(env('DATABASE_URL_TEST'))
     assert conn.execute('select id from corpus_release where id=%s',(rid,)).fetchone()['id']==rid
-    assert conn.execute("select 1 from information_schema.columns where table_name='question' and column_name='bloom_level_6'").fetchone()
+    assert conn.execute("""select 1 from information_schema.columns where table_name='question'
+        and column_name='bloom_level_6'""").fetchone()
     check_ready(conn)
 
 
 def test_upgrade_from_upstream_bloom_0017_adds_corpus(conn):
-    conn.execute('''drop trigger published_passage_immutable on passage;
-        drop function published_passage_immutable(); drop function corpus_passage_visible(text,boolean);
-        alter table passage drop column release_id;
-        drop table corpus_activation_event,corpus_activation,corpus_release_member,corpus_release;
-        drop function corpus_snapshot_immutable()''')
-    conn.execute("update alembic_version set version_num='0017'")
-    conn.commit()
+    _rebuild_at(conn,'0017')
     migrate(env('DATABASE_URL_TEST'))
     assert conn.execute("select to_regclass('public.corpus_release') is not null present").fetchone()['present']
     check_ready(conn)

@@ -12,10 +12,14 @@ EXPECTED_TABLES = {
     "card_review", "daily_session", "session_addition", "activity_event",
     "chat_session", "chat_message", "suggestion", "idempotency_key", "audit_log",
     "auth_failure",
-    "ai_turn", "ai_outbox", "ai_model_call", "ai_purge",
+    "ai_turn", "ai_outbox", "ai_model_call", "ai_purge", "ai_turn_event", "ai_memory_job", "ai_stage_span", "ai_circuit", "corpus_evaluation", "consent_audit", "data_lifecycle_job", "learner_topic_profile", "learner_profile_job",
     "embedding_index", "passage_embedding",
     "corpus_release", "corpus_release_member", "corpus_activation", "corpus_activation_event",
     "question_bloom_label", "learner_teaching_profile",
+    "dialogue_state", "conversation_summary", "learner_context_memory",
+    "learner_memory_operation", "learner_memory_suppression",
+    "dialogue_state_legacy_v1", "session_summary", "learner_memory_state", "learner_memory",
+    "memory_index", "memory_suppression", "memory_outbox",
 }
 
 

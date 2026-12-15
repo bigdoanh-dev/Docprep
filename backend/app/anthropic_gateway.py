@@ -16,12 +16,12 @@ import time
 import anthropic
 from dotenv import dotenv_values
 
-from app.config import BACKEND_DIR
+from app.config import BACKEND_DIR, settings
 from app.gateway import GatewayError, ModelResult
 from app.ollama_gateway import ModelCallUncertain, OllamaConfig, OllamaGateway, model_name
 from app.privacy import validate_prompt
 
-TASKS = ('answer', 'tutor', 'hint', 'quiz_chat', 'check', 'render', 'rerank')
+TASKS = ('answer', 'tutor', 'hint', 'quiz_chat', 'check', 'render', 'rerank', 'router', 'aspect_rerank', 'evidence_verify', 'evidence_scope', 'grounded_answer', 'conditional_nli', 'grounded_repair')
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 # A policy decline is re-run on a model the API picks for that category, inside the same call.
 FALLBACK_BETA = 'server-side-fallback-2026-07-01'
@@ -87,13 +87,33 @@ class HostedGateway(OllamaGateway):
         if task not in TASKS:
             raise GatewayError('model_role_not_configured')
         validate_prompt(system, messages)
+        from app.chat.production import output_reserve
+        output_limit=output_reserve(self)
+        if task=='aspect_rerank':
+            from app.chat.evidence_policy import config
+            output_limit=min(output_limit,config()['output_tokens'])
+        if task=='evidence_verify':
+            from app.chat.coverage import config as coverage_config
+            output_limit=min(output_limit,coverage_config()['output_tokens'])
+        if task=='evidence_scope':
+            from app.chat.coverage import config as coverage_config
+            output_limit=min(output_limit,coverage_config()['scope_output_tokens'])
+        if task=='answer':
+            from app.chat import coverage
+            if coverage.enabled():output_limit=min(output_limit,coverage.config()['generator_reserve'])
+        if task in ('grounded_answer','grounded_repair','conditional_nli'):
+            from app.chat.grounded_answer import config as grounded_config
+            output_limit=min(output_limit,grounded_config()['nli_output_tokens' if task=='conditional_nli' else 'output_tokens'])
+        if task=='router':
+            from app.chat.router import config as router_config
+            output_limit=min(output_limit,router_config()['max_output_tokens'])
         budget = self._budget(deadline)
         started = time.monotonic()
         # Claude Haiku has no server-side fallback: a decline there stays a decline, so none is asked for.
-        fallback = {} if self.hosted.model.startswith('claude-haiku') else {'betas': [FALLBACK_BETA], 'fallbacks': 'default'}
+        fallback = {} if self.hosted.model.startswith('claude-haiku') or not settings()['production_controls'].get('allow_same_provider_fallback',False) else {'betas': [FALLBACK_BETA], 'fallbacks': 'default'}
         try:
             response = self.client.with_options(timeout=budget).beta.messages.create(
-                model=self.hosted.model, max_tokens=self.hosted.max_tokens, system=system, messages=messages,
+                model=self.hosted.model, max_tokens=output_limit, system=system, messages=messages,
                 output_config={'effort': self.hosted.effort}, **fallback)
         except (anthropic.APITimeoutError, anthropic.APIConnectionError):
             # The request may have reached the API and still be generating.

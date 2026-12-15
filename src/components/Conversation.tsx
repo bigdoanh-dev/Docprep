@@ -1,3 +1,5 @@
+import { Sheet } from "./Sheet";
+import { parseMemoryCommand, executeMemoryCommand } from "../lib/memoryControl";
 import {
   useEffect,
   useRef,
@@ -64,6 +66,9 @@ export function Conversation({
     [historyReload, setHistoryReload] = useState(0);
   const [current, setCurrent] = useState<number | null>(sessionId);
   const [draft, setDraft] = useState("");
+  const [memoryNotice, setMemoryNotice] = useState<{message:string;items:string[];error?:boolean}|null>(null);
+  const [confirmMemoryForget,setConfirmMemoryForget]=useState(false);
+  const memoryIntent = useRef<{text:string;key:string}|null>(null);
   const [busy, setBusy] = useState(false);
   const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
   // The conversation whose turns are on screen. Each time another one is shown the generation moves
@@ -82,6 +87,9 @@ export function Conversation({
     setCurrent(sessionId);
     setActiveTurnId(null);
     setDraft("");
+    setMemoryNotice(null);
+    setConfirmMemoryForget(false);
+    memoryIntent.current=null;
     if (sessionId !== null && sessionId === shown.current) return; // its turns are already here
     // `shown` is set only once the turns are really here (loaded, or started on this screen): set
     // earlier, an effect run twice on mount would skip the load it had just begun.
@@ -197,6 +205,20 @@ export function Conversation({
   ) => {
     if (busy || historyLoading || historyCursor || historyError || !text.trim())
       return;
+    const command = !detail && clarifies === undefined && !mode ? parseMemoryCommand(text) : null;
+    if (command?.action==='forget_all') {setConfirmMemoryForget(true);return;}
+    if (command) {
+      const gen = generationRef.current;
+      const intent = memoryIntent.current?.text === text.trim() ? memoryIntent.current : {text:text.trim(),key:crypto.randomUUID()};
+      memoryIntent.current=intent; setBusy(true); setMemoryNotice(null);
+      try {
+        const result=await executeMemoryCommand(command,intent.key);
+        if (generationRef.current===gen) {setMemoryNotice(result);setDraft("");memoryIntent.current=null;}
+      } catch(e) {
+        if (generationRef.current===gen) setMemoryNotice({message:(e as Error).message,items:[],error:true});
+      } finally {if (generationRef.current===gen) setBusy(false);}
+      return;
+    }
     const generationAtSend = generationRef.current;
     const update = updateFor(generationAtSend);
     followLatest.current = true;
@@ -421,6 +443,22 @@ export function Conversation({
       {busy && activeTurnId && <button type="button" onClick={() => {
         void cancelTurn(activeTurnId).catch((error: Error) => setHistoryError(error.message));
       }}>Hủy lượt AI</button>}
+      <Sheet open={confirmMemoryForget} onClose={()=>!busy&&setConfirmMemoryForget(false)} title="Quên toàn bộ bộ nhớ?">
+        <p>Nội dung đã lưu và ngữ cảnh từ hội thoại cũ sẽ không được dùng lại. Lịch sử chat vẫn được giữ. Nội dung mới vẫn có thể được ghi nhớ khi có consent.</p>
+        <button className="btn primary" disabled={busy} onClick={async()=>{
+          setBusy(true);const gen=generationRef.current;
+          const intent=memoryIntent.current?.text==='forget_all' ? memoryIntent.current : {text:'forget_all',key:crypto.randomUUID()};memoryIntent.current=intent;
+          try{const result=await executeMemoryCommand({action:'forget_all'},intent.key);if(gen===generationRef.current){setMemoryNotice(result);setDraft('');memoryIntent.current=null;setConfirmMemoryForget(false);}}
+          catch(e){if(gen===generationRef.current)setMemoryNotice({message:(e as Error).message,items:[],error:true});}
+          finally{if(gen===generationRef.current)setBusy(false);}
+        }}>Xác nhận quên</button>
+        <button className="btn" disabled={busy} onClick={()=>setConfirmMemoryForget(false)}>Giữ lại</button>
+      </Sheet>
+      {memoryNotice && <div className={memoryNotice.error ? "warn" : "notice"} role={memoryNotice.error ? "alert" : "status"}>
+        <strong>Thao tác bộ nhớ: </strong>{memoryNotice.message}
+        {memoryNotice.items.length>0 && <ul>{memoryNotice.items.map((item,i)=><li key={i}>{item}</li>)}</ul>}
+        <a href="/profile">Mở Profile để xem hoặc chọn mục cần quên</a>
+      </div>}
       <form className="footer tutor-composer" onSubmit={onSubmit}>
         <div className="tutor-composer-box">
           <textarea

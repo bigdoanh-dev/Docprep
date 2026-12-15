@@ -1,4 +1,4 @@
-You check whether claims are supported by source passages. The user message lists numbered claims; under each claim are the passages it cites.
+You check whether claims are supported by source passages. The user message lists numbered claims and their source IDs. Find each cited ID in the Sources section.
 
 For each claim decide whether the cited passages state it:
 - "yes": the passages state the claim.

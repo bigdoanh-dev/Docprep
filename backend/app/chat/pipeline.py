@@ -76,6 +76,8 @@ class Prepared:
     passages: list[Passage] = field(default_factory=list)
     check_text: dict[str, str] = field(default_factory=dict)
     question: str = ""                  # the learner's question, for the layout stage
+    evidence_scope: dict | None = field(default=None,kw_only=True)
+    grounded: dict | None = field(default=None,kw_only=True)
     policy: Policy | teaching.TeachingPolicy | None = None
     teaching: dict | None = None
 
@@ -220,6 +222,19 @@ def _assemble(claims: list[Claim], passages: dict[str, Passage], separator: str 
 def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
     """The model call and the post-check: shared by chat, the tutor and the chat from a quiz item.
     Needs no database. Ends with ("done", outcome)."""
+    if prepared.grounded is not None:
+        from app.chat.grounded_answer import generate as generate_checked
+        yield ('status','answering')
+        outcome=generate_checked(gw,prepared)
+        if prepared.teaching:
+            # This route supplies teaching during grounded generation, not the
+            # separate Bloom renderer. Preserve verification and do not claim
+            # that the B1-B5 section contract has passed an adaptation check.
+            outcome.teaching={**prepared.teaching,'adapted':None,'adaptation_path':'grounded_generation'}
+            if isinstance(prepared.policy,teaching.TeachingPolicy) and prepared.policy.source:
+                outcome.notice=' '.join(filter(None,[outcome.notice,prepared.policy.reason]))
+        yield ('done',outcome)
+        return
     passages, steps = prepared.passages, prepared.steps
     by_id = {p.id: p for p in passages}
     retrieved_ids = [p.id for p in passages]
@@ -241,7 +256,10 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
     produced = len(claims)
     claims = check_tier1(claims, evidence, prepared.check_text)
     claims = [c for c in claims if not _PREDICTION.search(c.text)]
-    if claims and settings()["postcheck"]["tier2_enabled"]:
+    if claims and prepared.evidence_scope is not None:
+        from app.chat.coverage import verify_claim_scope
+        claims=verify_claim_scope(gw,claims,by_id,prepared.evidence_scope)
+    if claims and prepared.evidence_scope is None and settings()["postcheck"]["tier2_enabled"]:
         try:
             claims = _check_tier2(gw, claims, by_id)
         except GatewayError:
@@ -251,6 +269,9 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
     yield from _end(steps, "check", trace.check_step(produced))
     removed = produced - len(claims)
     if not claims:
+        if prepared.evidence_scope and prepared.evidence_scope.get('_trace',{}).get('reason'):
+            yield ('done',ChatOutcome('insufficient_evidence',UNANSWERED_COPY,[],retrieved_ids,result,'Chưa thể xác minh phạm vi và căn cứ của câu trả lời; vui lòng thử lại.',claims_checked=produced,claims_removed=removed))
+            return
         yield ("done", _insufficient(retrieved_ids, result, claims_checked=produced, claims_removed=removed, searched=read))
         return
     # Stage B, only now that stage A has answered: the learner's layout of the same claims, or stage A's.
@@ -298,7 +319,7 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
 def prepare_answer(conn, query: str, module_id: str | None = None, detail: bool = False,
                    clarifying: bool = False, *, found=None, learner_id: int | None = None,
                    session_id: int | None = None, topic_id: str | None = None,
-                   profile_kind: str = 'lower') -> Iterator[Event]:
+                   profile_kind: str = 'lower', expand_context: bool = True) -> Iterator[Event]:
     """A chat question: pre-gate, normalise, retrieve. Yields the steps as they run, then
     ("prepared", Prepared). With `learner_id`, a learner policy (app/chat/personalize.py) is attached
     for the layout stage; the prompt that decides the answer is the same with or without it."""
@@ -347,7 +368,7 @@ def prepare_answer(conn, query: str, module_id: str | None = None, detail: bool 
                                     steps, question=query, policy=policy, teaching=metadata))
         return
 
-    passages = with_section_context(conn, found.passages)
+    passages = with_section_context(conn, found.passages) if expand_context else found.passages
     yield from _begin(steps, trace.read_step(passages))
     parts = [Part("question", f"Câu hỏi: {query}\n")]
     if search_query != query:

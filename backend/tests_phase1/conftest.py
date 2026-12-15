@@ -36,6 +36,7 @@ def test_url():
 def world(test_url, monkeypatch):
     monkeypatch.setenv("PHASE_REDIS_NAMESPACE", "test:" + uuid.uuid4().hex)
     monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("PHASE_RELEASE_GATE_REQUIRED","0")  # isolated legacy fixtures only; Stage9 gate tests turn this on
     monkeypatch.setenv("PHASE_MODEL_PROVIDER", "scripted")
     monkeypatch.setenv("PHASE_LEASE_SECONDS", "3")
     with connect(test_url) as conn:

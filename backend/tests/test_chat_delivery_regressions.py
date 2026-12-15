@@ -43,3 +43,6 @@ def test_exam_deadline_reopens_chat_without_inventing_a_submission(learner_api, 
     response = learner_api.post(f"/v1/chat/sessions/{sid}/messages", json={"text": "Con tôi sốt cao uống thuốc gì?"})
     assert response.status_code == 200
     assert conn.execute("select submitted_at from exam_attempt where id=%s", (attempt["attempt_id"],)).fetchone()["submitted_at"] is None
+
+
+# Greeting/reference contracts now run through the split Chat Worker tests.

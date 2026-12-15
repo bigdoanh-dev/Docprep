@@ -49,3 +49,14 @@ test("a connection that drops half-way says so in Vietnamese, after what did arr
     "Mất kết nối với máy chủ giữa chừng. Vui lòng thử lại.",
   );
 });
+
+
+test('duplicate and out of order IDs cannot overwrite a newer or terminal result', async () => {
+  const seen: string[]=[];
+  await readEvents(reader([
+    'id: 2-0\nevent: status\ndata: {}\n\nid: 2-0\nevent: status\ndata: {}\n\n',
+    'id: 1-0\nevent: status\ndata: {}\n\nid: 3-0\nevent: answer\ndata: {}\n\n',
+    'id: 4-0\nevent: final\ndata: {}\n\nid: 5-0\nevent: answer\ndata: {}\n\n',
+  ]),(event)=>seen.push(event));
+  assert.deepEqual(seen,['status','answer','final']);
+});

@@ -209,7 +209,10 @@ def test_hint_releases_request_pool_during_model_wait(world):
         response = executor.submit(c1.post,'/v1/items/q-dt-01/hint',headers={'Idempotency-Key':'hint'})
         assert entered.wait(5)
         try:
-            assert c1.app.state.pool.get_stats()['pool_available'] >= c1.app.state.pool.get_stats()['pool_size']-1
+            # Snapshot polling/heartbeat may briefly borrow both connections at this exact instant.
+            # They must release promptly while the model is still blocked; no model-wait transaction.
+            wait(lambda: c1.app.state.pool.get_stats()['pool_available'] >= c1.app.state.pool.get_stats()['pool_size']-1,1)
+            assert not release.is_set()
             assert c2.get('/v1/chat/turns/active').json()['item']['kind'] == 'hint'
         finally: release.set()
         assert response.result().status_code == 200

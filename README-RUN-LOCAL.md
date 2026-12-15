@@ -138,3 +138,48 @@ Sau khi sửa frontend và muốn cập nhật bản giao diện tại cổng 18
 - Lượt này kiểm tra khởi động và đăng nhập; chưa chạy lại toàn bộ regression, luồng học/thi hay model AI thật.
 
 Xem thêm [kiến trúc Phase 1](docs/phase1/architecture.md) và [hướng dẫn bàn giao](docs/phase1/handover.md).
+
+## Bản merge local BE2 + Multi-turn Memory (15/12/2026)
+
+Bản local ghép `feat/multi-turn-memory-fixes` tại `e106116` vào BE2 tại `d9bd3d3`.
+Profile giữ cả **Hồ sơ năng lực** và **Bộ nhớ của tôi**. Chat vẫn dùng snapshot gắn với
+tài khoản và ưu tiên mức Bloom thấp hơn theo chủ đề; Router có thể giải tham chiếu
+câu nối tiếp trước khi bộ chọn hồ sơ xử lý câu đã làm rõ. API hồ sơ thuộc Business;
+API Nhớ/Quên thuộc Chat. Quyền cá nhân hóa phải khớp cả phiên bản consent lẫn policy.
+Neo câu hỏi nối tiếp của BE2 cũng kiểm tra hàng rào Quên và quyền của lượt nguồn;
+metadata cách giảng được bỏ khỏi kết quả bị thu hồi quyền, tránh đường đọc cũ dùng
+lại ngữ cảnh mà Memory đã chặn.
+
+Hai nhánh từng dùng revision `0022` cho hai schema khác nhau. Chuỗi merge chỉ giữ
+một revision `0022` của Memory, thêm `0022_reconcile_memory` trước `0023` để tạo các
+bảng Memory còn thiếu trên database BE2 cũ, và thêm `0029_teaching_profiles` sau
+Memory `0028` để bổ sung schema hồ sơ trên database Memory cũ. Các bước bổ sung
+không ghi đè hồ sơ hoặc tin nhắn. Khi nâng cấp môi trường thật, sao lưu database,
+chạy migration đến head, áp dụng lại `deploy/grants.sql` theo quy trình Phase 1 rồi
+khởi động các dịch vụ từ cùng phiên bản code. Không dùng stamp để thay migration.
+
+Mặc định Router/ContextPack và các bước Evidence AIv2 vẫn theo cờ cấu hình của nhánh;
+merge không tự bật chúng hoặc đổi provider AI. Luồng trả lời thường giữ renderer
+B1–B5 của BE2. Luồng grounded AIv2 nhận chính sách trong bước sinh đáp án, giữ các
+kiểm tra bằng chứng hiện có và không gắn `adapted=true` khi chưa qua kiểm tra bố cục
+của renderer B1–B5 riêng. Không coi metadata chọn Bloom là bằng chứng model đã giảng
+đúng năng lực.
+
+Kiểm thử nâng cấp hai nhánh nằm ở `backend/tests_merge/test_branch_upgrade.py`, yêu
+cầu database tạm riêng tên `merge_upgrade_test` qua `MERGE_MIGRATION_TEST_DATABASE_URL`.
+Các test này dựng lại schema của chính database tạm đó; không trỏ vào database demo.
+Bộ test Worker kết hợp Router, snapshot Bloom và commit Memory nằm ở
+`backend/tests_phase1/test_memory_teaching_merge.py`.
+
+Kiểm chứng bản merge local (các nhóm có ca trùng nhau, không cộng gộp):
+
+- Hồi quy `tests tests_phase1`: 1.700 đạt, 106 bỏ qua; 5 ca khác biệt test sau merge
+  đã sửa và chạy lại riêng, đạt 5/5. Các sửa gồm import trong test, định danh request,
+  tổng 68 API và ngân sách output Ollama được nhập từ nhánh Memory.
+- Nhóm mã mới nhất về hồ sơ, policy consent, Worker Router–Memory–Bloom và hợp đồng
+  grounded: 62 đạt. Nhóm Quên/thu hồi quyền liên quan đường đọc cũ: 5 đạt.
+- Nâng cấp từ BE2 `0022` và Memory `0028`: 2 đạt; schema sau ghép: 7 đạt.
+- ĐGNL: 72 đạt; frontend unit: 137 đạt; demo Node: 87 đạt; browser desktop/mobile: 4 đạt.
+- Build, lint và kiểm tra OpenAPI đã đồng bộ đều đạt. Các kiểm thử model dùng gateway
+  có kiểm soát; chưa đánh giá chất lượng với model thật. Không chạy migration lên
+  database demo hiện tại trong thao tác merge này.

@@ -43,7 +43,9 @@ def _view(request, conn, learner_id):
         row = None
     personal = consent.active(conn, learner_id, "personalization")
     return {**(row or {}), "imports_allowed": allowed,
-            "personalization_enabled": bool(personal and personal["version"] == settings()["consent"]["version"]),
+            "personalization_enabled": bool(personal and personal["version"] == settings()["consent"]["version"]
+                and personal.get('policy_version') == settings()['production_controls']['policy_version']
+                and settings()['personalization']['enabled']),
             "topics": routing_topics(row["profiles"] if row else None)}
 
 

@@ -222,6 +222,16 @@ def _install(conn, learner_id, clock, name='advanced'):
     return profiles
 
 
+def test_old_policy_grant_does_not_enable_teaching_or_profile_personalization(conn, learner, clock):
+    from app.api.teaching_profiles import _view
+    _install(conn, learner['id'], clock)
+    assert teaching.for_turn(conn, learner['id'], 'Độ nhạy?')[1].bloom == 'B2'
+    conn.execute("update consent_record set policy_version='previous-policy' where learner_id=%s and kind='personalization'",
+                 (learner['id'],))
+    assert teaching.for_turn(conn, learner['id'], 'Độ nhạy?')[1] is None
+    assert not _view(None, conn, learner['id'])['personalization_enabled']
+
+
 def test_database_context_is_owned_consent_gated_and_does_not_infer_from_legacy_answers(conn, learner, clock):
     _install(conn, learner['id'], clock)
     routing, policy, query = teaching.for_turn(conn, learner['id'], 'Độ nhạy?')

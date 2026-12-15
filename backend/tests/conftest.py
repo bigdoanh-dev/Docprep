@@ -191,8 +191,8 @@ def _issue(subject_type: str, subject_id: int, now) -> dict:
 def _give_service_consent(conn, learner_id: int, now) -> None:
     from app.config import settings
 
-    conn.execute("insert into consent_record(learner_id, kind, version, given_at) values (%s, 'service', %s, %s)",
-                 (learner_id, settings()["consent"]["version"], now))
+    from app.repo.consent import give
+    give(conn,learner_id,'service',settings()['consent']['version'],now)
 
 
 def _add_staff(conn, role: str, n: int = 1) -> int:

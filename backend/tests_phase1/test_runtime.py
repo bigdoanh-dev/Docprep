@@ -47,8 +47,10 @@ def test_partition_and_no_business_gateway():
     assert "/v1/items/{question_id}/hint" in chat
     assert not hasattr(b.state, "model_slots") and not hasattr(b.state, "worker")
     merged = combined_openapi()
-    assert sum(len(v) for v in merged["paths"].values()) == 63
+    assert sum(len(v) for v in merged["paths"].values()) == 68
     assert '/v1/me/teaching-profile' in business and '/v1/me/teaching-profile' not in chat
+    assert '/v1/chat/memory' in chat and '/v1/chat/memory' not in business
+    assert '/v1/chat/memory/forget' in chat and '/v1/chat/memory/forget' not in business
     assert not any(path in business and set(business[path]) & set(chat[path]) for path in chat)
     assert "/v1/auth/login" in business and "/v1/auth/login" not in chat
 
@@ -239,5 +241,7 @@ def test_redis_restart_rebuild_and_event_expiry(world):
     wait(lambda: coord.ready())
     coord.purge(tid)
     expired = c2.get(f"/v1/chat/turns/{tid}/events", headers={"Last-Event-ID": "1-0"})
-    assert expired.status_code == 410
+    # Redis retention no longer determines replay availability: PostgreSQL is authoritative.
+    assert expired.status_code == 200
+    assert parse(expired)[-1][0] == 'final'
     assert c2.get(f"/v1/chat/turns/{tid}").json()["result"]["final"]["message_id"]

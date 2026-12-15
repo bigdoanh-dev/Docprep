@@ -78,6 +78,7 @@ export type TurnView = {
   helpful: boolean | null;
   understood: boolean | null;
   error: string | null;
+  errorCode?: string;
   mode: string | null;
   followUps: string[];
 };
@@ -107,8 +108,10 @@ export function startTurn(): TurnView {
 
 /** The view after one event of the answer stream. An event this module does not know changes nothing. */
 export function applyEvent(view: TurnView, event: string, data: any): TurnView {
+  if ((view.phase === 'done' || view.phase === 'failed') &&
+      ['status','step','answer','final'].includes(event)) return view;
   if (event === "status") {
-    return data.status === "queued"
+    return ['queued','accepted'].includes(data.status)
       ? { ...view, phase: "queued", position: data.position ?? null }
       : { ...view, phase: "working", position: null };
   }
@@ -141,7 +144,7 @@ export function applyEvent(view: TurnView, event: string, data: any): TurnView {
   }
   if (event === "final") {
     if (data.error || (data.turn_status && data.turn_status !== "completed"))
-      return failTurn(view, data.error?.message_vi ?? "Lượt AI đã dừng.");
+      return failTurn(view, data.error?.message_vi ?? "Lượt AI đã dừng.", data.error?.code);
     return {
       ...view,
       phase: "done",
@@ -161,14 +164,19 @@ export function applyEvent(view: TurnView, event: string, data: any): TurnView {
 }
 
 /** The stream stopped before its end: say so, and leave no step spinning. */
-export function failTurn(view: TurnView, message: string): TurnView {
+export function failTurn(view: TurnView, message: string, code?: string): TurnView {
   return {
     ...view,
     phase: "failed",
     position: null,
     error: message,
+    errorCode: code ?? view.errorCode,
     steps: view.steps.map((s) => ({ ...s, status: "done" })),
   };
+}
+
+export function canRetryTurn(view: TurnView): boolean {
+  return view.errorCode !== 'mandatory_nli_model_not_qualified';
 }
 
 /** An answer of the history, shown as it was when it was given. */
@@ -199,4 +207,9 @@ export function chipLabel(view: TurnView): string | null {
   if (view.summary)
     return `Đã tra ${view.summary.sources} nguồn · kiểm tra ${view.summary.claims_checked} nhận định`;
   return view.steps.length ? view.steps[view.steps.length - 1].label_vi : null;
+}
+
+/** Teaching actions need an evidence-backed answer, not a greeting/history acknowledgement. */
+export function hasKnowledgeEvidence(view: TurnView): boolean {
+  return view.state === 'answered' && view.citations.length > 0 && (view.summary?.claims_checked ?? 0) > 0;
 }

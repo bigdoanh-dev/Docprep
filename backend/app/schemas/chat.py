@@ -1,6 +1,7 @@
 """Hỏi đáp: sessions, the answer stream and its events, sources, suggestions."""
 from datetime import date, datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
 
@@ -28,9 +29,9 @@ _TRACE = {"sources": 1, "claims_checked": 1, "claims_removed": 0}
 
 
 class NewChatSession(RequestSchema):
-    title: str | None = None
-    module_id: str | None = Field(default=None, description="Limit retrieval to one học phần.")
-    question_id: str | None = Field(default=None, description="Open the chat from a quiz item.")
+    title: str | None = Field(default=None, max_length=200)
+    module_id: str | None = Field(default=None, min_length=1, max_length=80, description="Limit retrieval to one học phần.")
+    question_id: str | None = Field(default=None, min_length=1, max_length=120, description="Open the chat from a quiz item.")
 
     model_config = with_example({"title": None, "module_id": None, "question_id": None})
 
@@ -59,13 +60,14 @@ class ChatSessionList(Schema):
 
 
 class NewChatMessage(RequestSchema):
-    text: str
+    text: str = Field(min_length=1, max_length=8000)
     topic_id: str | None = Field(default=None, min_length=1, max_length=160, description='Manual topic override; omitted/auto uses keyword routing.')
     profile_kind: Literal['lower', 'learning', 'mock_exam'] = 'lower'
+    client_message_id: UUID | None = Field(default=None, description='Stable UUID per logical message; reuse on network retry.')
     mode: TutorMode = 'auto'
     detail: bool = Field(default=False, description='"Giải thích thêm": the same question, asked for more detail.')
     clarifies_message_id: int | None = Field(
-        default=None, description="Set when this message answers a needs_clarification message.")
+        default=None, gt=0, description="Set when this message answers a needs_clarification message.")
 
     model_config = with_example({
         "text": "Vắc xin viêm gan B mũi sơ sinh tiêm khi nào?", "detail": False, "clarifies_message_id": None})
@@ -112,7 +114,7 @@ class ChatSuggestion(Schema):
 
 class StatusEvent(Schema):
     """SSE event `status`."""
-    status: Literal["queued", "answering", "checking_sources", "retrieving"]
+    status: Literal["queued", "accepted", "context_resolving", "retrieving", "reranking", "evidence_checking", "generating", "verifying", "answering", "checking_sources"]
     turn_id: str | None = None
     position: int | None = Field(default=None, description="Place in the queue; only with status queued.")
 
@@ -131,7 +133,7 @@ class StepEvent(Schema):
 
 
 class AnswerEvent(Schema):
-    """SSE event `answer`: the text, released only after the post-check."""
+    """SSE event `answer`: the text, released only after post-check and durable terminal commit."""
     text: str
     format: AnswerFormat = "text"
     citations: list[Citation] = []
@@ -140,14 +142,33 @@ class AnswerEvent(Schema):
     model_config = with_example({"text": _ANSWER_TEXT, "format": "text", "citations": [_CITATION], "notice": None})
 
 
+class EvidenceAspectCoverage(Schema):
+    aspect_id: str
+    status: Literal['supported','partially_supported','missing','conflicting','unusable']
+    evidence_ids: list[str]
+    reason: str
+    independent: bool
+
+
 class FinalEvent(Schema):
     """SSE event `final`: always the last event of the stream."""
+    @classmethod
+    def __get_pydantic_json_schema__(cls, core_schema, handler):
+        schema=handler.resolve_ref_schema(super().__get_pydantic_json_schema__(core_schema,handler))
+        schema['required']=[k for k in schema.get('required',[]) if k not in ('evidence_status','evidence_coverage','answer_verification')]
+        return schema
+
     state: ChatState | None
     mode: TutorMode | None = None
     message_id: int | None
     turn_id: str | None = None
     turn_status: Literal['completed', 'failed', 'cancelled', 'interrupted'] | None = None
     error: dict | None = None
+    trace_id: str | None = None
+    answer_verification: dict | None = Field(default=None, description='Checked-answer summary; draft medical text is never streamed.')
+    evidence_status: Literal['full','partial','insufficient','conflicting'] | None = None
+    evidence_coverage: list[EvidenceAspectCoverage] = Field(default_factory=list, description='Per-aspect published evidence verdict; conversation memory is not corpus evidence.')
+    source_references: list[dict] = Field(default_factory=list, description='Pinned release, document revision and section anchor for checked citations.')
     format: AnswerFormat = "text"
     trace_summary: TraceSummary | None = None
     clarify_options: list[ClarifyOption] = []

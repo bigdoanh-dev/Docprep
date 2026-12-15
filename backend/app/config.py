@@ -54,10 +54,10 @@ def app_mode(value: str | None = None) -> str:
 
 
 def model_provider() -> str:
-    """A scripted model must be an explicit local choice, never a production fallback."""
+    """A scripted or local dev/test model must be an explicit choice, never a production fallback."""
     value = env("MODEL_PROVIDER", "anthropic")
-    if value not in ("scripted", "anthropic"):
-        raise RuntimeError("MODEL_PROVIDER must be scripted or anthropic")
-    if value == "scripted":
-        require_dev_env("MODEL_PROVIDER=scripted")
+    if value not in ("scripted", "anthropic", "ollama", "google"):
+        raise RuntimeError("MODEL_PROVIDER must be scripted, anthropic, ollama, or google")
+    if value in ("scripted", "ollama", "google"):
+        require_dev_env(f"MODEL_PROVIDER={value}")
     return value

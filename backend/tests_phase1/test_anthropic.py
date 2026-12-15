@@ -50,7 +50,7 @@ def gateway(messages):
     return HostedGateway(OLLAMA, HOSTED, client=client, transport=httpx.MockTransport(tags)), client
 
 
-def test_answer_goes_to_the_hosted_model_with_fallback_and_no_retry_owner():
+def test_answer_goes_to_the_hosted_model_without_implicit_fallback_or_retry_owner():
     messages = FakeMessages(reply())
     gw, client = gateway(messages)
     result = gw.complete('answer', 'system', [{'role': 'user', 'content': 'question'}], 'answer-v1')
@@ -59,7 +59,7 @@ def test_answer_goes_to_the_hosted_model_with_fallback_and_no_retry_owner():
     sent = messages.calls[0]
     assert sent['model'] == 'claude-opus-5-5' and sent['system'] == 'system'
     assert sent['messages'] == [{'role': 'user', 'content': 'question'}]
-    assert sent['output_config'] == {'effort': 'medium'} and sent['betas'] == [FALLBACK_BETA] and sent['fallbacks'] == 'default'
+    assert sent['output_config'] == {'effort': 'medium'} and 'betas' not in sent and 'fallbacks' not in sent
     assert 'thinking' not in sent and 'temperature' not in sent
     assert client.timeouts == [30]
 

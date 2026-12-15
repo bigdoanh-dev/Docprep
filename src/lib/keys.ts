@@ -15,3 +15,10 @@ export function newKey(
   const bytes = source.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** A UUID that works on both localhost and a phone using the LAN dev server. */
+export function newClientMessageId(): string {
+  const key = newKey();
+  if (key.includes("-")) return key;
+  return `${key.slice(0, 8)}-${key.slice(8, 12)}-4${key.slice(13, 16)}-8${key.slice(17, 20)}-${key.slice(20)}`;
+}

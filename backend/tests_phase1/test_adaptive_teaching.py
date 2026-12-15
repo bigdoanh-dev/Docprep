@@ -1,6 +1,7 @@
 """Real queue/worker, Business writes, Chat reads and stores the teaching decision."""
 import json
 import re
+from uuid import uuid4
 from pathlib import Path
 
 import psycopg
@@ -51,7 +52,7 @@ def test_worker_uses_lower_B2_and_retains_decision_in_history_and_durable_snapsh
         return json.dumps({'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', text, re.M)]})
     fake.responses = reply
     sid = chat.post('/v1/chat/sessions', json={}).json()['id']
-    response = chat.post(f'/v1/chat/sessions/{sid}/messages', json={'text': 'Vắc xin viêm gan B mũi sơ sinh tiêm khi nào?'})
+    response = chat.post(f'/v1/chat/sessions/{sid}/messages', json={'text': 'Vắc xin viêm gan B mũi sơ sinh tiêm khi nào?', 'client_message_id': str(uuid4())})
     events = parse(response)
     final = events[-1][1]
     assert final['state'] == 'answered', events
@@ -75,7 +76,7 @@ def test_worker_clarifies_multiple_topics_before_any_model_call(world):
         lid = conn.execute("select id from learner where pseudonym_id='HV-DEMO-001'").fetchone()['id']
         consent.give(conn, lid, 'personalization', settings()['consent']['version'], utcnow())
     sid = chat.post('/v1/chat/sessions', json={}).json()['id']
-    response = chat.post(f'/v1/chat/sessions/{sid}/messages', json={'text': 'Độ nhạy và lịch tiêm?'})
+    response = chat.post(f'/v1/chat/sessions/{sid}/messages', json={'text': 'Độ nhạy và lịch tiêm?', 'client_message_id': str(uuid4())})
     final = parse(response)[-1][1]
     assert final['state'] == 'needs_clarification' and not fake.calls
     assert {c['topic_id'] for c in final['clarify_options']} == {'sang-loc', 'tiem-chung'}

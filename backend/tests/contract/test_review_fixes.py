@@ -124,7 +124,10 @@ def test_every_response_field_is_required(method, path, route):
 def test_event_fields_are_required():
     for name in ("StatusEvent", "StepEvent", "AnswerEvent", "FinalEvent"):
         schema = SPEC["components"]["schemas"][name]
-        assert set(schema["required"]) == set(schema["properties"]), name
+        # Stage6/7 metadata is additive: legacy finals may omit only these fields.
+        optional = {"evidence_status", "evidence_coverage", "answer_verification"} if name == "FinalEvent" else set()
+        assert set(schema["required"]) == set(schema["properties"]) - optional, name
+        assert optional <= set(schema["properties"])
 
 
 def test_no_model_is_split_into_input_and_output_variants():

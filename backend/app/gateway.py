@@ -30,10 +30,18 @@ class ModelResult:
     latency_ms: int
     cost: float | None
     from_cache: bool
+    timings: dict | None = None
 
 
 class GatewayError(Exception):
     pass
+
+
+class ModelOutputTruncated(GatewayError):
+    """Acknowledged capped completion. Metadata is retained without draft text."""
+    def __init__(self, usage=None):
+        super().__init__('model_output_truncated')
+        self.usage = usage
 
 
 class ModelUnavailable(Exception):

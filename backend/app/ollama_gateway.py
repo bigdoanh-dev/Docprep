@@ -17,8 +17,9 @@ from urllib.parse import urlsplit
 import httpx
 from dotenv import dotenv_values
 from app.config import BACKEND_DIR
-from app.gateway import GatewayError, ModelResult
+from app.gateway import GatewayError, ModelResult, ModelOutputTruncated
 from app.privacy import validate_prompt
+from app.chat import production
 
 
 class ModelCallUncertain(GatewayError):
@@ -62,6 +63,7 @@ class EmbeddingResult:
     model: str
     revision: str
     latency_ms: int
+    timings: dict | None = None
 
 
 class OllamaGateway:
@@ -134,16 +136,55 @@ class OllamaGateway:
         return asyncio.run(self._request(path, body, budget))
 
     def complete(self, task, system, messages, prompt_version, *, deadline=None):
-        if task not in ('answer', 'tutor', 'hint', 'quiz_chat', 'check', 'render', 'rerank', 'content_tag'):
+        if task not in ('answer', 'tutor', 'hint', 'quiz_chat', 'check', 'render', 'rerank', 'content_tag', 'router', 'aspect_rerank', 'evidence_verify', 'evidence_scope', 'grounded_answer', 'conditional_nli', 'grounded_repair'):
             raise GatewayError('model_role_not_configured')
         validate_prompt(system, messages)
         revision = self.revisions(fresh=True)[self.cfg.generator]
         body = {'model': self.cfg.generator, 'stream': False, 'think': False,
                 'messages': [{'role': 'system', 'content': system}, *messages],
-                'format': 'json', 'options': {'temperature': .2, 'num_ctx': self.cfg.context}}
+                'format': 'json', 'options': {'temperature': .2, 'num_ctx': self.cfg.context, 'num_predict': production.config()['default_output_tokens']}}
         if task == 'render':
-            # Teaching JSON repeats evidence IDs intentionally (notably Qwen3.5).
+            # Bloom teaching JSON intentionally repeats evidence IDs.
             body['options'].update(temperature=0, presence_penalty=0, frequency_penalty=0, repeat_penalty=1)
+        if task == 'router':
+            from app.chat.router import config
+            from app.chat.router import json_schema
+            try:route_input=json.loads(messages[-1]['content'])
+            except (ValueError,IndexError,KeyError):route_input=None
+            body['format']=json_schema(route_input)
+            body['options'].update(temperature=0, num_predict=config()['max_output_tokens'])
+            import os
+            seed=os.environ.get('PHASE_ROUTER_SAMPLING_SEED')
+            if seed is not None and os.environ.get('APP_ENV') in ('dev','test'):
+                if not seed.isdigit() or int(seed)>2147483647:raise GatewayError('invalid_router_seed')
+                body['options']['seed']=int(seed)
+        if task=='aspect_rerank':
+            from app.chat.aspect_rerank import schema
+            from app.chat.evidence_policy import config
+            try:context=json.loads(messages[-1]['content'])
+            except (ValueError,IndexError,KeyError):context=None
+            body['format']=schema(context);body['options'].update(temperature=0,num_predict=config()['output_tokens'])
+        if task=='evidence_verify':
+            from app.chat.coverage import schema,config
+            try:context=json.loads(messages[-1]['content'])
+            except (ValueError,IndexError,KeyError):context=None
+            body['format']=schema(context);body['options'].update(temperature=0,num_predict=config()['output_tokens'])
+        if task=='evidence_scope':
+            from app.chat.coverage import scope_schema,config
+            try:context=json.loads(messages[-1]['content'])
+            except (ValueError,IndexError,KeyError):context=None
+            body['format']=scope_schema(context);body['options'].update(temperature=0,num_predict=config()['scope_output_tokens'])
+        if task=='answer':
+            from app.chat import coverage
+            if coverage.enabled():body['options']['num_predict']=coverage.config()['generator_reserve']
+        if task in ('grounded_answer','grounded_repair','conditional_nli'):
+            from app.chat import grounded_answer as grounded
+            try:context=json.loads(messages[-1]['content'])
+            except (ValueError,IndexError,KeyError):context=None
+            if task=='grounded_repair' and isinstance(context,dict):context=context.get('input')
+            body['format']=grounded.nli_schema(context) if task=='conditional_nli' else grounded.draft_schema(context)
+            body['options'].update(temperature=0,num_predict=grounded.config()['nli_output_tokens' if task=='conditional_nli' else 'output_tokens'])
+        body['options']['num_predict']=min(body['options']['num_predict'],production.config()['default_output_tokens'])
         started = time.monotonic()
         data = self._call('/api/chat', body, deadline)
         if data.get('model') is not None and model_name(str(data['model'])) != model_name(self.cfg.generator):
@@ -154,9 +195,15 @@ class OllamaGateway:
         def count(key):
             value = data.get(key)
             return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
-        return ModelResult(text, f'{self.cfg.generator}@{revision}', prompt_version,
+        truncated = data.get('done_reason') == 'length'
+        result = ModelResult('' if truncated else text, f'{self.cfg.generator}@{revision}', prompt_version,
                            count('prompt_eval_count'), count('eval_count'),
-                           int((time.monotonic() - started) * 1000), None, False)
+                           int((time.monotonic() - started) * 1000), None, False,
+                           {name:(count(key)/1000000 if count(key) is not None else None) for name,key in
+                            [('load_ms','load_duration'),('prompt_eval_ms','prompt_eval_duration'),('generation_ms','eval_duration')]})
+        if truncated:
+            raise ModelOutputTruncated(result)
+        return result
 
     def embed(self, texts, *, deadline=None):
         if not texts or len(texts) > 32 or any(not isinstance(t, str) or not t.strip() for t in texts):
@@ -178,4 +225,5 @@ class OllamaGateway:
             if len(vector) != dimension or not norm or not math.isfinite(norm):
                 raise GatewayError('embedding_shape_invalid')
             normalised.append([v / norm for v in vector])
-        return EmbeddingResult(normalised, self.cfg.embedding, revision, int((time.monotonic() - started) * 1000))
+        return EmbeddingResult(normalised, self.cfg.embedding, revision, int((time.monotonic() - started) * 1000),
+            {'load_ms': data['load_duration']/1000000 if isinstance(data.get('load_duration'),int) and not isinstance(data.get('load_duration'),bool) and data['load_duration']>=0 else None})

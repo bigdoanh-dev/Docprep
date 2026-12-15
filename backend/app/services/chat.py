@@ -95,6 +95,10 @@ def _own_session(conn, learner: dict, session_id: int) -> dict:
 
 
 def list_messages(conn, learner: dict, session_id: int, cursor: str | None, limit: int, *, with_modes=False) -> dict:
+    from app.repo import turns
+    turns.lock_learner(conn,learner['id'])
+    from app.repo import consent
+    consent.snapshot(conn,learner['id'])
     _own_session(conn, learner, session_id)
     after_id = 0
     if cursor is not None:
@@ -104,7 +108,21 @@ def list_messages(conn, learner: dict, session_id: int, cursor: str | None, limi
         after_id = value
     rows = repo.messages(conn, session_id, after_id, limit + 1)
     page = rows[:limit]
-    suggested = suggestions.of_messages(conn, [m["id"] for m in page])
+    # The history endpoint must enforce the same read policy as SSE/snapshot.
+    from app.repo import turns
+    linked=conn.execute('select t.* from ai_turn t join chat_message m on m.ai_turn_id=t.id where m.id=any(%s) and m.role=\'assistant\'',
+                        ([m['id'] for m in page],)).fetchall()
+    blocked=set()
+    for turn in linked:
+        try:turns.authorize_result(conn,turn)
+        except ApiError:blocked.add(str(turn['id']))
+    if blocked:
+        ids={x['id'] for x in conn.execute('select id from chat_message where ai_turn_id=any(%s::uuid[]) and role=\'assistant\'',(list(blocked),))}
+        for m in page:
+            if m['id'] in ids:
+                m.update(text='Kết quả không còn khả dụng do quyền hoặc nguồn đã thay đổi.',citations=[],
+                         trace=[],notice='result_unavailable',clarify_options=[],searched=[],nearest_chapter=None,teaching=None)
+    suggested = suggestions.of_messages(conn, [m["id"] for m in page if m.get('notice')!='result_unavailable'])
     items = [{**m, "citations": m["citations"] or [], "clarify_options": m["clarify_options"] or [],
               "searched": m["searched"] or [], "suggestions": suggested.get(m["id"], []), "trace": m["trace"] or [],
               "trace_summary": _summary(m["citations"] or [], m["claims_checked"], m["claims_removed"])} for m in page]
@@ -144,6 +162,8 @@ def begin_turn(conn, learner: dict, session_id: int, text: str, detail: bool, no
     Runs in the request's transaction, which is committed before the answer stream starts.
     A message that says it clarifies another must name an answer of this session that asked back."""
     session = _own_session(conn, learner, session_id)
+    if session['module_id'] and content.module(conn, session['module_id']) is None:
+        raise ApiError(404, 'module_not_found', 'Không tìm thấy học phần.')
     if clarifies_message_id is not None:
         asked_back = repo.answer_in_session(conn, session_id, clarifies_message_id)
         if asked_back is None:
@@ -152,10 +172,10 @@ def begin_turn(conn, learner: dict, session_id: int, text: str, detail: bool, no
             raise ApiError(422, "not_a_clarification", "Tin nhắn này không phải là câu hỏi lại.")
     if session["title"] is None and not detail:
         repo.set_title(conn, session_id, text[:TITLE_LENGTH])
-    repo.add_message(conn, session_id, "user", DETAIL_TEXT if detail else text, now,
+    user_message_id = repo.add_message(conn, session_id, "user", DETAIL_TEXT if detail else text, now,
                      clarifies_message_id=clarifies_message_id)
     events.record(conn, learner["pseudonym_id"], "chat_turn", now, ref_type="chat_session", ref_id=session_id)
-    return session
+    return {**session,'user_message_id':user_message_id}
 
 
 def begin_explain(conn, learner: dict, question_id: str, now: datetime) -> tuple[int, dict, str | None]:

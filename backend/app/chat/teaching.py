@@ -201,6 +201,7 @@ def for_turn(conn, learner_id, question, *, session_id=None, topic_id=None, prof
     from app.repo import consent, teaching_profiles
     personal = consent.active(conn, learner_id, "personalization") if learner_id is not None else None
     enabled = bool(personal and personal["version"] == settings()["consent"]["version"]
+                   and personal.get('policy_version') == settings()['production_controls']['policy_version']
                    and settings()['personalization']['enabled'])
     row = teaching_profiles.get(conn, learner_id) if enabled else None
     if row and row["source"] == "imported_demo" and app_env() not in ("dev", "test"):
@@ -208,11 +209,27 @@ def for_turn(conn, learner_id, question, *, session_id=None, topic_id=None, prof
     profiles = row["profiles"] if row else None
     previous = None
     if session_id and learner_id:
-        last = conn.execute("""select m.teaching,m.state from chat_message m join chat_session s on s.id=m.session_id
+        last = conn.execute("""select m.teaching,m.state,m.ai_turn_id from chat_message m join chat_session s on s.id=m.session_id
             join learner l on l.pseudonym_id=s.learner_pid
             where m.session_id=%s and l.id=%s and m.role='assistant'
             order by m.id desc limit 1""", (session_id, learner_id)).fetchone()
         previous = last['teaching'].get('routing') if last and last['state'] == 'answered' and last['teaching'] else None
+        if previous:
+            from app.repo import memory_control, turns
+            from app.errors import ApiError
+            source = last['ai_turn_id']
+            if source:
+                original = turns.get(conn, source)
+                if not original or str(source) not in memory_control.visible_ids(conn, learner_id, [source]):
+                    previous = None
+                else:
+                    try:
+                        turns.authorize_result(conn, original)
+                    except ApiError:
+                        previous = None
+            elif memory_control.revision(conn, learner_id):
+                # Unlinked legacy anchors cannot prove that they survived Forget.
+                previous = None
     source_rule = next((r for r in rules()['topics'] if r['scope'] == scope_hint), None)
     source_choices = choices(source_rule, profiles) if source_rule else []
     if len(source_choices) == 1:
