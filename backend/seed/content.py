@@ -210,6 +210,18 @@ def write_content(conn, content: dict, blueprint: dict, reviewers: tuple[int, in
         for p in d["passages"]:
             context = " ".join(x for x in (d["title"], p.get("chapter"), p.get("section")) if x)
             text = p["text"].strip()
+            # A local demo snapshot keeps these source IDs for quiz citations.
+            # Repeatable seeding may reuse identical published content, never edit it.
+            published = conn.execute("select * from passage where id=%s and release_id is not null", (p['id'],)).fetchone()
+            if published:
+                wanted = {'document_id': d['id'], 'chapter': p.get('chapter'), 'section': p.get('section'),
+                    'page_start': p.get('page'), 'page_end': p.get('page_end', p.get('page')),
+                    'article': p.get('article'), 'competency_code': p['competency_code'], 'text': text,
+                    'text_unaccented': unaccent(text), 'corpus_version': corpus,
+                    'context': context, 'context_unaccented': unaccent(context)}
+                if any(published[key] != value for key, value in wanted.items()):
+                    raise ValueError(f"Published seed passage {p['id']} differs; publish a new source version.")
+                continue
             conn.execute(
                 """insert into passage(id, document_id, chapter, section, page_start, page_end, article,
                    competency_code, text, text_unaccented, corpus_version, context, context_unaccented)

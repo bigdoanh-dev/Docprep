@@ -40,6 +40,76 @@ def invoke(q,p,pack=None):
     return result,gw
 
 
+@pytest.mark.parametrize('framing',[
+    'dựa trên nguồn trong thư viện',
+    'dựa trên tài liệu trong thư viện',
+    'theo nguồn tài liệu của thư viện',
+])
+def test_library_explanation_keeps_source_framing_out_of_entity_name(framing):
+    from app.chat.reference_resolver import named
+    subject='Bệnh truyền nhiễm có nguy cơ gây dịch'
+    q=f'Giải thích {subject} {framing}.'
+    assert named(q)==[subject]
+    d,g=invoke(q,plan_for(q,(subject,)))
+    assert d.plan is not None and len(g.calls)==1
+    assert d.plan.original_question==q and d.plan.resolved_question==q
+    validate(d.plan,q,pack_for(q))
+    # Removing framing must not authorize another, unmentioned subject.
+    d,_=invoke(q,plan_for(q,('methanol',)))
+    assert d.plan is None
+
+
+def test_source_framing_extraction_preserves_quoted_titles_and_conditions():
+    from app.chat.reference_resolver import named
+    subject='Bệnh truyền nhiễm có nguy cơ gây dịch'
+    q=f'Giải thích {subject} dựa trên nguồn trong thư viện khi không áp dụng cho trẻ dưới 5 tuổi.'
+    assert named(q)==[subject]
+    plan=plan_for(q,(subject,))
+    plan['search_queries'][0]['text']+= ' khi không áp dụng cho trẻ dưới 5 tuổi'
+    d,_=invoke(q,plan)
+    assert d.plan and 'không áp dụng cho trẻ dưới 5 tuổi' in d.plan.resolved_question
+    plan['search_queries'][0]['text']=subject
+    d,_=invoke(q,plan)
+    assert d.plan is None
+    title='Học tập dựa trên nguồn trong thư viện'
+    assert named(f'Giải thích “{title}”.')==[title]
+    assert named('Giải thích nguồn lây trong bệnh truyền nhiễm.')==['nguồn lây trong bệnh truyền nhiễm']
+
+
+def test_query_paraphrase_restores_only_grounded_name_without_model_retry():
+    q='Vắc xin viêm gan B mũi sơ sinh tiêm khi nào?'
+    name='Vắc xin viêm gan B mũi sơ sinh'
+    p=plan_for(q,(name,))
+    p['search_queries'][0]['text']='thời điểm tiêm vắc xin viêm gan B cho trẻ sơ sinh'
+    d,g=invoke(q,p)
+    assert d.plan and len(g.calls)==1
+    assert name in d.plan.search_queries[0].text
+    assert 'grounded_query_entity_names_restored' in d.trace['metadata_repairs']
+    validate(d.plan,q,pack_for(q))
+
+
+def test_query_repair_does_not_hide_missing_axis_or_unsupported_entity():
+    q='Dengue có triệu chứng gì?'
+    p=plan_for(q,axes=('triệu chứng',))
+    p['search_queries'][0]['text']='khái niệm'
+    d,g=invoke(q,p)
+    assert d.plan is None
+    p=plan_for(q,('methanol',))
+    p['search_queries'][0]['text']='khái niệm'
+    d,g=invoke(q,p)
+    assert d.plan is None
+
+
+def test_query_name_repair_still_enforces_query_token_budget(monkeypatch):
+    q='Vắc xin viêm gan B mũi sơ sinh tiêm khi nào?'
+    p=plan_for(q,('Vắc xin viêm gan B mũi sơ sinh',))
+    p['search_queries'][0]['text']='thời điểm'
+    cfg=router.config()
+    monkeypatch.setattr(router,'config',lambda:{**cfg,'query_token_budget':context_pack.tokenizer().count('thời điểm')})
+    d,g=invoke(q,p)
+    assert d.plan is None and len(g.calls)==2
+
+
 @pytest.mark.parametrize('questions,q,ref,name,intent',[
     (['Dengue là gì?','Tăng huyết áp là gì?'],'Quay lại bệnh đầu tiên.','T1','Dengue','follow_up'),
     (['Dengue là gì?','Tăng huyết áp là gì?','Ngộ độc cấp là gì?'],'Quay lại bệnh đầu tiên.','T1','Dengue','follow_up'),
@@ -89,7 +159,7 @@ def test_schema_repair_is_bounded_and_standalone_invalid_is_technical_failure():
 
 def test_unresolved_ambiguous_context_asks_clarification_never_raw_retrieval():
     q='Bệnh đó có biến chứng gì?';p=plan_for(q)
-    d,g=invoke(q,p);assert d.terminal=='needs_clarification' and d.plan is None and len(g.calls)==2
+    d,g=invoke(q,p);assert d.terminal=='needs_clarification' and d.plan is None and not g.calls
 
 
 def test_intent_drift_and_extra_knowledge_cannot_take_fast_path():
@@ -161,7 +231,9 @@ def test_pending_clarification_new_topic_and_both_entities():
 
 
 def test_clarification_has_no_retrieval_and_bounded_output():
-    q='Bệnh đó là gì?';p=plan_for(q,entities=(),intent='clarification')
+    # Bare pronouns still exercise untrusted model output validation. Typed
+    # empty-history references now clarify before any model call.
+    q='Nó là gì?';p=plan_for(q,entities=(),intent='clarification')
     p.update(needs_clarification=True,clarification_question='Bạn muốn hỏi bệnh nào?',retrieval_required=False,required_aspects=[],search_queries=[])
     d,g=invoke(q,p);assert d.terminal=='needs_clarification' and d.plan and not d.plan.search_queries
     p['search_queries']=[{'text':'Dengue','aspect_ids':['a1']}]

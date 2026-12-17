@@ -35,10 +35,10 @@ def paused(world, monkeypatch):
     return world, learner, sid
 
 
-def submit(paused, *, key=None, cid=None, text=QUESTION, sid=None):
+def submit(paused, *, key=None, cid=None, text=QUESTION, sid=None, mode='auto'):
     world, learner, session_id = paused
     c = world[1][0]
-    body = NewChatMessage(text=text, client_message_id=cid).model_dump(mode='json')
+    body = NewChatMessage(text=text, client_message_id=cid, mode=mode).model_dump(mode='json')
     body['session_id'] = sid or session_id
     with connect(world[3]) as conn:
         return _submit(SimpleNamespace(app=c.app), conn, learner, utcnow(), 'chat',

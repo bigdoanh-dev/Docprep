@@ -28,7 +28,10 @@ def facts(q,pack):
     hr=history_request(q)
     implicit_explanation=explanation_followup(q) and not pack.data.get('pending_clarification')
     c=rr.correction(q);ordinal=rr.ordinal_request(q);comparison=rr.comparison_references(q,pack);r=comparison or rr.resolve(q,pack);names=rr.named(q);refs=[];kind='explicit';locked=bool(names)
-    if ordinal or comparison:
+    pointer=rr.demonstrative(q,pack)
+    if pointer['requested']:
+        kind='demonstrative';locked=pointer['certain'];names=pointer['entities'];refs=pointer['turn_aliases']
+    elif ordinal or comparison:
         kind=r['kind'];locked=r['certain'];names=list(dict.fromkeys(names+r['entities'])) if re.match(r'^(?:lập bảng )?so sánh',q,re.I) else r['entities'];refs=r['turn_aliases']
         if not set(refs)<=set(pack.reference_map):raise ApiError(403,'route_reference_forbidden','Reference không có alias được phép.')
         if locked and not names:names=list(dict.fromkeys(n for a in refs for n in rr.named(by[a].get('question',''))))
@@ -110,6 +113,10 @@ def facts(q,pack):
        'ordinal_requested':bool(ordinal),'ordinal_resolved':r['certain'] if ordinal else None,'task_locked':task,
        'axes_locked':axes,'axis_origin':axis_origin,'pending':pending,'history_request':hr,'conditions':clauses(q)[1],'fulfilled_slots':done,'unresolved_slots':missing,
        'issues':issues,'information_requirement':information,'complete':bool(locked and task and (axes or information=='reuse') and not issues),'implicit_explanation':bool(implicit_explanation),'comparison_reference_requested':bool(comparison)}
+    result['demonstrative_reference']=pointer
+    if pointer['conditions']:
+        result['restored_question']=q+' '+' '.join(pointer['conditions'])
+        result['conditions']=pointer['conditions']
     if restored:
         result['restored_question']=restored
         result['conditions']=clauses(restored)[1]
@@ -193,6 +200,10 @@ def run(q,pack,tok,gateway,*,allow_deterministic=False):
         return Decision(plan,'declined','Đã hủy yêu cầu làm rõ.',{'prompt_version':VERSION,'calls':0,'pending_cancelled':True,'backend_path':'explicit_cancel'})
     f=facts(q,pack);data=projection(q,pack,f);user=json.dumps(data,ensure_ascii=False,separators=(',',':'));start=time.monotonic()
     trace={'prompt_version':VERSION,'calls':0,'projection':data,'reference_facts':f,'clarification_requirements':f['unresolved_slots'] or f['issues'],'validation_failures':[]}
+    pointer=f['demonstrative_reference']
+    if pointer['requested'] and not pointer['certain']:
+        return Decision(None,'needs_clarification','Bạn muốn hỏi về bệnh, mũi tiêm hoặc chỉ số nào? Hãy nêu rõ đối tượng và chi tiết cần giữ.',
+            {**trace,'gate':'unresolved_demonstrative_reference'})
     sem=deterministic(q,pack,f) if allow_deterministic else None;feedback=''
     if f.get('implicit_explanation') and not f['locked']:
         sem=Semantics(task=None,targets=[],axes=[],new_information=True,clarification='Bạn muốn tôi giải thích lại về chủ đề hoặc đối tượng nào?',risk='low')

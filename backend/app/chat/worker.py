@@ -436,6 +436,8 @@ class ChatWorker:
                 cache=context_pack.DialogueCache(self.coord.r,self.coord.p),authorization_snapshot=turn['context']['consent'])
         turn['_memory_source_ids']=list(pack.source_turn_ids)
         turn['_memory_note_ids']=list(pack.memory_note_ids)
+        from app.chat.memory_teaching import preferences
+        turn['_memory_teaching_hints'] = preferences(pack.data)
         # No database connection or transaction exists during Router model I/O.
         bounded={**turn,'deadline_at':min(turn['deadline_at'],utcnow()+timedelta(seconds=router.config()['timeout_s']))}
         from app.chat import coverage
@@ -851,6 +853,8 @@ class ChatWorker:
                                 profile_kind=turn['payload'].get('profile_kind','lower')):
                             if kind == 'step': pending.append(('step', data))
                             else: prepared = data
+                from app.chat.memory_teaching import apply as apply_memory_teaching
+                apply_memory_teaching(prepared, turn.get('_memory_teaching_hints', ()), turn['payload'])
                 for event, data in pending:
                     self.coord.emit(turn["id"], event, data)
                 outcome, steps = prepared.outcome, prepared.steps

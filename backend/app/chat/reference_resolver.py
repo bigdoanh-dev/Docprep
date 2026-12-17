@@ -19,7 +19,26 @@ def named(question):
     """Only syntactically explicit subject spans; never infer a disease from symptoms."""
     from app.chat.conversation_request import clauses,request_surface
     q=request_surface(question).strip(' .?!');q=re.sub(r'^(?:hãy |vui lòng |bây giờ )','',q,flags=re.I)
+    # An explicit transition and the following request are separate surfaces.
+    # Preserve both named subjects when they disagree; never silently erase one.
+    switch=re.match(r'^(?:thôi[, ]+)?(?:chuyển|đổi)\s+sang\s+(“[^”]+”|"[^"]+"|[^.!?;\n]+)[.!?;]\s*(\S.*)$',q,re.I|re.S)
+    if switch:
+        target=clauses(switch[1])[0].strip(' “"”')
+        names=[target,*named(switch[2])]
+        return list({norm(n):n for n in names if n}.values())
+    # Keep the literal dose/population descriptor, excluding the action verb.
+    # This is syntax, not a vaccine catalogue or an inferred medical indication.
+    timing=re.match(r'^(.+?)\s+(?:được\s+)?tiêm\s+(?:khi nào|lúc nào|ở đâu|như thế nào)\b',q,re.I)
+    if timing:
+        subject=timing[1].strip()
+        return [] if demonstrative_request(subject) else [subject]
     q,_=clauses(q)
+    # Generic retrieval framing is not part of an explicitly named subject.
+    # Only the extraction surface changes; the original request still carries
+    # its source requirement, conditions and negations through plan validation.
+    source=re.search(r'\s+(?:dựa trên|theo)\s+(?:nguồn(?: tài liệu)?|tài liệu)\s+(?:trong|của)\s+thư viện[.!?]*$',q,re.I)
+    if source and not any(a<=source.start()+1<b for a,b in (m.span() for m in re.finditer(r'[“\"][^”\"]+[”\"]',q))):
+        q=q[:source.start()].rstrip(' ,;:')
     conversation_reference=bool(re.search(r'(?:cuộc (?:hội thoại|trò chuyện)|phiên)\s+(?:trước|cũ)',q,re.I))
     # Conversation position/time is a reference descriptor, not part of an entity.
     q=re.sub(r'^(giải thích)\s+(?:tiếp|tiếp về)\s+',r'\1 ',q,flags=re.I)
@@ -43,6 +62,7 @@ def named(question):
         direct=re.match(r'^(?:giải thích|diễn giải|phân tích|mô tả|trình bày)\s+(.+)$',q,re.I)
         if not direct:return []
         subject=re.sub(r'^(?:thêm\s+về|về)\s+','',direct[1],flags=re.I)
+        if re.match(r'^(?:lại\s+)?(?:câu trả lời|nội dung)(?:\s|$)',subject,re.I):return []
         if ' của ' in subject:subject=subject.split(' của ',1)[1]
         subject=re.sub(r'^khái niệm\s+','',subject,flags=re.I)
         subject=re.split(r'\s+(?:về|nếu|trong điều kiện|ngoại trừ)\s+',subject,maxsplit=1,flags=re.I)[0].strip(' .?!')
@@ -56,6 +76,67 @@ def ordinal_request(question):
         parsed=read(question,noun)
         if parsed['present']:return kind,parsed['value'] or 0
     return None
+
+
+def demonstrative_request(question):
+    """Typed references outside quoted titles; a bare 'này' is not a reference."""
+    from app.chat.conversation_request import unquoted_matches
+    text=unicodedata.normalize('NFC',question)
+    matches=unquoted_matches(r'\b(?:(?:hai|cả hai|2)\s+)?(?:bệnh|mũi(?: tiêm)?|chỉ số)\s+(?:này|đó|ấy)\b',text)
+    if not matches:return None
+    return {'plural':any(re.match(r'(?:hai|cả hai|2)\s',m[0],re.I) for m in matches),
+            'dose':any(re.search(r'\bmũi\b',m[0],re.I) for m in matches),'multiple_pointers':len(matches)>1}
+
+
+def demonstrative(question,pack):
+    """Bind a typed follow-up to an unambiguous, visible original request.
+
+    Never choose a disease from symptoms, a stale active topic, a hidden turn,
+    assistant prose, or the order of entity mentions. A reference-only chain may
+    reach its explicit anchor, but a new subject/greeting breaks that chain.
+    """
+    request=demonstrative_request(question)
+    out={'kind':'demonstrative','requested':bool(request),'entities':[],
+         'turn_aliases':[],'certain':False,'conditions':[]}
+    if not request:return out
+    from app.chat.conversation_request import clauses,explanation_followup
+    if named(question):return {**out,'requested':False}
+    if not set(pack.reference_map.values())<=set(pack.source_turn_ids):
+        from app.errors import ApiError
+        raise ApiError(403,'route_reference_forbidden','Alias ngoài nguồn được phép.')
+    if request['multiple_pointers']:return out
+    # Deduplicate summary/hot views without changing original turn order.
+    vs=list({v.get('turn'):v for v in views(pack)}.values())
+    expected=None
+    for view in reversed(vs):
+        alias=view.get('turn')
+        if alias not in pack.reference_map:return out
+        if expected is not None and alias!=f'T{expected}':return out
+        if view.get('superseded_by') or view.get('truncated'):return out
+        original=view.get('question','')
+        names=list({norm(n):n for n in named(original)}.values())
+        if not names:
+            if demonstrative_request(original) or explanation_followup(original):
+                if clauses(original,qualifiers_only=True)[1]:return out
+                if not re.fullmatch(r'T\d+',alias):return out
+                expected=int(alias[1:])-1
+                continue
+            return out
+        if len(names)!=(2 if request['plural'] else 1):return out
+        # A compound span is not proof of a single entity. Do not bind a
+        # singular pointer to "Alpha và Beta" merely because parsing kept one
+        # span; an explicit comparison already yields distinct names above.
+        if any(re.search(r'\b(?:và|hoặc)\b',n,re.I) or len(n)>200 for n in names):return out
+        # 'mũi này' requires a dose descriptor, not just a vaccine family name.
+        if request['dose'] and not all(re.search(r'\bmũi\s+\S',n,re.I) for n in names):return out
+        # A different condition supplied now needs explicit reconciliation; do
+        # not silently overwrite a previous population/exception.
+        inherited=clauses(original,qualifiers_only=True)[1]
+        current=clauses(question,qualifiers_only=True)[1]
+        if current and inherited and list(map(norm,current))!=list(map(norm,inherited)):return out
+        return {**out,'entities':names,'turn_aliases':[alias],'certain':True,
+                'conditions':inherited if not current else []}
+    return out
 
 def resolve(question,pack):
     request=ordinal_request(question);vs=views(pack);out={'version':'reference-resolver-v1','kind':None,'entities':[],'turn_aliases':[],'certain':False}

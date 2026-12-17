@@ -45,7 +45,11 @@ def prepare(worker,turn,learner,pool,plan,tok,window,version,module_id,metadata,
         if grounded_answer.enabled() and decision.status in ('full','partial'):
             if metadata is not None:
                 style={'detail':'detailed' if turn['payload'].get('detail',False) else 'standard'}
-                if policy:style['teaching_instruction']=policy.instruction()
+                from app.chat.memory_teaching import with_preferences
+                policy=with_preferences(policy,turn.get('_memory_teaching_hints',()),turn['payload'])
+                if policy:
+                    style['teaching_instruction']=policy.instruction()
+                    metadata={**(metadata or {}),**policy.metadata()}
             else:
                 with worker.pool.connection() as conn:
                     worker.recheck_evidence(conn,turn,gateway)

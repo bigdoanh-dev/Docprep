@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from app.chat import teaching, teaching_render
-from app.chat.pipeline import generate, prepare_answer
+from app.chat.pipeline import Prepared, generate, prepare_answer
 from app.chat.postcheck import Claim
 from app.chat.retrieval import Passage
 from app.config import settings
@@ -213,6 +213,168 @@ def test_invalid_teaching_is_repaired_once_then_falls_back_without_weakening_che
     result = teaching_render.render(ask, 'So sánh độ nhạy và độ đặc hiệu?', CLAIMS, [PASSAGE], policy)
     assert result.claims is None and result.failure
     assert calls.count('render') == 2
+
+
+def test_numeric_repair_identifies_the_section_number_and_incomplete_reference():
+    passage = dataclasses.replace(PASSAGE, text=SOURCE + ' Mức phát hiện được ghi nhận là 24%.')
+    numeric_ref = next(k for k, r in teaching_render.references([passage]).items() if '24%' in r['quote'])
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'learning', '')
+    attempts = []
+    def ask(task, system, user):
+        if task == 'render':
+            data = fixture('B2')
+            data['lesson']['explain'][0]['text'] += ' Mức phát hiện được ghi nhận là 24%.'
+            if attempts:
+                assert 'Phần explain chọn r1 nhưng dùng số 24' in system
+                repair = json.loads(user)['repair']
+                assert 'số 24' in repair['validation_error']
+                assert repair['candidate_to_repair']['lesson']['explain'][0]['evidence'] == [{'reference': 'r1'}]
+                data['lesson']['explain'][0]['evidence'].append({'reference': numeric_ref})
+            attempts.append(system)
+            return data
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+    result = teaching_render.render(ask, 'Giải thích độ nhạy và độ đặc hiệu?', CLAIMS, [passage], policy)
+    assert result.failure is None and len(attempts) == 2
+    assert any('24%' in c.text for c in result.claims)
+
+
+@pytest.mark.parametrize('bloom', ['B1', 'B2'])
+@pytest.mark.parametrize('invalid', ['number', 'reference', 'malformed', 'semantic'])
+def test_bad_optional_example_does_not_discard_verified_foundation_teaching(bloom, invalid):
+    example = 'Ví dụ: trong 200 người có bệnh, test nhận ra 180 người, độ nhạy là 90%.'
+    passage = dataclasses.replace(PASSAGE, text=SOURCE + ' ' + example)
+    reference = next(k for k, v in teaching_render.references([passage]).items() if v['quote'] == example)
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', bloom, 'learning', '')
+    data = fixture(bloom)
+    keys = ['given', 'calculation', 'meaning'] if bloom == 'B1' else ['illustration', 'meaning']
+    data['lesson']['example'] = {k: unit(text, reference) for k, text in zip(keys, [
+        'Ví dụ xét 200 người có bệnh trong cùng một nhóm.',
+        'Phép kiểm tra nhận ra 180 người trong nhóm có bệnh.',
+        'Kết quả cho biết độ nhạy đạt 90% trong nhóm này.'][-len(keys):])}
+    if invalid == 'number': data['lesson']['example'][keys[0]]['text'] += ' Còn lại 10 người.'
+    if invalid == 'reference': data['lesson']['example'][keys[0]]['evidence'] = [{'reference': 'forged'}]
+    if invalid == 'malformed': del data['lesson']['example'][keys[-1]]
+    calls = []
+    def ask(task, system, user):
+        calls.append(task)
+        if task == 'render': return data
+        indices = [int(i) for i in re.findall(r'^Claim (\d+):', user, re.M)]
+        # Reject one example step semantically; the entire example must disappear.
+        bad = len(data['lesson']['answer']) + len(data['lesson']['explain'])
+        if invalid == 'semantic' and calls.count('check') == 1:
+            return {'verdicts': [{'i': i, 'verdict': 'no' if i == bad else 'yes'} for i in indices]}
+        if invalid == 'semantic':
+            review = json.loads(user.split('Check type: teaching_requirements\n')[1])
+            assert '180' not in review['response'] and '90%' not in review['response']
+        return {'verdicts': [{'i': i, 'verdict': 'yes'} for i in indices]}
+    result = teaching_render.render(ask, 'So sánh độ nhạy và độ đặc hiệu?', CLAIMS, [passage], policy)
+    assert result.failure is None and result.claims
+    assert result.omitted_sections == ('example',)
+    assert calls.count('render') == 1
+    assert not any('180' in c.text or '90%' in c.text or '10' in c.text for c in result.claims)
+    assert any('Giải thích' in c.text for c in result.claims)
+
+
+def test_omitted_example_cannot_hide_a_missing_requested_explanation():
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B1', 'learning', '')
+    question = 'Độ nhạy và độ đặc hiệu khác nhau thế nào? Giải thích cả bỏ sót người bệnh và dương tính giả.'
+    calls = []
+    def ask(task, system, user):
+        calls.append(task)
+        if task == 'render': return fixture('B1')
+        assert 'EVERY proposition' in system
+        review = json.loads(user.split('Check type: teaching_requirements\n')[1])
+        assert review['question'] == question and 'bỏ sót' not in review['response']
+        indices = [int(i) for i in re.findall(r'^Claim (\d+):', user, re.M)]
+        return {'verdicts': [{'i': i, 'verdict': 'no' if i == indices[-1] else 'yes'} for i in indices]}
+    result = teaching_render.render(ask, question, CLAIMS, [PASSAGE], policy)
+    assert result.claims is None and calls.count('render') == 2
+
+
+@pytest.mark.parametrize('overclaim', [
+    'Độ nhạy cao để đảm bảo không bỏ qua ca bệnh nào.',
+    'Tiêm sớm là ngưỡng thời gian sinh học quan trọng nhất.',
+    'Tiêm sớm đảm bảo hiệu quả phòng bệnh tối ưu.',
+])
+def test_overclaims_are_blocked_even_when_semantic_checker_returns_yes(overclaim):
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'learning', '')
+    calls = []
+    def ask(task, system, user):
+        calls.append(task)
+        if task == 'render':
+            data = fixture('B2')
+            data['lesson']['explain'][0]['text'] += ' ' + overclaim
+            return data
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+    result = teaching_render.render(ask, 'Giải thích độ nhạy?', CLAIMS, [PASSAGE], policy)
+    assert result.claims is None and 'tăng mức khẳng định' in result.failure
+    assert calls == ['render', 'render']
+
+
+def test_claim_strength_guard_preserves_supported_absolutes_and_negative_disclaimers():
+    assert teaching_render._strengths('Không đảm bảo hiệu quả. Chưa thể bảo đảm điều này.') == set()
+    assert teaching_render._strengths('Không phải quan trọng nhất; không đồng nghĩa với tối ưu.') == set()
+    assert teaching_render._strengths('Đảm bảo hiệu quả tối ưu.') == {'assurance', 'optimal'}
+    assert teaching_render._strengths('Duy nhất một mũi.') == set()
+    assert teaching_render._strengths('Không đảm bảo không bỏ qua ca bệnh nào.') == set()
+    assert teaching_render._strengths('Không đảm bảo hiệu quả tối ưu, nhưng chắc chắn có tác dụng.') == {'assurance'}
+
+
+@pytest.mark.parametrize('cite_support', [False, True])
+def test_stronger_claim_must_be_in_selected_reference_not_just_somewhere_in_passage(cite_support):
+    text = 'Trong điều kiện đã nêu, phép đo đảm bảo ghi nhận đầy đủ kết quả của nhóm này.'
+    passage = dataclasses.replace(PASSAGE, text=SOURCE + ' ' + text)
+    ref = next(k for k, r in teaching_render.references([passage]).items() if r['quote'] == text)
+    data = fixture('B2')
+    data['lesson']['explain'] = [unit(text, ref if cite_support else 'r1')]
+    def ask(task, system, user):
+        if task == 'render': return data
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+    result = teaching_render.render(ask, 'Giải thích độ nhạy?', CLAIMS, [passage],
+        teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'learning', ''))
+    assert (result.failure is None) is cite_support
+
+
+def test_pipeline_reports_omitted_example_without_claiming_teaching_failure():
+    example = 'Ví dụ: trong 200 người có bệnh, test nhận ra 180 người.'
+    passage = dataclasses.replace(PASSAGE, text=SOURCE + ' ' + example)
+    policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'learning', '')
+    def response(task, messages):
+        if task == 'answer':
+            return json.dumps({'claims': [dataclasses.asdict(c) for c in CLAIMS],
+                               'evidence': [{'passage_id': 'p1', 'quote': c.text} for c in CLAIMS]})
+        if task == 'render':
+            data = fixture('B2')
+            data['lesson']['example'] = {'illustration': unit('Còn lại 10 người bị bỏ sót trong nhóm có bệnh.', 'r4'),
+                                        'meaning': unit('Cần đọc đúng nhóm người đang xét trong phép kiểm tra.', 'r4')}
+            return json.dumps(data, ensure_ascii=False)
+        return json.dumps({'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', messages[-1]['content'], re.M)]})
+    prepared = Prepared(None, [], task='answer', passages=[passage], check_text={'p1': passage.text},
+                        question='So sánh độ nhạy và độ đặc hiệu?', policy=policy,
+                        teaching={'routing': {'scope': 'screening'}, **policy.metadata()})
+    outcome = next(v for k, v in generate(FakeGateway(response), prepared) if k == 'done')
+    assert outcome.adapted is True and outcome.adapt_failure is None
+    assert outcome.teaching['adapt_omitted_sections'] == ['example']
+    assert 'Đã bỏ phần ví dụ' in outcome.notice and '10' not in outcome.text
+    assert all(c['passage_id'] == 'p1' for c in outcome.citations)
+
+
+def test_dropping_example_cannot_discard_verified_base_numbers():
+    example = 'Ví dụ: trong 200 người có bệnh, test nhận ra 180 người.'
+    passage = dataclasses.replace(PASSAGE, text=SOURCE + ' ' + example)
+    ref = next(k for k, r in teaching_render.references([passage]).items() if r['quote'] == example)
+    data = fixture('B2')
+    data['lesson']['example'] = {'illustration': unit(example, ref),
+                                'meaning': unit('Ví dụ cần được đọc trong nhóm người có bệnh đang xét.', ref)}
+    claims = [*CLAIMS, Claim('Test nhận ra 180 trong 200 người có bệnh.', ['p1'])]
+    def ask(task, system, user):
+        if task == 'render': return data
+        indices = [int(i) for i in re.findall(r'^Claim (\d+):', user, re.M)]
+        bad = len(data['lesson']['answer']) + len(data['lesson']['explain'])
+        return {'verdicts': [{'i': i, 'verdict': 'no' if i == bad else 'yes'} for i in indices]}
+    result = teaching_render.render(ask, 'Giải thích ví dụ về độ nhạy?', claims, [passage],
+        teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'learning', ''))
+    assert result.claims is None and 'đủ nghĩa' in result.failure
 
 
 def _install(conn, learner_id, clock, name='advanced'):

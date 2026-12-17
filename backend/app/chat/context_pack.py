@@ -34,8 +34,11 @@ def enabled():
 
 
 def tokenizer(model=None):
-    directory=os.environ.get('CONTEXT_TOKENIZER_PATH',str(BACKEND_DIR.parent/'.local/tokenizers/qwen2.5-3b'))
-    return context_tokens.load(directory,model or config()['model'])
+    model = model or config()['model']
+    # Model-specific assets; a Qwen 2.5 tokenizer must never count Qwen 3.5 prompts.
+    family = 'qwen3.5-9b' if model in ('qwen3.5:9b', 'qwen3.5:9b-q4_K_M') else 'qwen2.5-3b'
+    directory = os.environ.get('CONTEXT_TOKENIZER_PATH') or str(BACKEND_DIR.parent/'.local/tokenizers'/family)
+    return context_tokens.load(directory, model)
 
 
 @dataclass(frozen=True)
@@ -207,7 +210,8 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
     data['recent_messages'].reverse()
     selected_notes=[]
     for preference in dialogue.preferences(conn,learner_id,session['module_id'],session['context_epoch'],auth):
-        data['authorized_learner_preferences'].append({'content':clean(preference['content']),'verification':'user_preference','medical_evidence':False})
+        data['authorized_learner_preferences'].append({'content':clean(preference['content']),'verification':'user_preference','medical_evidence':False,
+            'source':'explicit_user_note' if preference['provenance'].get('type')=='explicit_note' else 'conversation_preference'})
         if count()>limit:data['authorized_learner_preferences'].pop();break
         if preference['provenance'].get('type')=='explicit_note':selected_notes.append(str(preference['id']))
     from app.repo import memory_control

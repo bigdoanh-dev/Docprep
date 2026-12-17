@@ -45,6 +45,23 @@ class Decision:
     reused: dict | None=None
 
 
+def _ground_query_names(plan):
+    """Reattach literal, already validated entity names when a query paraphrases them."""
+    aspects={a.id:a for a in plan.required_aspects}
+    changed=False;updates={}
+    for field in ('search_queries','rescue_queries'):
+        queries=[]
+        for query in getattr(plan,field):
+            names=list(dict.fromkeys(e for aid in query.aspect_ids if aid in aspects for e in aspects[aid].entities))
+            missing=[name for name in names if norm(name) not in norm(query.text)]
+            if missing:
+                query=query.model_copy(update={'text':query.text+'; Đối tượng: '+', '.join(missing)})
+                changed=True
+            queries.append(query)
+        updates[field]=queries
+    return plan.model_copy(update=updates),changed
+
+
 def route(question,pack,tok,gateway):
     from app.chat.conversation_request import greeting
     if greeting(question):
@@ -85,11 +102,19 @@ def route(question,pack,tok,gateway):
     gate=safety(question)
     if gate:return Decision(None,'declined','Nếu đây là tình huống đang xảy ra, hãy liên hệ ngay cơ sở cấp cứu hoặc nhân viên y tế gần nhất. Mình không tư vấn cho ca bệnh cụ thể.',{'gate':gate,'calls':0,'prompt_version':prompt_version()})
     privacy_guard(question)
+    from app.chat.reference_resolver import demonstrative
+    pointer=demonstrative(question,pack)
+    if pointer['requested'] and not pointer['certain']:
+        return Decision(None,'needs_clarification','Bạn muốn hỏi về bệnh, mũi tiêm hoặc chỉ số nào? Hãy nêu rõ đối tượng và chi tiết cần giữ.',
+            {'calls':0,'prompt_version':prompt_version(),'resolver':pointer,'gate':'unresolved_demonstrative_reference'})
     prompt=system();user=pack.router_json()
     resolver_hint=None
+    if pointer['requested']:
+        resolver_hint=pointer
+        user=json.dumps({**pack.data,'resolver_hint':resolver_hint},ensure_ascii=False,separators=(',',':'))
     if os.environ.get('PHASE_ROUTER_RESOLVER_ENABLED')=='1':
         from app.chat.reference_resolver import resolve,ordinal_request,correction
-        resolver_hint=resolve(question,pack)
+        resolver_hint=pointer if pointer['requested'] else resolve(question,pack)
         if ordinal_request(question) and not resolver_hint['certain']:
             return Decision(None,'needs_clarification','Bạn muốn nói đến lượt hỏi, chủ đề hoặc đối tượng nào?',{'calls':0,'prompt_version':prompt_version(),'resolver':resolver_hint,'gate':'unresolved_structural_reference'})
         resolver_hint['correction_scope']=correction(question)
@@ -101,7 +126,7 @@ def route(question,pack,tok,gateway):
     active=pack.data.get('active_topic')
     if isinstance(active,dict):topics.add(active['id'])
     started=time.monotonic();attempts=0;invalid=0;enriched=False
-    feedback='';metadata_repairs=[]
+    feedback='';metadata_repairs=[];validation_failures=[]
     for attempt in range(min(1,max(0,config()['retries']))+1):
         attempt_prompt=prompt+feedback
         if tok.messages(attempt_prompt,user)>input_limit:break
@@ -109,11 +134,11 @@ def route(question,pack,tok,gateway):
         result=gateway.complete('router',attempt_prompt,[{'role':'user','content':user}],prompt_version())
         # Output is bounded both at provider and independently here; never use truncated JSON.
         if tok.count(result.text)>config()['max_output_tokens']:
-            invalid+=1;continue
+            invalid+=1;validation_failures.append('router_output_budget');continue
         try:
             plan=RoutePlan.model_validate_json(result.text)
         except ValidationError:
-            invalid+=1;feedback='\nREPAIR: Schema invalid. Return EVERY key with correct types, no extra keys.';continue
+            invalid+=1;validation_failures.append('route_schema_invalid');feedback='\nREPAIR: Schema invalid. Return EVERY key with correct types, no extra keys.';continue
         for field in ('search_queries','rescue_queries'):
             unique={}
             for query in getattr(plan,field):
@@ -123,7 +148,7 @@ def route(question,pack,tok,gateway):
                 else:unique[key]=query
             setattr(plan,field,list(unique.values()))
         if len(plan.search_queries)>config()['max_queries'] or sum(tok.count(q.text) for q in plan.search_queries+plan.rescue_queries)>config()['query_token_budget']:
-            invalid+=1;feedback='\nREPAIR: Query budget exceeded. Ask to narrow scope; never silently remove aspects.';continue
+            invalid+=1;validation_failures.append('route_query_budget_exceeded');feedback='\nREPAIR: Query budget exceeded. Ask to narrow scope; never silently remove aspects.';continue
         # Pure reuse fields are output metadata, not new retrieval obligations.
         # Never clear them for a request adding knowledge; Worker still revalidates
         # consent/citations/source status before any formatted answer can be reused.
@@ -140,28 +165,44 @@ def route(question,pack,tok,gateway):
         plan=plan.model_copy(update={'referenced_turn_ids':[mapping.get(i,i) for i in plan.referenced_turn_ids],
              'resolved_entities':[e.model_copy(update={'turn_ids':[mapping.get(i,i) for i in e.turn_ids]}) for e in plan.resolved_entities]})
         try:
-            try:validate(plan,question,pack,allowed_topics=topics)
-            except ApiError as exc:
-                if exc.code!='route_resolved_entities_missing':raise
-                # References/ownership allowlist and entity grounding have already passed.
-                # Deterministically add those exact names; never invent a missing referent.
-                plan=plan.model_copy(update={'resolved_question':plan.resolved_question+' Đối tượng: '+', '.join(e.name for e in plan.resolved_entities)+'.'})
-                validate(plan,question,pack,allowed_topics=topics)
-                enriched=True
+            for repair in range(3):
+                try:
+                    validate(plan,question,pack,allowed_topics=topics)
+                    break
+                except ApiError as exc:
+                    if repair==2:raise
+                    # Both errors occur after ownership and entity provenance checks.
+                    # Add only literal validated names, then rerun EVERY validation.
+                    if exc.code=='route_resolved_entities_missing':
+                        plan=plan.model_copy(update={'resolved_question':plan.resolved_question+' Đối tượng: '+', '.join(e.name for e in plan.resolved_entities)+'.'})
+                        enriched=True
+                    elif exc.code=='route_aspect_uncovered':
+                        plan,changed=_ground_query_names(plan)
+                        if not changed:raise
+                        if sum(tok.count(q.text) for q in plan.search_queries+plan.rescue_queries)>config()['query_token_budget']:
+                            raise ApiError(422,'route_query_budget_exceeded','Truy vấn đã làm rõ vượt ngân sách.')
+                        metadata_repairs.append('grounded_query_entity_names_restored')
+                    else:raise
         except ApiError as exc:
             # No retry or fallback on authorization/privacy/safety violations.
             if exc.code in ('route_privacy_blocked','route_reference_forbidden','route_safety_blocked'):raise
+            validation_failures.append(exc.code)
             detail={'route_history_reference_required':'recall_history requires a referenced visible turn. With empty history, an explicit standalone medical question has intent=knowledge; do not invent turn IDs.',
+                    'route_entity_missing':'Use literal subject names, excluding generic source framing such as "Theo giáo trình," or a transition prefix. Keep every explicitly named subject.',
+                    'route_condition_missing':'Keep ALL unquoted qualifiers, including khi/đối với/ngoại trừ/trong trường hợp, negations and values, in resolved_question and at least one search query. Never drop a population or exception.',
+                    'route_retrieval_required':'Only a pure supported formatting operation may reuse an answer without retrieval. Explanation, analysis or simpler teaching needs a knowledge/follow_up plan with retrieval and preserved instructions.',
+                    'route_intent_drift':'Preserve the original task, teaching request, conditions and negations. Do not replace an explanation request with formatting.',
                     'route_aspect_cycle':'Comparisons do not require mutual dependencies. Use depends_on=[] for independent aspects; no cycles.',
                     'route_aspect_invalid':'Every aspect entity must be listed in resolved_entities with grounded turn aliases.',
                     'route_reference_unresolved':'Populate referenced_turn_ids and entity.turn_ids from visible T aliases; resolve exactly the requested ordinal/object.'}.get(exc.code,'')
+            if exc.code=='route_reference_detail_missing':detail='Copy the full literal entities from resolver_hint, including dose/population descriptors. Retain inherited conditions in resolved_question and search queries; do not reduce a birth dose to the vaccine name.'
             invalid+=1;feedback='\nREPAIR: '+exc.code+'. '+detail+' topic_id must be null unless copied exactly from an input topic ID; never use a title or T alias there. Include grounded turn aliases, entities, all aspects and mapped queries. Knowledge/history requires retrieval=true.';continue
         # Conservative backend overrides: a model cannot request unsafe shortcuts.
-        if plan.intent=='clinical_red_flag':return Decision(plan,'declined','Hãy liên hệ nhân viên y tế nếu đây là tình huống thực tế.',_trace(attempts,invalid,started,result))
-        if plan.needs_clarification:return Decision(plan,'needs_clarification',plan.clarification_question,_trace(attempts,invalid,started,result))
-        if plan.intent=='greeting':return Decision(plan,'answered','Chào bạn! Bạn muốn học nội dung nào?',_trace(attempts,invalid,started,result))
-        if plan.intent=='out_of_scope':return Decision(plan,'declined','Mình hỗ trợ học tập trong phạm vi học liệu của học phần.',_trace(attempts,invalid,started,result))
-        trace=_trace(attempts,invalid,started,result)
+        if plan.intent=='clinical_red_flag':return Decision(plan,'declined','Hãy liên hệ nhân viên y tế nếu đây là tình huống thực tế.',_trace(attempts,invalid,started,result,validation_failures))
+        if plan.needs_clarification:return Decision(plan,'needs_clarification',plan.clarification_question,_trace(attempts,invalid,started,result,validation_failures))
+        if plan.intent=='greeting':return Decision(plan,'answered','Chào bạn! Bạn muốn học nội dung nào?',_trace(attempts,invalid,started,result,validation_failures))
+        if plan.intent=='out_of_scope':return Decision(plan,'declined','Mình hỗ trợ học tập trong phạm vi học liệu của học phần.',_trace(attempts,invalid,started,result,validation_failures))
+        trace=_trace(attempts,invalid,started,result,validation_failures)
         trace['grounded_reference_enrichment']=enriched
         trace['metadata_repairs']=metadata_repairs
         trace['resolver']=resolver_hint
@@ -172,10 +213,12 @@ def route(question,pack,tok,gateway):
     return Decision(None,'needs_clarification' if dependent(question) else None,
                     'Bạn vui lòng nêu rõ đối tượng và nội dung muốn hỏi?' if dependent(question) else None,
                     {'calls':attempts,'invalid_outputs':invalid,'prompt_version':prompt_version(),'failure':'route_invalid',
+                     'validation_failures':validation_failures,
                      'latency_ms':int((time.monotonic()-started)*1000)})
 
 
-def _trace(calls,invalid,started,result):
+def _trace(calls,invalid,started,result,failures=()):
     return {'calls':calls,'invalid_outputs':invalid,'prompt_version':prompt_version(),'model':result.model,
+            'validation_failures':list(failures),
             'tokens_in':result.tokens_in,'tokens_out':result.tokens_out,
             'latency_ms':int((time.monotonic()-started)*1000)}

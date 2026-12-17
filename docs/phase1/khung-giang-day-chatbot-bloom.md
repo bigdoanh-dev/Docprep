@@ -1,5 +1,7 @@
 # Khung giảng dạy chatbot theo Bloom B1–B5
 
+**Lưu ý về hai bản triển khai:** các mục 1–15 dưới đây mô tả demo JavaScript. Mục 16 ghi các thay đổi của chatbot backend Python trong dự án gốc; không áp các giới hạn độ dài riêng của demo sang backend.
+
 Tài liệu ghi lại các khung giảng **đang được triển khai trong demo**, để đọc chính sách và gửi kèm khi nhờ Gemini đánh giá hai câu trả lời.
 
 - Phiên bản chính sách: `imported-profile-teaching-v5`.
@@ -335,3 +337,17 @@ Nếu không có nguồn, ghi rõ chưa đủ dữ liệu để xác nhận đ�
 Đây là bản mô tả chính sách và prompt tại thời điểm đối chiếu mã nguồn. Chỉnh file Markdown không tự thay đổi hành vi chatbot; cần sửa các file nguồn tương ứng nếu muốn đổi chính sách chạy thật.
 
 Các bước kiểm trong demo xác nhận trích dẫn, số liệu, bố cục và độ đủ ý theo cơ chế hiện có. Kiểm bằng model vẫn có thể chấp nhận nhầm hoặc loại nhầm. Không dùng nhãn section, cờ `adapted` hoặc kết luận tự chấm của model làm bằng chứng duy nhất rằng câu trả lời đã đúng năng lực người học.
+
+## 16. Cập nhật chatbot backend Python — 16/12/2026
+
+Phần này áp dụng cho [teaching_render.py](../../backend/app/chat/teaching_render.py), [memory_teaching.py](../../backend/app/chat/memory_teaching.py) và [pipeline.py](../../backend/app/chat/pipeline.py). Các file demo JavaScript và giới hạn độ dài riêng của demo không đổi.
+
+**Giữ cách giảng khi Router/truy xuất tạo lại chính sách.** Yêu cầu `mode=don_gian` được áp dụng thành `preference=basic` sau bước chuẩn bị, trước khi diễn đạt; `mode=ngan_gon` chọn `concise`. Ở luồng grounded, lựa chọn này được ghép trước khi đóng gói prompt. Yêu cầu hiện tại ưu tiên hơn sở thích lấy từ Memory. Ví dụ, hồ sơ đo được B4 vẫn lưu B4 nhưng lượt yêu cầu đơn giản dùng khung giải thích B1; không sửa hồ sơ hoặc kết quả đánh giá.
+
+**Tách ví dụ khỏi phần giảng bắt buộc.** `answer`, `explain`, `takeaway` của B1/B2 vẫn phải hợp lệ. `example` có thể là `[]` ngay cả khi nguồn có ví dụ. Nếu ví dụ sai mã nguồn, dùng số ngoài trích đoạn, thiếu bước hoặc không được nguồn hỗ trợ, server bỏ toàn bộ ví dụ và kiểm lại phần thực sự hiển thị. Không bỏ một bước rồi giữ các bước còn lại. Metadata `adapt_omitted_sections=["example"]` và thông báo đi kèm cho biết ví dụ đã bị loại. Nếu câu hỏi yêu cầu ví dụ mà bản còn lại không đáp ứng hoặc không nêu rõ thiếu căn cứ, lượt giảng vẫn phải sửa; không tự coi bỏ ví dụ là đã trả lời đủ.
+
+**Kiểm tra lời giảng và độ đủ câu hỏi.** Trong cùng lượt kiểm nguồn, checker còn nhận câu hỏi, bản giảng và yêu cầu sư phạm để đánh giá liệu từng phần được hỏi đã được giải thích hay chưa. B1 cần giải nghĩa thuật ngữ/nhóm đang xét; B2 cần diễn giải ý nghĩa hoặc lý do; B3–B5 theo đúng nhiệm vụ câu hỏi. Kiểm tra không chỉ xác nhận bản giảng giữ các ý nền. Sau khi loại nội dung, độ đủ ý nền, số liệu và yêu cầu giảng đều được kiểm lại trên bản còn lại.
+
+**Giữ mức khẳng định của nguồn.** Ngoài checker kiểm từng mệnh đề trong một ý, code chặn một số kiểu tăng khẳng định rõ ràng nếu không có trong các trích đoạn đã chọn: “đảm bảo”, “chắc chắn”, “tối ưu”, “quan trọng nhất”, “cao nhất”, “không bỏ qua … nào”. Ví dụ, “ít bỏ sót người bệnh” không đủ để viết “đảm bảo không bỏ qua ca bệnh nào”. Đây là hàng rào từ ngữ bổ sung; không phải bộ hiểu đầy đủ mọi cách diễn đạt hoặc chứng minh được độ đúng chuyên môn.
+
+**Giới hạn còn lại.** Phần giảng bắt buộc không đạt kiểm tra được sửa tối đa một lượt; nếu vẫn lỗi thì trả bản nền đã kiểm nguồn với thông báo chưa áp dụng được cách giảng. Không tự thêm thuật ngữ, nguyên nhân hoặc ví dụ từ kiến thức ngoài nguồn để vượt kiểm tra. Kiểm thử dùng model giả lập xác nhận hành vi của code; cần chạy lại trên model thật để đánh giá chất lượng giảng và tỷ lệ bị loại. Các kết quả Colab ngày 16/12 trước bản sửa vẫn là kết quả lịch sử.

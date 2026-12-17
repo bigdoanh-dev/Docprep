@@ -183,3 +183,146 @@ Kiểm chứng bản merge local (các nhóm có ca trùng nhau, không cộng g
 - Build, lint và kiểm tra OpenAPI đã đồng bộ đều đạt. Các kiểm thử model dùng gateway
   có kiểm soát; chưa đánh giá chất lượng với model thật. Không chạy migration lên
   database demo hiện tại trong thao tác merge này.
+
+### Nối Memory vào chatbot BE2 (15/12/2026)
+
+Luồng hỏi đáp hiện tại: câu hỏi → ContextPack từ lịch sử được phép đọc → Router
+giải tham chiếu/chuyển chủ đề → tìm chủ đề năng lực bằng từ khóa trên câu đã làm rõ
+→ chọn mức thấp hơn giữa Ôn tập và Test của chủ đề đó → RAG → kiểm tra nguồn →
+diễn đạt theo Bloom → commit câu trả lời cùng trạng thái Memory. Nếu chưa xác định
+được đối tượng thì hỏi lại. Memory không sửa hồ sơ năng lực và không là nguồn RAG.
+
+`.env.phase1.example` bật `PHASE_CONTEXT_ENABLED=1`, `PHASE_ROUTER_ENABLED=1` và
+`PHASE_ROUTER_RESOLVER_ENABLED=1` cho cài đặt local mới. Với môi trường đã có, thêm
+ba biến này vào `.env.phase1`, rồi tạo lại các dịch vụ Chat. Không chỉ bật Context:
+ContextPack riêng không đưa ngữ cảnh vào luồng trả lời nếu Router vẫn tắt.
+`PHASE_MODEL_PROVIDER=disabled` vẫn được giữ cho đến khi chủ động cấu hình AI.
+
+Hai dịch vụ Chat mount `.local/tokenizers` chỉ đọc. `setup-phase1.ps1` chuẩn bị
+tokenizer sau khi build và trước khi khởi động dịch vụ; chỉ tải hai JSON đã ghim
+revision/SHA256, không tải trọng số model. Qwen 3.5 `9b` / `9b-q4_K_M` dùng bộ riêng,
+Qwen 2.5 `3b` giữ bộ cũ. Model không có manifest tương ứng sẽ dừng ở bước chuẩn bị.
+Có thể chuẩn bị riêng bằng Python có các dependency trong requirements-lock:
+
+```powershell
+python scripts/setup-context-tokenizer.py --model qwen3.5:9b-q4_K_M
+```
+
+Trong tài khoản đã bật Cá nhân hóa, có thể dùng ngay các lệnh trong ô chat:
+
+- `Hãy nhớ rằng tôi thích ví dụ minh họa.`
+- `Hãy nhớ rằng tôi thích câu trả lời ngắn.`
+- `Hãy nhớ rằng tôi thích giải thích chi tiết.`
+- `Bạn nhớ gì về tôi?`
+- `Quên tôi thích ví dụ minh họa.`
+
+Ba sở thích trên được biên dịch thành chỉ dẫn trình bày đã định sẵn; không ghép
+ghi chú tùy ý vào prompt giảng. Ngắn gọn/chi tiết dùng sở thích mới nhất; ví dụ vẫn
+phải có trong nguồn. Yêu cầu cách giảng ở lượt hiện tại ưu tiên hơn Memory. Mức
+Bloom và kết quả Test/Ôn tập giữ nguyên. Metadata `memory_preferences` chỉ ghi mã
+sở thích đã chọn, không khẳng định model đã tuân thủ. Nội dung ghi nhớ khác vẫn
+được quản lý bằng Memory hiện có; chưa có bộ hiểu mọi cách nói về sở thích.
+
+Nhớ/Quên/Xem bộ nhớ dùng API Memory, không cần gọi model. Hỏi đáp có Memory vẫn
+cần AI và các điều kiện RAG hiện có. Cần migration đến `0029_teaching_profiles`
+và quyền DB trong `deploy/grants.sql` trước khi chạy image mới trên dữ liệu cũ.
+Kiểm thử tích hợp dùng gateway có kiểm soát; không thay cho đánh giá model thật.
+
+### Dùng nguồn mẫu cũ với Ollama local
+
+`scripts/prepare-local-demo-corpus.py` chỉ hỗ trợ dev/test, đối chiếu nguyên văn
+nguồn hiện có với seed trong repo trước khi tạo snapshot. Preview là mặc định;
+`--apply` yêu cầu đồng thời `PHASE_ALLOW_UNVERIFIED_CORPUS=1` và
+`PHASE_RELEASE_GATE_REQUIRED=0` trong container thao tác fixture. Ngoại lệ gate
+này chỉ dùng cho lần chuẩn bị fixture, không cần đặt trong dịch vụ Chat.
+
+Snapshot có schema `unreviewed.demo-seed.v1`, trust `local_dev`, cờ `reviewed=false`
+và không tạo phê duyệt chuyên môn. Nó giữ passage ID để các liên kết câu hỏi cũ
+còn dùng được; dữ liệu tổng hợp trong document `is_synthetic` không được đưa vào
+RAG. Passage đã đóng snapshot được giữ bất biến. Seed chạy lại chỉ dùng lại
+passage giống hệt; nếu nội dung khác phải tạo phiên bản nguồn mới.
+
+Khi dùng bộ mẫu này, `.env.phase1` cần `PHASE_MODEL_PROVIDER=ollama` và
+`PHASE_ALLOW_UNVERIFIED_CORPUS=1`. Backend trong Docker dùng
+`YHDP_OLLAMA_URL=http://docprep-ollama-demo:11434`; container Ollama phải chạy và
+nằm trong mạng `docprep-phase1_private`. Generator là `qwen3.5:9b-q4_K_M`, embedding
+là `bge-m3`. Lập index bằng `python -m app.phase_cli index` trong dịch vụ Chat và
+đợi job hoàn tất trước khi hỏi kiến thức. Cấu hình local này không phải xác nhận
+nguồn đã được nghiệm thu cho môi trường thật.
+
+Với Ollama, bước diễn đạt Bloom gửi JSON Schema theo đúng hợp đồng của lượt:
+`lesson` cho B1/B2 thông thường, `sentences` cho bố cục còn lại, các phần bắt buộc
+và mã trích đoạn được lấy từ chính lượt hỏi. Schema không giới hạn thêm độ dài
+câu hoặc số ý của chatbot gốc. Kiểm tra ý nghĩa, số liệu và độ đủ ý vẫn chạy sau
+khi model trả JSON; nếu không đạt, giao diện hiển thị bản nền và báo chưa áp dụng
+được cách giảng. Schema đúng không tự chứng minh nội dung đã đúng năng lực.
+
+Router khôi phục tên đối tượng đã xác minh vào truy vấn khi model diễn đạt tên
+bằng từ khác; sau đó chạy lại toàn bộ kiểm tra và ngân sách truy vấn. Việc này
+tránh một lần gọi sửa chỉ do khác cách viết tên, không cho phép tự suy đối tượng
+chưa có căn cứ hoặc bỏ phần câu hỏi còn thiếu.
+
+#### Kết quả chạy local ngày 15/12/2026
+
+- Đã nâng database local lên `0029_teaching_profiles`, giữ bản backup trước khi
+  nâng cấp và trước khi đóng snapshot nguồn trong `.local/backups`.
+- Bộ nguồn đang chọn: `demo-2026-10-09`, 3 tài liệu mẫu, 31 passage, embedding
+  `bge-m3`. Model trả lời: `qwen3.5:9b-q4_K_M`; frontend ở cổng `5190`.
+- Hai lượt API thật trên một tài khoản tổng hợp riêng: “Vắc xin viêm gan B mũi sơ
+  sinh tiêm khi nào?” rồi “Mũi này tiêm khi nào?” đều hoàn tất, có trích dẫn
+  `tc-p02`, nhận đúng chủ đề Tiêm chủng và chọn hồ sơ Test B2 thấp hơn. Các lượt
+  này chạy trước bản sửa schema và hiển thị bản nền vì phần giảng sai cấu trúc.
+- Sau bản sửa schema và phản hồi sửa JSON, replay riêng phần giảng B2 với bản nền
+  đã kiểm tra qua được kiểm cấu trúc, số liệu và model kiểm nghĩa, sau một lần sửa.
+  Đây là kiểm thử thành phần, chưa phải chạy lại toàn bộ HTTP với bản mới nhất.
+- Khi đọc thủ công, bản replay vẫn có khẳng định mạnh hơn nguồn, như “đảm bảo
+  hiệu quả phòng bệnh cao nhất”, và cách diễn đạt thời gian chưa đủ chính xác.
+  Model kiểm nghĩa đã chấp nhận các câu này: đây là trường hợp chấp nhận nhầm,
+  không phải bằng chứng chất lượng giảng B2 đã đạt. Cần tiếp tục cải thiện kiểm
+  nghĩa và đánh giá bằng người trước khi dùng kết quả giảng như nội dung đã duyệt.
+- Trong lượt đo này Qwen dùng khoảng 47% CPU / 53% GPU theo `ollama ps`; hai lượt
+  HTTP mất khoảng 5 phút mỗi lượt. Chỉ riêng replay phần giảng mất khoảng 145 giây.
+
+### Chạy model trên Colab T4 qua SSH
+
+Trong cấu hình ngày 15/12/2026, frontend, API, PostgreSQL và Redis vẫn chạy trên máy
+Windows; chỉ Ollama chạy trên phiên Colab T4. VS Code Remote SSH chuyển tiếp cổng
+`127.0.0.1:11434` của Colab tới `127.0.0.1:11435` trên Windows. Không mở Ollama ra
+Internet. Trong VS Code đang kết nối `SSH: colab-gpu`, dùng **Forward a Port** trong
+Command Palette để chuyển tiếp `11434`; đổi cổng local thành `11435` nếu cần.
+
+Ollama trên Colab dùng `qwen3.5:9b-q4_K_M` và `bge-m3`. Hai digest trùng với cấu hình
+local nên tiếp tục dùng chỉ mục hiện có. Model và log được đặt trong
+`/content/docprep-ollama`; dữ liệu này cần chuẩn bị lại nếu Colab xóa runtime.
+Trong Terminal Colab, có thể kiểm tra bằng `ollama ps` và `nvidia-smi`.
+
+Địa chỉ trong `backend/.env` cho hai dịch vụ Chat:
+
+```dotenv
+YHDP_OLLAMA_URL=http://host.docker.internal:11435
+```
+
+Sau khi kiểm tra cổng chuyển tiếp và hai model, áp dụng cấu hình bằng PowerShell
+tại thư mục repo:
+
+```powershell
+docker compose --env-file .env.phase1 -f deploy/compose.phase1.yml up -d --no-deps --wait chat-1 chat-2
+docker compose --env-file .env.phase1 -f deploy/compose.phase1.yml exec -T chat-1 python -m app.phase_cli check-models
+```
+
+Giữ VS Code Remote SSH và phiên Colab hoạt động trong lúc dùng chatbot. Nếu mất
+chuyển tiếp hoặc runtime kết thúc, chatbot sẽ không gọi được model. Lần nạp model
+đầu có thể chậm đáng kể; đo riêng thời gian khởi động và thời gian các lượt sau.
+Việc dùng GPU khác không tự cải thiện độ chính xác của cách giảng theo Bloom.
+
+Để quay lại Ollama Docker local, khởi động `docker start docprep-ollama-demo`, đổi
+`YHDP_OLLAMA_URL` về `http://docprep-ollama-demo:11434`, rồi chạy lại hai lệnh Compose
+trên. Không cần xóa volume model hay tạo lại index khi digest không đổi. Bản sao
+`backend/.env` trước khi chuyển Colab được lưu riêng trong `.local/backups`.
+
+Kiểm thử HTTP sau khi chuyển T4: hai lượt trên tài khoản tổng hợp riêng hoàn tất
+trong khoảng 83 và 60 giây. Câu nối tiếp “Mũi này tiêm khi nào?” khôi phục được đối
+tượng vắc xin viêm gan B mũi sơ sinh; cả hai lượt dẫn `tc-p02`, nhận chủ đề Tiêm
+chủng và chọn Test B2 thấp hơn. Cả hai có `adapted=false`: phần giảng gắn số `24`
+với mã trích đoạn không chứa số này, nên bị loại và trả bản nền. Kết quả xác nhận
+đường kết nối Colab, hỏi đáp và ngữ cảnh hoạt động; chưa xác nhận cách giảng B2 đạt.

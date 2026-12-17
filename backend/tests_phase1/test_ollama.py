@@ -14,7 +14,8 @@ from app.api.deps import get_gateway
 from app.config import settings
 
 
-def test_teaching_render_disables_repetition_penalties_for_evidence_ids(monkeypatch):
+@pytest.mark.parametrize('task', ['render', 'router'])
+def test_structured_tasks_disable_repetition_penalties_for_literal_references(monkeypatch, task):
     from app.ollama_gateway import OllamaConfig, OllamaGateway
     gateway = OllamaGateway(OllamaConfig('http://localhost:11434', 'qwen', 'embed', 4096, 30))
     monkeypatch.setattr(gateway, 'revisions', lambda **_: {'qwen': 'revision'})
@@ -23,10 +24,11 @@ def test_teaching_render_disables_repetition_penalties_for_evidence_ids(monkeypa
         captured.append(body)
         return {'message': {'content': '{}'}, 'done': True}
     monkeypatch.setattr(gateway, '_call', call)
-    gateway.complete('render', 'system', [{'role': 'user', 'content': 'question'}], 'render-test')
+    gateway.complete(task, 'system', [{'role': 'user', 'content': 'question'}], 'structured-test')
     from app.chat import production
+    from app.chat import router
     assert captured[0]['options'] == {'temperature': 0, 'num_ctx': 4096,
-                                     'num_predict': production.config()['default_output_tokens'],
+                                     'num_predict': min(router.config()['max_output_tokens'], production.config()['default_output_tokens']) if task=='router' else production.config()['default_output_tokens'],
                                     'presence_penalty': 0, 'frequency_penalty': 0, 'repeat_penalty': 1}
 from app.chat.worker import utcnow
 from .test_runtime import ask, parse, wait
@@ -66,6 +68,42 @@ def test_ollama_wire_payload_metadata_and_normalised_embeddings():
     with pytest.raises(GatewayError,match='prompt_metadata_blocked'):
         gateway.complete('answer','s',[{'role':'system','content':'q'}],'v1')
     assert len(calls)==2
+
+
+@pytest.mark.parametrize('foundation,beginner,example,required', [
+    (True, True, False, ['answer', 'explain', 'example', 'takeaway']),
+    (True, True, True, ['answer', 'explain', 'example', 'takeaway']),
+    (True, False, True, ['answer', 'explain', 'example', 'takeaway']),
+    (False, False, False, ['answer', 'procedure', 'interpretation']),
+    (False, False, False, ['answer', 'comparison']),
+    (False, False, False, ['answer', 'criterion', 'judgement']),
+])
+def test_ollama_teaching_decoding_uses_current_bloom_contract(foundation,beginner,example,required):
+    gateway,calls=model()
+    context={'references': {'r0': {'quote': 'source'}, 'r3': {'quote': 'other source'}},
+             'teaching_contract': {'required': required, 'foundation': foundation,
+                                   'beginner': beginner, 'example': example}}
+    gateway.complete('render','system',[{'role':'user','content':json.dumps(context)}],'teaching-test')
+    schema=calls[0][1]['format']
+    root='lesson' if foundation else 'sentences'
+    assert schema['required']==[root] and schema['additionalProperties'] is False
+    sections=schema['properties'][root]
+    assert sections['required']==required and sections['additionalProperties'] is False
+    unit=sections['properties']['answer']['items']
+    assert unit['required']==['evidence','text'] and unit['additionalProperties'] is False
+    assert unit['properties']['evidence']['minItems']==1
+    assert unit['properties']['evidence']['items']['properties']['reference']['enum']==['r0','r3']
+    if foundation:
+        assert sections['properties']['explain']['minItems']==(2 if beginner else 1)
+        assert sections['properties']['takeaway']['maxItems']==1
+        actual=sections['properties']['example']
+        if example:
+            supported, omitted = actual['anyOf']
+            assert supported['required']==(['given','calculation','meaning'] if beginner else ['illustration','meaning'])
+            assert supported['additionalProperties'] is False
+            assert omitted['type']=='array' and omitted['maxItems']==0
+        else:
+            assert actual['type']=='array' and actual['maxItems']==0
 
 
 @pytest.mark.parametrize('kind',['read_timeout','write_error','unexpected','server_error','bad_json','no_done'])

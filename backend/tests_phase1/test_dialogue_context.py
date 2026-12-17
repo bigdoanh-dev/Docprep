@@ -328,7 +328,7 @@ def test_long_term_preferences_do_not_cross_accounts(memory):
         dialogue.remember_preference(conn,paused[1]['id'],paused[2],mine['id'],'Tôi thích học bằng sơ đồ.')
         dialogue.remember_preference(conn,other_id,other_sid,theirs['id'],'Tôi thích học bằng âm thanh.')
     p=pack(memory,'Sở thích của tôi?')
-    assert p.data['authorized_learner_preferences']==[{'content':'Tôi thích học bằng sơ đồ.','verification':'user_preference','medical_evidence':False}]
+    assert p.data['authorized_learner_preferences']==[{'content':'Tôi thích học bằng sơ đồ.','verification':'user_preference','medical_evidence':False,'source':'conversation_preference'}]
     assert 'âm thanh' not in p.router_json()
 
 

@@ -145,6 +145,7 @@ class TeachingPolicy:
     bridge: tuple = ()
     snapshot_as_of: str | None = None
     profile_version: str | None = None
+    memory_hints: tuple = ()
 
     @property
     def strategy(self):
@@ -154,9 +155,11 @@ class TeachingPolicy:
         return {"version": rules()["version"], "topic_id": self.topic_id, "topic_label": self.topic_label,
                 "bloom": self.bloom, "profile_kind": self.profile_kind, "reason": self.reason,
                 "source": self.source, "preference": self.preference,
-                "snapshot_as_of": self.snapshot_as_of, "profile_version": self.profile_version}
+                "snapshot_as_of": self.snapshot_as_of, "profile_version": self.profile_version,
+                "memory_preferences": list(self.memory_hints)}
 
     def instruction(self):
+        from app.chat.memory_teaching import HINTS
         standard = rules()["standards"]["foundation" if self.preference == "basic" else self.strategy]
         return "\n".join(["Quy tắc giảng, không phải nguồn kiến thức:",
                           f"Khung cách giảng: {'B1' if self.preference == 'basic' else self.bloom or 'trung tính'}; không gán nhãn người học trong câu trả lời.", standard["goal"],
@@ -165,7 +168,8 @@ class TeachingPolicy:
                           "Chỉ dùng nguồn; không tạo ví dụ, số liệu, tiêu chí hay ngưỡng mới để lấp bố cục.",
                           "Không nhận xét năng lực, không suy trí thông minh hoặc sửa hồ sơ qua câu chat.",
                           "Nhắc nền tảng liên quan nếu có mâu thuẫn; không hạ toàn bộ câu trả lời xuống nhập môn." if self.conflicts else "",
-                          "Diễn đạt gọn, vẫn giữ đủ ý." if self.preference == "concise" else ""])
+                          "Diễn đạt gọn, vẫn giữ đủ ý." if self.preference == "concise" else "",
+                          *[HINTS[h] for h in self.memory_hints if h in HINTS]])
 
 
 def select_policy(profiles, topic_id, topic_label=None, kind="lower", source=None, preference="auto"):

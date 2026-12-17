@@ -33,6 +33,10 @@ try {
     if ($LASTEXITCODE) { throw 'Database role bootstrap failed' }
     & docker compose --env-file .env.phase1 -f deploy/compose.phase1.yml build api-1 caddy
     if ($LASTEXITCODE) { throw 'Phase 1 image build failed' }
+    # Download only pinned tokenizer JSON assets for the selected generator. No model weights.
+    $workspaceMount = "$(Get-Location):/workspace"
+    & docker compose --env-file .env.phase1 -f deploy/compose.phase1.yml run --rm --no-deps --volume $workspaceMount --entrypoint python chat-1 /workspace/scripts/setup-context-tokenizer.py --from-environment
+    if ($LASTEXITCODE) { throw 'Memory tokenizer setup failed; services were not started.' }
     & docker compose --env-file .env.phase1 -f deploy/compose.phase1.yml up -d --wait
     if ($LASTEXITCODE) { throw 'Phase 1 startup failed; inspect docker compose logs' }
     if (-not $SkipSeed) {

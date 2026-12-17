@@ -56,9 +56,10 @@ def privacy_guard(text):
 
 
 def dependent(q):
-    from app.chat.reference_resolver import named,ordinal_request
+    from app.chat.reference_resolver import named,ordinal_request,demonstrative_request
     if ordinal_request(q):return True
     if named(q) and not re.search(r'\b(vừa rồi|nguồn trên|quay lại|cả hai)\b',q,re.I):return False
+    if demonstrative_request(q):return True
     return bool(re.search(r'\b(nó|đó|ấy|cả hai|quay lại|vừa rồi|ý tôi|tôi nhầm|nguồn trên|bảng trên|công thức trên)\b',q,re.I))
 
 
@@ -83,7 +84,8 @@ def history_only(q):
 
 
 def format_only(q):
-    return bool(re.search(r'(định dạng|gạch đầu dòng|trình bày lại)',q,re.I)) and not re.search(r'(bổ sung|thêm|kiến thức mới|so sánh|giải thích thêm)',q,re.I)
+    from app.chat.conversation_request import format_only as pure_format
+    return pure_format(q)
 
 def validate(plan,question,pack,*,allowed_topics=()):
     """Pure validation first; DB ownership/scope is rechecked separately before use."""
@@ -114,6 +116,13 @@ def validate(plan,question,pack,*,allowed_topics=()):
         raise ApiError(422,'route_reference_unresolved','Chưa xác định được cả hai đối tượng.')
     if dependent(question) and not refs and not plan.needs_clarification:
         raise ApiError(422,'route_reference_unresolved','Tham chiếu chưa có căn cứ.')
+    from app.chat.reference_resolver import demonstrative
+    pointer=demonstrative(question,pack)
+    if pointer['requested'] and not plan.needs_clarification:
+        if not pointer['certain'] or not {pack.reference_map[a] for a in pointer['turn_aliases']}<=refs:
+            raise ApiError(422,'route_reference_unresolved','Đối tượng đang được nhắc tới chưa xác định chắc chắn.')
+        if {norm(e.name) for e in plan.resolved_entities}!={norm(n) for n in pointer['entities']}:
+            raise ApiError(422,'route_reference_detail_missing','Phải giữ đủ đối tượng và chi tiết của lượt gốc, kể cả mô tả mũi tiêm.')
     # Preserve explicit obligations, polarity and values. This is a conservative lexical gate,
     # not a claim that code proves semantic equivalence for arbitrary language.
     correction_scope=correction(question)
@@ -130,6 +139,10 @@ def validate(plan,question,pack,*,allowed_topics=()):
     for word in obligations:
         if word in norm(obligation_question) and word not in norm(plan.resolved_question):
             raise ApiError(422,'route_intent_drift','Thiếu ý định hoặc điều kiện của yêu cầu.')
+    if re.search(r'\b(?:định dạng|trình bày lại|gạch đầu dòng)\b',question,re.I) and not format_only(question):
+        for word in ('giải thích','diễn giải','phân tích','đơn giản','dễ hiểu','rõ ràng'):
+            if word in norm(question) and word not in norm(plan.resolved_question):
+                raise ApiError(422,'route_intent_drift','Không được bỏ yêu cầu giảng lại khi đổi cách trình bày.')
     if not plan.needs_clarification:
         for name in named(question):
             if norm(name) not in norm(plan.resolved_question) or not any(norm(name)==norm(e.name) for e in plan.resolved_entities):
@@ -180,6 +193,12 @@ def validate(plan,question,pack,*,allowed_topics=()):
         raise ApiError(422,'route_retrieval_required','Nội dung chuyên môn hoặc lịch sử cần kiểm tra nguồn.')
     if plan.retrieval_required:
         if not ids or not plan.search_queries:raise ApiError(422,'route_aspects_missing','Thiếu kế hoạch truy vấn.')
+        if pointer['requested']:
+            by_id={a.id:a for a in plan.required_aspects}
+            for query in plan.search_queries+plan.rescue_queries:
+                targets={n for aid in query.aspect_ids for n in by_id[aid].entities}
+                if any(norm(n) not in norm(query.text) for n in targets):
+                    raise ApiError(422,'route_aspect_uncovered','Query tiếp nối phải giữ đủ đối tượng, kể cả mô tả mũi tiêm.')
         covered={i for q in plan.search_queries for i in q.aspect_ids}
         if set(ids)-covered:raise ApiError(422,'route_aspect_uncovered','Không được bỏ yêu cầu vì ngân sách.')
         for a in plan.required_aspects:
@@ -189,11 +208,16 @@ def validate(plan,question,pack,*,allowed_topics=()):
             if any(norm(e) not in texts for e in a.entities):
                 raise ApiError(422,'route_aspect_uncovered','Query thiếu đối tượng của aspect.')
         scoped_question=correction_scope['replacement'] if correction_scope else question
-        condition=re.search(r'\b(?:nếu|trong điều kiện|không áp dụng|chống chỉ định)\b(.+)',scoped_question,re.I)
-        if condition:
-            fragment=norm(re.sub(r'\s+(?:được mô tả|được trình bày)\s+(?:ra sao|như thế nào)\s*[.?!]*$','',condition.group(0),flags=re.I)).strip(' .?!')
+        from app.chat.conversation_request import clauses
+        # Share unquoted clause boundaries with entity extraction; interrogative
+        # tails are not qualifiers. Keep multiple conditions and negations intact.
+        for condition in clauses(scoped_question,include_contraindications=True,qualifiers_only=True)[1]:
+            fragment=norm(re.sub(r'\s+(?:được mô tả|được trình bày)\s+(?:ra sao|như thế nào)\s*[.?!]*$','',condition,flags=re.I)).strip(' .?!')
             if fragment not in norm(plan.resolved_question) or not any(fragment in norm(q.text) for q in plan.search_queries):
                 raise ApiError(422,'route_condition_missing','Không được làm mất điều kiện hoặc phủ định trong query.')
+        for condition in pointer['conditions']:
+            if norm(condition) not in norm(plan.resolved_question) or not any(norm(condition) in norm(q.text) for q in plan.search_queries):
+                raise ApiError(422,'route_condition_missing','Câu hỏi tiếp nối phải giữ điều kiện của đối tượng đang được nhắc tới.')
         # Explicit comparison axes must include every explicitly named entity.
         for axis in ('triệu chứng','chẩn đoán','phòng bệnh'):
             if axis in norm(question):

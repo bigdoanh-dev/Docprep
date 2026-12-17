@@ -26,6 +26,10 @@ x-chat-env: &chat-env
   APP_MODE: real
   APP_ENV: ${APP_ENV:?set APP_ENV}
   PHASE_MODEL_PROVIDER: ${PHASE_MODEL_PROVIDER:-disabled}
+  # Memory is explicit for existing deployments; setup uses .env.phase1 defaults below.
+  PHASE_CONTEXT_ENABLED: ${PHASE_CONTEXT_ENABLED:-0}
+  PHASE_ROUTER_ENABLED: ${PHASE_ROUTER_ENABLED:-0}
+  PHASE_ROUTER_RESOLVER_ENABLED: ${PHASE_ROUTER_RESOLVER_ENABLED:-1}
   DATABASE_URL: postgresql://phase_chat:${CHAT_DB_PASSWORD:?required}@db:5432/phase1
   REDIS_URL: redis://:${REDIS_PASSWORD:?required}@redis:6379/0
   PHASE_REDIS_NAMESPACE: docprep:phase1
@@ -120,6 +124,8 @@ services:
     <<: *runtime
     env_file: [../backend/.env]
     environment: *chat-env
+    volumes:
+      - ../.local/tokenizers:/srv/.local/tokenizers:ro
     command: [uvicorn, app.main_chat:app, --host, 0.0.0.0, --port, "8000", --no-access-log, --timeout-graceful-shutdown, "390", --forwarded-allow-ips, "172.30.41.254"]
     depends_on:
       migrate: {condition: service_completed_successfully}
@@ -128,6 +134,8 @@ services:
     <<: *runtime
     env_file: [../backend/.env]
     environment: *chat-env
+    volumes:
+      - ../.local/tokenizers:/srv/.local/tokenizers:ro
     command: [uvicorn, app.main_chat:app, --host, 0.0.0.0, --port, "8000", --no-access-log, --timeout-graceful-shutdown, "390", --forwarded-allow-ips, "172.30.41.254"]
     depends_on:
       migrate: {condition: service_completed_successfully}

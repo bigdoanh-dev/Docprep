@@ -276,13 +276,14 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
         return
     # Stage B, only now that stage A has answered: the learner's layout of the same claims, or stage A's.
     adapted = failure = base_text = None
+    omitted_sections = ()
     new_policy = isinstance(prepared.policy, teaching.TeachingPolicy)
     if new_policy:
         cited_ids = {pid for c in claims for pid in c.passage_ids}
         prepared.policy = teaching.align_policy(prepared.policy, (prepared.teaching or {}).get('routing', {}),
                                                [p for p in passages if p.id in cited_ids])
         prepared.teaching = {**(prepared.teaching or {}), **prepared.policy.metadata()}
-    if prepared.policy is not None and (not new_policy or prepared.policy.bloom or prepared.policy.preference == 'basic'):
+    if prepared.policy is not None and (not new_policy or prepared.policy.bloom or prepared.policy.preference == 'basic' or prepared.policy.memory_hints):
         base_text = _assemble(claims, by_id)[0]
         by_id = {**by_id, **{p.id: p for p in prepared.policy.bridge}}   # a prerequisite bridge may be cited
         renderer = teaching_render.render if new_policy else adapt.render
@@ -294,8 +295,11 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
         adapted = failure is None
         if adapted:
             claims = layout.claims
+            omitted_sections = layout.omitted_sections
     text, citations = _assemble(claims, by_id, "\n\n" if new_policy and adapted else " ")
     metadata = {**prepared.teaching, "adapted": adapted, "adapt_failure": failure} if prepared.teaching else None
+    if metadata is not None and omitted_sections:
+        metadata['adapt_omitted_sections'] = list(omitted_sections)
     notice = REMOVED_NOTICE.format(k=removed) if removed else None
     if new_policy:
         selection = f"{prepared.policy.topic_label or 'Chủ đề chưa xác định'}: {prepared.policy.reason}"
@@ -307,6 +311,8 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
             selection += " Trình bày ngắn gọn theo yêu cầu, giữ đủ ý nền."
         if failure:
             selection += " Chưa áp dụng được cách giảng; đang hiển thị bản nền đã kiểm tra nguồn."
+        elif 'example' in omitted_sections:
+            selection += " Đã bỏ phần ví dụ chưa đủ căn cứ; phần giải thích đã được kiểm tra riêng."
         notice = " ".join(filter(None, [notice, selection]))
     cited = list(dict.fromkeys(by_id[c["passage_id"]].competency_code for c in citations
                                if by_id[c["passage_id"]].competency_code))

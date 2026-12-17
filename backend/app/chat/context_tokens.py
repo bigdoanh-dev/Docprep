@@ -30,7 +30,7 @@ class ModelTokenizer:
 
     def messages(self, system, user):
         rendered = self.template.render(messages=[{'role':'system','content':system}, {'role':'user','content':user}],
-                                        add_generation_prompt=True, tools=None)
+                                        add_generation_prompt=True, tools=None, enable_thinking=False)
         return self.count(rendered)
 
     def clip(self, text, tokens):

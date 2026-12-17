@@ -93,6 +93,42 @@ def test_the_fixture_content_seeds_and_is_repeatable(conn):
     assert count(conn, "question where status = 'approved'") == 2
     passages = conn.execute("select page_start, article from passage order by id").fetchall()
     assert all(r["page_start"] or r["article"] for r in passages)
+
+
+def test_identical_seed_passage_can_be_reused_after_local_snapshot(conn):
+    from uuid import uuid4
+    from psycopg.types.json import Jsonb
+    from app.config import settings
+    run_seed(conn, FIX)
+    pid = conn.execute('select id from passage order by id limit 1').fetchone()['id']
+    rid = uuid4()
+    conn.execute("insert into corpus_release(id,version,manifest,manifest_sha256,trust,status) values(%s,%s,%s,%s,'local_dev','ready')",
+                 (rid, settings()['corpus_version'], Jsonb({'reviewed': False}), 'fixture-only'))
+    conn.execute('update passage set release_id=%s where id=%s', (rid, pid))
+    conn.commit()
+    before = conn.execute('select * from passage where id=%s', (pid,)).fetchone()
+    run_seed(conn, FIX)
+    assert conn.execute('select * from passage where id=%s', (pid,)).fetchone() == before
+
+
+def test_seed_cannot_change_a_published_passage(conn):
+    from uuid import uuid4
+    from psycopg.types.json import Jsonb
+    from app.config import settings
+    from seed.content import write_content
+    from seed.dev import ensure_demo_reviewers
+    run_seed(conn, FIX)
+    changed = load_content(FIX)
+    passage = changed['documents'][0]['passages'][0]
+    rid = uuid4()
+    conn.execute("insert into corpus_release(id,version,manifest,manifest_sha256,trust,status) values(%s,%s,%s,%s,'local_dev','ready')",
+                 (rid, settings()['corpus_version'], Jsonb({'reviewed': False}), 'fixture-only'))
+    conn.execute('update passage set release_id=%s where id=%s', (rid, passage['id']))
+    before = conn.execute('select text from passage where id=%s', (passage['id'],)).fetchone()['text']
+    passage['text'] += ' Nội dung đã thay đổi.'
+    with pytest.raises(ValueError, match='Published seed passage'):
+        write_content(conn, changed, BLUEPRINT, ensure_demo_reviewers(conn))
+    assert conn.execute('select text from passage where id=%s', (passage['id'],)).fetchone()['text'] == before
     assert conn.execute("select pseudonym_id from learner").fetchone()["pseudonym_id"] == "HV-DEMO-001"
 
 

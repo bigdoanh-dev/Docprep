@@ -143,9 +143,17 @@ class OllamaGateway:
         body = {'model': self.cfg.generator, 'stream': False, 'think': False,
                 'messages': [{'role': 'system', 'content': system}, *messages],
                 'format': 'json', 'options': {'temperature': .2, 'num_ctx': self.cfg.context, 'num_predict': production.config()['default_output_tokens']}}
-        if task == 'render':
-            # Bloom teaching JSON intentionally repeats evidence IDs.
+        if task in ('render', 'router'):
+            # Structured JSON must repeat literal entity names and evidence IDs.
+            # Model presets (e.g. Qwen 3.5 presence_penalty=1.5) must not penalize
+            # those repetitions into inconsistent references across fields.
             body['options'].update(temperature=0, presence_penalty=0, frequency_penalty=0, repeat_penalty=1)
+        if task == 'render':
+            from app.chat.teaching_render import output_schema
+            try:render_input=json.loads(messages[-1]['content'])
+            except (ValueError,IndexError,KeyError):render_input=None
+            schema=output_schema(render_input)
+            if schema is not None:body['format']=schema
         if task == 'router':
             from app.chat.router import config
             from app.chat.router import json_schema
