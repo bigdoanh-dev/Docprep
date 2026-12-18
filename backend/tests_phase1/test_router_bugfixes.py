@@ -219,6 +219,21 @@ def test_discourse_connectives_do_not_lock_new_question_to_old_topic():
     assert f_dep['locked'] and [x['name'] for x in f_dep['catalog']]==['Dengue']
 
 
+@pytest.mark.parametrize('q',[
+    'Trong đó mức độ nào nguy hiểm nhất?',
+    'Vậy trong đó cái nào quan trọng nhất?',
+    'Cho mình hỏi, trong đó mức độ nào nặng nhất?',
+    'Sau đó cần làm gì tiếp?',
+    'Do đó cần phòng bệnh thế nào?',
+    'Bên cạnh đó còn triệu chứng nào không?',
+])
+def test_leading_connectives_preserve_prior_topic_context(q):
+    from app.chat.route_plan import dependent
+    assert dependent(q)
+    f=sp.facts(q,pack_for(q,['Dengue là gì?']))
+    assert f['locked'] and [x['name'] for x in f['catalog']]==['Dengue']
+
+
 def test_medical_compound_thu_phat_is_not_unresolved_ordinal():
     for q,expected in (
         ('Bệnh thứ phát là gì?',['Bệnh thứ phát']),

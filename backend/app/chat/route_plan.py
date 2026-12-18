@@ -59,7 +59,11 @@ _CONNECTIVE_DO=re.compile(r'\b(?:trong|do|sau|từ|nhờ|theo|qua|bên cạnh)\s
 
 
 def without_connectives(q):
-    return _CONNECTIVE_DO.sub(' ',q)
+    from app.chat.conversation_request import request_surface
+    surface=request_surface(q)
+    # Strip discourse connectives only after an introductory clause (>=3 words),
+    # preserving leading follow-up questions like "Trong đó..." or "Sau đó...".
+    return _CONNECTIVE_DO.sub(lambda m:' ' if len(re.findall(r'\w+',surface[:m.start()]))>=3 else m.group(0),surface)
 
 
 def dependent(q):
