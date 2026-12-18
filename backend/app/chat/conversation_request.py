@@ -6,7 +6,8 @@ import unicodedata
 def request_surface(q):
  """Remove conversational framing, never content conditions or quoted titles."""
  text=unicodedata.normalize('NFC',q).strip()
- text=re.sub(r'^bạn\s+cho\s+(?:tôi|mình|em)\s+hỏi\s+','',text,flags=re.I)
+ text=re.sub(r'^(?:xin chào|chào(?:\s+bạn(?:\s+nhé)?)?|hello|hi|hey)\s*[,;:!-]\s+','',text,flags=re.I)
+ text=re.sub(r'^(?:bạn\s+)?cho\s+(?:tôi|mình|em)\s+hỏi(?:\s+về)?\s*[,:]?\s*','',text,flags=re.I)
  text=re.sub(r'^(?:tôi|mình|em)\s+(?:vẫn\s+)?(?:chưa|không)\s+hiểu\s*[,;:]\s*','',text,flags=re.I)
  text=re.sub(r'^(?:(?:hãy|vui lòng|bây giờ|bạn có thể)\s+)+','',text,flags=re.I)
  text=re.sub(r'\s+(?:giúp|cho)\s+(?:tôi|mình|em)\s*[.!?]*$','',text,flags=re.I)

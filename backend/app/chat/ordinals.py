@@ -33,24 +33,27 @@ def number(t):
 def read(question,noun):
  q=unicodedata.normalize('NFC',question).casefold()
  q=re.sub(r'[“\"][^”\"]*[”\"]',lambda m:' '*len(m[0]),q)
- pattern=r'\b'+re.escape(noun)+r'\s+(?:hỏi\s+)?(?P<tail>.+)'
- m=re.search(pattern,q)
- if not m:return {'present':False,'value':None}
- tail=m['tail']
- if (first:=re.match(r'đầu tiên\b',tail)):return {'present':True,'value':1,'span':[m.start(),m.start('tail')+first.end()]}
- marker=re.match(r'(?:thứ|số)\b\s*',tail)
- offset=m.start('tail')+(marker.end() if marker else 0)
- if marker:tail=tail[marker.end():]
- elif not re.match(r'\d',tail):return {'present':False,'value':None}
- nmatch=re.match(r'-?\d+\b',tail)
- end=nmatch.end() if nmatch else None
- if nmatch:n=int(nmatch[0])
- else:
-  tokens=[]
-  for match in re.finditer(r'[^\W\d_]+',tail):
-   w=match[0]
-   if w not in WORDS:break
-   tokens.append(w);end=match.end()
-   if len(tokens)>6:break
-  n=number(tokens) if tokens else None
- return {'present':True,'value':n if n is not None and 1<=n<=LIMIT else None,'span':[m.start(),offset+end] if n is not None and 1<=n<=LIMIT and end is not None else None}
+ pattern=r'\b'+re.escape(noun)+r'\s+(?:hỏi\s+)?'
+ for m in re.finditer(pattern,q):
+  tail=q[m.end():]
+  if (first:=re.match(r'đầu tiên\b',tail)):return {'present':True,'value':1,'span':[m.start(),m.end()+first.end()]}
+  marker=re.match(r'(?:thứ|số)\b\s*',tail)
+  offset=m.end()+(marker.end() if marker else 0)
+  if marker:
+   tail=tail[marker.end():]
+   if marker[0].startswith('thứ') and re.match(r'(?:phát|cấp|yếu|tự)\b',tail):continue
+   if marker[0].startswith('số') and re.match(r'(?:lượng|liệu|ca|người|lần|ngày|đo)\b',tail):continue
+  elif not re.match(r'\d',tail):continue
+  nmatch=re.match(r'-?\d+\b',tail)
+  end=nmatch.end() if nmatch else None
+  if nmatch:n=int(nmatch[0])
+  else:
+   tokens=[]
+   for match in re.finditer(r'[^\W\d_]+',tail):
+    w=match[0]
+    if w not in WORDS:break
+    tokens.append(w);end=match.end()
+    if len(tokens)>6:break
+   n=number(tokens) if tokens else None
+  return {'present':True,'value':n if n is not None and 1<=n<=LIMIT else None,'span':[m.start(),offset+end] if n is not None and 1<=n<=LIMIT and end is not None else None}
+ return {'present':False,'value':None}

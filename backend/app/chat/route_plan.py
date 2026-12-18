@@ -55,11 +55,18 @@ def privacy_guard(text):
     return text
 
 
+_CONNECTIVE_DO=re.compile(r'\b(?:trong|do|sau|từ|nhờ|theo|qua|bên cạnh)\s+đó\b',re.I)
+
+
+def without_connectives(q):
+    return _CONNECTIVE_DO.sub(' ',q)
+
+
 def dependent(q):
     from app.chat.reference_resolver import named,ordinal_request
     if ordinal_request(q):return True
     if named(q) and not re.search(r'\b(vừa rồi|nguồn trên|quay lại|cả hai)\b',q,re.I):return False
-    return bool(re.search(r'\b(nó|đó|ấy|cả hai|quay lại|vừa rồi|ý tôi|tôi nhầm|nguồn trên|bảng trên|công thức trên)\b',q,re.I))
+    return bool(re.search(r'\b(nó|đó|ấy|cả hai|quay lại|vừa rồi|ý tôi|tôi nhầm|nguồn trên|bảng trên|công thức trên)\b',without_connectives(q),re.I))
 
 
 def safety(q):

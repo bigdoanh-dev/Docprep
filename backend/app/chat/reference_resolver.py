@@ -79,8 +79,8 @@ def named(question):
         subject=re.split(r'\s+(?:bằng|dưới dạng|thành)\s+(?:bảng|gạch đầu dòng|sơ đồ)\b',subject,maxsplit=1,flags=re.I)[0]
         subject=re.split(r'\s+(?:về|nếu|trong điều kiện|ngoại trừ)\s+',subject,maxsplit=1,flags=re.I)[0].strip(' .?!')
         if conversation_reference and norm(subject) in ('bệnh','chủ đề','đối tượng','nội dung','phần'):return []
-        return [] if is_reference(subject) or re.search(r'\b(nó|đó|ấy|này|thứ|đầu tiên|vừa rồi|thêm|nội dung|triệu chứng)\b',subject,re.I) else [subject]
-    s=m[1].strip();return [] if s.casefold().startswith(('công thức','cả hai','hai bệnh')) or re.search(r'\b(nó|đó|ấy|này|thứ|đầu tiên|cả hai)\b',s,re.I) else [s]
+        return [] if is_reference(subject) or re.search(r'\b(nó|đó|ấy|này|thứ(?!\s+(?:phát|cấp|yếu|tự)\b)|đầu tiên|vừa rồi|thêm|nội dung|triệu chứng)\b',subject,re.I) else [subject]
+    s=m[1].strip();return [] if s.casefold().startswith(('công thức','cả hai','hai bệnh')) or re.search(r'\b(nó|đó|ấy|này|thứ(?!\s+(?:phát|cấp|yếu|tự)\b)|đầu tiên|cả hai)\b',s,re.I) else [s]
 
 def ordinal_request(question):
     from app.chat.ordinals import read

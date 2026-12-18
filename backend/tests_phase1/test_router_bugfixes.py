@@ -189,3 +189,53 @@ def test_current_span_pending_fill_cannot_use_tampered_original():
     with pytest.raises(ApiError,match='pending_original_unavailable'):
         f=sp.facts(q,p)
         sp.compile_plan(q,p,f,semantics(f,task='compare',relation='clarification',new_entities=[{'text':'Alpha'},{'text':'Beta'}]))
+
+
+def test_repeated_new_entity_text_with_null_offsets_resolves_cleanly():
+    q='Còn tăng huyết áp thì sao, tăng huyết áp có nguy hiểm không?'
+    p=pack_for(q,['Dengue là gì?']);f=sp.facts(q,p)
+    plan,d=sp.compile_plan(q,p,f,semantics(f,new_entities=[{'text':'tăng huyết áp'}]))
+    assert [rr.norm(e.name) for e in plan.resolved_entities]==['tăng huyết áp']
+    assert plan.topic_action=='switch' and not plan.referenced_turn_ids
+    assert d['entity_candidates'][-1]['provenance']['span']==[4,17]
+    with pytest.raises(ApiError,match='semantic_entity_span_invalid'):
+        sp.compile_plan(q,p,f,semantics(f,new_entities=[{'text':'huyết á'}]))
+
+
+def test_discourse_connectives_do_not_lock_new_question_to_old_topic():
+    from app.chat.route_plan import dependent
+    for q in (
+        'Tăng huyết áp gây biến chứng gì và trong đó biến chứng nào nguy hiểm nhất?',
+        'Đột quỵ xảy ra khi nào và sau đó xử trí ban đầu ra sao?',
+        'Béo phì gây rối loạn chuyển hóa, do đó nguy cơ tim mạch tăng như thế nào?',
+    ):
+        assert not dependent(q)
+        p=pack_for(q,['Dengue là gì?'])
+        f=sp.facts(q,p)
+        assert not f['locked'] and not f['sources']
+    dep_q='Bệnh đó có biến chứng gì?'
+    assert dependent(dep_q)
+    f_dep=sp.facts(dep_q,pack_for(dep_q,['Dengue là gì?']))
+    assert f_dep['locked'] and [x['name'] for x in f_dep['catalog']]==['Dengue']
+
+
+def test_medical_compound_thu_phat_is_not_unresolved_ordinal():
+    for q,expected in (
+        ('Bệnh thứ phát là gì?',['Bệnh thứ phát']),
+        ('Tăng huyết áp thứ phát là gì?',['Tăng huyết áp thứ phát']),
+        ('Giải thích dự phòng thứ phát.',['dự phòng thứ phát']),
+    ):
+        assert rr.ordinal_request(q) is None
+        assert rr.named(q)==expected
+    assert rr.ordinal_request('Bệnh thứ hai có triệu chứng nào?')==('entity_or_topic',2)
+    assert rr.ordinal_request('Bệnh thứ phát khác gì bệnh thứ hai?')==('entity_or_topic',2)
+
+
+def test_mid_sentence_chuyen_sang_and_greeting_prefix():
+    from app.chat import dialogue_memory as dm
+    state=dm.DialogueState(session_id=1,state_version=1,permission_epoch=1)
+    assert dm.infer('Khi nào sốt xuất huyết chuyển sang giai đoạn nặng?',state,{}).action=='continue'
+    sw=dm.infer('Thôi, chuyển sang dịch tễ học.',state,{})
+    assert sw.action=='switch' and sw.topic=='dịch tễ học'
+    assert rr.named('Chào bạn, sốt xuất huyết là gì?')==['sốt xuất huyết']
+    assert rr.named('Cho tôi hỏi tăng huyết áp là gì?')==['tăng huyết áp']

@@ -2,7 +2,7 @@
 import json,re,time
 from typing import Literal
 from pydantic import Field
-from app.chat.route_plan import Strict,RoutePlan,validate,privacy_guard,safety,norm,history_only,format_only
+from app.chat.route_plan import Strict,RoutePlan,validate,privacy_guard,safety,norm,history_only,format_only,without_connectives
 from app.chat import reference_resolver as rr
 from app.errors import ApiError
 VERSION='semantic-planner-v3'
@@ -41,7 +41,7 @@ def facts(q,pack):
         if not set(refs)<=set(pack.reference_map):raise ApiError(403,'route_reference_forbidden','Reference không có alias được phép.')
         if locked and not names:names=list(dict.fromkeys(n for a in refs for n in rr.named(by[a].get('question',''))))
     elif c:names=[c['replacement']];refs=[vs[-1]['turn']] if vs else [];locked=True;kind='correction'
-    elif not names and vs and (implicit_explanation or format_only(q) or re.search(r'\b(nó|đó|ấy|vừa rồi|cả hai|giải thích thêm)\b',q,re.I)):
+    elif not names and vs and (implicit_explanation or format_only(q) or re.search(r'\b(nó|đó|ấy|vừa rồi|cả hai|giải thích thêm)\b',without_connectives(q),re.I)):
         # Follow the committed active topic through intervening follow-ups. The
         # latest question may itself contain no entity. Proposed Memory is not authority.
         active=pack.data.get('prior_active_topic') or pack.data.get('active_topic')
@@ -178,8 +178,9 @@ def compile_plan(q,pack,f,s):
         for entity in s.new_entities:
             if entity.start is None and entity.end is None:
                 spans=rr.literal_spans(q,entity.text)
-                if len(spans)==1:
-                    start,end=spans[0]
+                bounded=[sp for sp in spans if (not q[sp[0]].isalnum() or sp[0]==0 or not q[sp[0]-1].isalnum()) and (not q[sp[1]-1].isalnum() or sp[1]==len(q) or not q[sp[1]].isalnum())]
+                if bounded:
+                    start,end=bounded[0]
                     entity=entity.model_copy(update={'text':q[start:end],'start':start,'end':end})
             if entity.start is None or entity.end is None:raise ApiError(422,'semantic_entity_span_invalid','Cần span rõ ràng cho đối tượng xuất hiện nhiều lần.')
             if entity.end>len(q) or entity.start>=entity.end or q[entity.start:entity.end]!=entity.text or entity.text!=entity.text.strip():
