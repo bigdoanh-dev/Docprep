@@ -95,11 +95,10 @@ def infer(question, state, registry):
     switch=re.search(r'\b(?:chuyển sang|đổi sang)\s+(.+)',q,re.I)
     if switch:return Observation(known(switch[1].strip(' .?!')),action='switch')
     if re.match(r'^(?:thôi|hủy|huỷ|bỏ câu hỏi)(?:\s|[.!?]|$)',low):return Observation(action='cancel')
-    correction=re.search(r'(?:tôi nhầm[, ]*|ý tôi là|đính chính[: ]+).*?(?:ý tôi là\s+)?(.+)',q,re.I)
-    if correction:
-        from app.chat.reference_resolver import correction as correction_scope
-        scoped=correction_scope(q)
-        replacement=scoped['replacement'] if scoped else re.sub(r'^(?:ý tôi là\s*)','',correction[1],flags=re.I).strip(' .?!,')
+    from app.chat.reference_resolver import correction as correction_scope
+    scoped=correction_scope(q)
+    if scoped:
+        replacement=scoped['replacement']
         current=registry.get(state.active_topic)
         title=('ngộ độc '+replacement if current and canonical(current.title).startswith('ngộ độc ') else replacement)
         return Observation(title,entities=(replacement,),action='correct')

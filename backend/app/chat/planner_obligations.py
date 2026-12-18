@@ -9,7 +9,7 @@ def request(q):
  text,_=clauses(request_surface(q))
  text=re.sub(r'^(?:(?:hãy|vui lòng|bây giờ)\s+)+','',text.strip(),flags=re.I)
  task='compare' if re.match(r'^(?:lập bảng\s+)?so sánh\b',text,re.I) else 'explain' if re.match(r'^'+ACTION+r'\b',text,re.I) else None
- definition=bool(re.search(r'\S.*\s+là\s+gì\s*[?.!]*$',text,re.I))
+ definition=bool(re.search(r'\S.*\s+(?:là\s+gì|la\s+gi)\s*[?.!]*$',text,re.I))
  if task is None and definition:task='explain'
  axes=[];origin=None
  if task=='compare':

@@ -38,7 +38,7 @@ def read(question,noun):
  if not m:return {'present':False,'value':None}
  tail=m['tail']
  if (first:=re.match(r'đầu tiên\b',tail)):return {'present':True,'value':1,'span':[m.start(),m.start('tail')+first.end()]}
- marker=re.match(r'thứ\b\s*',tail)
+ marker=re.match(r'(?:thứ|số)\b\s*',tail)
  offset=m.start('tail')+(marker.end() if marker else 0)
  if marker:tail=tail[marker.end():]
  elif not re.match(r'\d',tail):return {'present':False,'value':None}

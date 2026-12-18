@@ -83,7 +83,14 @@ def history_only(q):
 
 
 def format_only(q):
-    return bool(re.search(r'(định dạng|gạch đầu dòng|trình bày lại)',q,re.I)) and not re.search(r'(bổ sung|thêm|kiến thức mới|so sánh|giải thích thêm)',q,re.I)
+    from app.chat.conversation_request import request_surface
+    text=request_surface(q)
+    if re.search(r'\b(bổ sung|thêm|kiến thức mới|so sánh|giải thích|và nêu|và phân tích)\b',text,re.I):return False
+    # A display preference alone never authorizes reuse. Require an operation
+    # on existing conversational content rather than a new subject/predicate.
+    return bool(re.fullmatch(r'(?:trình bày lại|định dạng(?: lại)?|nêu|trình bày)\s+'
+        r'(?:câu trả lời(?: trước| vừa rồi| đó)?|nội dung(?: cũ| trước| vừa rồi| đó)?|phần vừa rồi)\s+'
+        r'(?:bằng|thành|dưới dạng|dạng)\s+(?:gạch đầu dòng|bảng|ngắn gọn)[.!?]*',text,re.I))
 
 def validate(plan,question,pack,*,allowed_topics=()):
     """Pure validation first; DB ownership/scope is rechecked separately before use."""
@@ -103,8 +110,11 @@ def validate(plan,question,pack,*,allowed_topics=()):
             pack.reference_map.get(v.get('turn')) in entity.turn_ids and norm(entity.name) in norm(v.get('question','')+' '+(v.get('assistant') or '')) for v in views)
         if not grounded:
             raise ApiError(422,'route_entity_unsupported','Đối tượng không có căn cứ trong câu hỏi hoặc lịch sử.')
-    from app.chat.reference_resolver import resolve,ordinal_request,correction,named
-    referent=resolve(question,pack)
+    from app.chat.reference_resolver import resolve,ordinal_request,correction,named,comparison_references
+    referent=comparison_references(question,pack) or resolve(question,pack)
+    cross=pack.data.get('cross_session_reference') or {}
+    if cross.get('status')=='resolved' and cross.get('resolved_ordinal'):
+        referent={'certain':True,'turn_aliases':cross['sources'],'entities':cross['topics'][:1]}
     if ordinal_request(question) and not plan.needs_clarification:
         if not referent['certain'] or not {pack.reference_map[a] for a in referent['turn_aliases']}<=refs:
             raise ApiError(422,'route_reference_unresolved','Thứ tự tham chiếu chưa xác định từ nguồn được phép.')

@@ -46,7 +46,7 @@ def test_deterministic_recall_skips_model_but_not_source_ownership():
 def test_projection_omits_gold_duplicated_topics_and_irrelevant_context():
  q='Quay lại bệnh đầu tiên.';p=pack_for(q,['Alpha là gì?','Beta là gì?']);p.data['active_topic']={'id':'beta','title':'Beta'}
  data=sp.projection(q,p,sp.facts(q,p));assert [v['turn'] for v in data['context']]==['T1'];assert 'active_topic' not in data and 'expected_entities' not in json.dumps(data)
- assert len(sp.schema(data)['properties'])==6
+ assert set(sp.schema(data)['properties'])==set(sp.Semantics.model_fields)
 
 
 def test_rhetorical_tail_is_not_a_medical_condition_but_condition_still_required():
@@ -82,7 +82,7 @@ def test_compact_wire_schema_seed_and_model_version(monkeypatch):
  monkeypatch.setenv('APP_ENV','test');monkeypatch.setenv('PHASE_ROUTER_SAMPLING_SEED','42')
  q='Alpha là gì?';p=pack_for(q);data=sp.projection(q,p,sp.facts(q,p));gw,calls=model()
  gw.complete('router',sp.SYSTEM,[{'role':'user','content':json.dumps(data)}],sp.VERSION)
- body=calls[0][1];assert len(body['format']['properties'])==6 and body['options']['seed']==42 and body['options']['temperature']==0
+ body=calls[0][1];assert set(body['format']['properties'])==set(sp.Semantics.model_fields) and body['options']['seed']==42 and body['options']['temperature']==0
 
 
 def test_both_entities_same_source_and_missing_ordinal_are_scoped():

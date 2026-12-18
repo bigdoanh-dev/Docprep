@@ -96,6 +96,17 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
     reference_n=requested_ordinal[1] if requested_ordinal and requested_ordinal[0]=='turn' else None
     explicit=[]
     aliases={str(r['id']):f'T{r.get("session_ordinal",i+1)}' for i,r in enumerate(rows)}
+    history_redacted=bool(rows and any(r.get('session_ordinal',i)!=i for i,r in enumerate(rows,1)))
+    # Resolve structural selections against the complete owned registry before
+    # token packing. Mandatory originals still pass add_row's ownership recheck.
+    from types import SimpleNamespace
+    from app.chat.reference_resolver import comparison_references,resolve
+    selection_pack=SimpleNamespace(reference_map={a:i for i,a in aliases.items()},data={
+        'memory_controls':{'history_redacted':history_redacted},
+        'recent_messages':[{'turn':aliases[str(r['id'])],'question':r['question']} for r in rows],
+        'prior_active_topic':{'id':state.active_topic,'title':registry[state.active_topic].title} if state.active_topic in registry else None,
+        'topic_registry':[{'id':t.id,'title':t.title,'ordinal':i,'source_turns':[aliases[x] for x in dict.fromkeys([t.first_turn_id,*t.turn_ids]) if x in aliases]} for i,t in enumerate(registry.values(),1)]})
+    selection=comparison_references(question,selection_pack) or resolve(question,selection_pack)
     memory_pending=(state.pending_clarification or {}).get('cross_session')
     from app.chat.reference_resolver import norm
     chosen=memory_pending and any(norm(question)==norm(t) for t in memory_pending.get('topics',[]))
@@ -130,7 +141,6 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
     elif referenced_entities:
         ids={e['source_turn_id'] for e in referenced_entities}
         explicit=[r for r in rows if str(r['id']) in ids]
-    history_redacted=bool(rows and any(r.get('session_ordinal',i)!=i for i,r in enumerate(rows,1)))
     data={'schema':'context.pack.v1','current_question':clean(question),
           'active_topic':({'id':registry[state.active_topic].id,'title':registry[state.active_topic].title} if state.active_topic in registry else None),
           'topic_contract':'prior-and-proposed-v1',
@@ -182,7 +192,14 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
             data[destination].pop()
             if required:raise ApiError(422,'context_reference_budget_exceeded','Không đủ token cho tham chiếu bắt buộc; cần làm rõ phạm vi.')
         else:selected.append(ident)
-    for meta in cross_rows:add_row(meta,'relevant_historical_turns',required=True)
+    for meta in cross_rows:
+        listing=cross and cross.get('status')=='list'
+        add_row(meta,'relevant_historical_turns',required=not listing)
+        if listing and str(meta['id']) not in selected:
+            cross['sources'].remove(aliases[str(meta['id'])]);cross['selection_truncated']=True
+    selected_aliases=set(selection['turn_aliases']) if selection['certain'] else set()
+    for meta in rows:
+        if aliases[str(meta['id'])] in selected_aliases:add_row(meta,'relevant_historical_turns',required=True)
     for meta in explicit:add_row(meta,'relevant_historical_turns',required=True)
     # The last committed turn takes priority over a long summary, subject to the real budget.
     if rows:add_row(rows[-1],'recent_messages')
@@ -265,6 +282,12 @@ def record_completed(conn, learner_id, session_id, turn_id, tok, observation=Non
         state,registry=replay(session,rows,auth)
     state.summary_version=old['version'] if old else 0
     dialogue.save_state(conn,session,state.model_dump())
+    # Same terminal transaction as the state write; no additional commit or
+    # version/epoch/fence authority is introduced by observability metadata.
+    conn.execute("""update ai_turn set context=jsonb_set(context,'{router_trace}',
+        coalesce(context->'router_trace','{}'::jsonb) || %s) where id=%s""",
+        (Jsonb({'pending_after':state.pending_clarification,'committed_state_version':state.state_version,
+                'terminal_status':current['state']}),turn_id))
     covered={str(t) for t in old['covered_turn_ids']} if old else set()
     unsummarized=[r for r in rows if str(r['id']) not in covered]
     cfg=config()

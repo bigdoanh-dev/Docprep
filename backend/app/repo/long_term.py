@@ -20,11 +20,16 @@ STYLE = re.compile(r'^(?:(?:đính chính|ý tôi là)\s*[: ,]+)?(?:tôi thích|
                    r'(câu trả lời ngắn|giải thích chi tiết|ví dụ minh họa|gạch đầu dòng|học theo sơ đồ|học bằng sơ đồ|học bằng âm thanh)[.!]?$', re.I)
 CROSS = re.compile(r'hôm qua|hôm kia|cuộc (?:hội thoại|trò chuyện) (?:trước|cũ)|'
                    r'phiên (?:trước|cũ)|các (?:cuộc hội thoại|phiên)|xuyên (?:phiên|session)|'
-                   r'(?:tổng hợp|liệt kê|nhắc lại).*(?:chủ đề|câu hỏi).*đã (?:hỏi|trao đổi|thảo luận)', re.I)
+                   r'(?:tổng hợp|liệt kê|nhắc lại|giải thích tiếp).*(?:chủ đề|câu hỏi).*đã (?:hỏi|trao đổi|thảo luận)', re.I)
 
 
 def requested(question):
-    return bool(CROSS.search(question))
+    # Time is a filter only after a conversation-retrieval intent is present.
+    q=norm(question)
+    return bool(CROSS.search(q) and (
+        re.search(r'\b(?:tôi|mình|em)\s+(?:đã\s+)?(?:hỏi|trao đổi|thảo luận)',q)
+        or re.match(r'^(?:hãy\s+)?(?:nhắc lại|tổng hợp|liệt kê|giải thích tiếp|tiếp tục|quay lại)\b',q)
+        and re.search(r'(?:câu hỏi|chủ đề|cuộc hội thoại|cuộc trò chuyện|phiên|session)',q)))
 
 
 def _upsert(conn, session, learner_id, turn, key, content, payload, kind='learner_statement'):
@@ -108,7 +113,7 @@ def capture(conn, learner_id, session_id, turn_id):
     # Topics are conversational labels; generated claims/entities are never user facts.
     topics=named(q)
     title=(topics[0] if topics else obs.get('topic'))
-    correction_scope=correction(q)
+    correction_scope=correction(q) if obs.get('action')=='correct' else None
     payload={'type':'discussion','topic':clean(title) if title else None,
              'question':clean(q)[:1200], 'question_truncated':len(q)>1200,
              'terminal_state':turn['state'], 'unfulfilled':turn['state'] in ('needs_clarification','insufficient_evidence'),
@@ -186,6 +191,18 @@ def search(conn, learner_id, session, auth, question, *, now=None):
     rows=rows[:256]
     if previous and rows:
         latest=rows[0]['session_id'];rows=[r for r in rows if r['session_id']==latest]
+    from app.chat.reference_resolver import ordinal_request
+    position=ordinal_request(question)
+    exact_previous=bool(previous and position and position[0]=='turn')
+    if exact_previous and rows:
+        # Ordinals belong to the original committed session, never the bounded
+        # Memory result set or the receiving session's T aliases.
+        catalogue=dialogue.catalogue(conn,learner_id,rows[0]['session_id'])
+        n=position[1]
+        target=next((r for i,r in enumerate(catalogue,1) if r.get('session_ordinal',i)==n),None)
+        wanted=str(target['id']) if target else None
+        rows=[r for r in rows if str(r['source_turn_id'])==wanted]
+        listing=False;terms=set()
     # Match explicit subjects/content without guessing semantic medical equivalence.
     if terms and not listing:
         scored=[(len(terms & set(re.findall(r'\w+',norm(r['content']+' '+(r['provenance'].get('topic') or ''))))),r) for r in rows]
@@ -203,6 +220,7 @@ def search(conn, learner_id, session, auth, question, *, now=None):
     chosen=[r for r in chosen if str(r['source_turn_id']) in by]
     if not chosen:return result,[]
     result.update(status='list' if listing else 'resolved',selection_truncated=len(rows)>len(chosen))
+    if exact_previous:result['resolved_ordinal']=True
     if not listing:
         # Conversation conditions constrain the request, never prove a medical claim.
         result['inherited_conditions']=clauses(by[str(chosen[0]['source_turn_id'])]['question'])[1]
