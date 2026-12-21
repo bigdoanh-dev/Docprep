@@ -154,6 +154,13 @@ class OllamaGateway:
             except (ValueError,IndexError,KeyError):render_input=None
             schema=output_schema(render_input)
             if schema is not None:body['format']=schema
+        if task == 'check':
+            from app.chat.teaching_check import schema as check_schema
+            schema = check_schema(messages[-1]['content']) if messages else None
+            if schema is not None:
+                # Keep the existing sampling settings: a stricter decoder is not
+                # evidence that changing the model's judgments improves accuracy.
+                body['format'] = schema
         if task == 'router':
             from app.chat.router import config
             from app.chat.router import json_schema

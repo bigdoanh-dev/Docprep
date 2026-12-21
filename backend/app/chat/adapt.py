@@ -93,6 +93,7 @@ class Layout:
     failure: str | None = None    # why stage A is shown, for the trace and the experiments
     replaced: int = 0             # restatements the checker rejected, shown as their claims instead
     omitted_sections: tuple[str, ...] = ()
+    diagnostics: tuple[dict, ...] = ()  # codes/IDs only; no learner text or source contents
 
 
 def render(ask: Ask, question: str, claims: list[Claim], passages: list[Passage], policy: Policy) -> Layout:

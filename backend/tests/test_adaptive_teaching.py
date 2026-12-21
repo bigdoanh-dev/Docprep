@@ -114,15 +114,22 @@ def unit(text, reference):
     return {'text': text, 'evidence': [{'reference': reference}]}
 
 
-def fixture(bloom):
+def fixture(bloom, question=None):
     answer = [unit(CLAIMS[0].text, 'r0'), unit(CLAIMS[1].text, 'r2')]
     explain = [unit('Trong nhóm người thực sự có bệnh, ta xem phép kiểm tra nhận ra người có bệnh như thế nào.', 'r1'),
                unit('Trong nhóm người không có bệnh, ta xem phép kiểm tra nhận ra người không có bệnh như thế nào.', 'r3')]
     if bloom in ('B1', 'B2'):
-        return {'lesson': {'answer': answer, 'explain': explain if bloom == 'B1' else explain[:1], 'example': [],
+        value = {'lesson': {'answer': answer, 'explain': explain if bloom == 'B1' else explain[:1], 'example': [],
                            'takeaway': [unit('Cần phân biệt nhóm có bệnh với nhóm không có bệnh khi đọc hai chỉ số.', 'r4')]}}
-    return {'sentences': {'answer': answer, 'comparison' if bloom in ('B4', 'B5') else 'explain':
+    else:
+        value = {'sentences': {'answer': answer, 'comparison' if bloom in ('B4', 'B5') else 'explain':
                          [unit('Hai chỉ số xét hai nhóm khác nhau: độ nhạy xét người có bệnh, độ đặc hiệu xét người không có bệnh.', 'r4')]}}
+    terms = {r['id']: unit(('Người không có bệnh nhưng phép kiểm tra báo có bệnh.' if 'dương' in r['focus'] else
+                           'Người thực sự có bệnh nhưng không được phép kiểm tra nhận ra.'), 'r4')
+             for r in teaching_render.teaching_content.requirements(question or '') if r.get('focus')}
+    if terms:
+        value['lesson' if bloom in ('B1', 'B2') else 'sentences']['terms'] = terms
+    return value
 
 
 @pytest.mark.parametrize('bloom', ['B1', 'B2', 'B3', 'B4', 'B5'])
@@ -137,7 +144,7 @@ def test_renderer_uses_each_bloom_contract_and_exact_source_references(bloom):
         return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
     rendered = teaching_render.render(ask, 'Độ nhạy và độ đặc hiệu khác nhau thế nào?', CLAIMS, [PASSAGE], policy)
     assert rendered.failure is None and rendered.claims
-    assert tasks == ['render', 'check']
+    assert tasks == ['render', 'check', 'check']
     assert all(c.passage_ids == ['p1'] for c in rendered.claims)
 
 
@@ -225,11 +232,14 @@ def test_numeric_repair_identifies_the_section_number_and_incomplete_reference()
             data = fixture('B2')
             data['lesson']['explain'][0]['text'] += ' Mức phát hiện được ghi nhận là 24%.'
             if attempts:
-                assert 'Phần explain chọn r1 nhưng dùng số 24' in system
                 repair = json.loads(user)['repair']
                 assert 'số 24' in repair['validation_error']
-                assert repair['candidate_to_repair']['lesson']['explain'][0]['evidence'] == [{'reference': 'r1'}]
+                assert 'candidate_to_repair' not in repair
+                assert repair['accepted_units']['answer.0'] == fixture('B2')['lesson']['answer'][0]
+                assert set(json.loads(user)['repair_units']) == {'explain.0'}
                 data['lesson']['explain'][0]['evidence'].append({'reference': numeric_ref})
+                attempts.append(system)
+                return {'patches': {'explain.0': data['lesson']['explain'][0]}}
             attempts.append(system)
             return data
         return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
@@ -255,6 +265,7 @@ def test_bad_optional_example_does_not_discard_verified_foundation_teaching(bloo
     if invalid == 'reference': data['lesson']['example'][keys[0]]['evidence'] = [{'reference': 'forged'}]
     if invalid == 'malformed': del data['lesson']['example'][keys[-1]]
     calls = []
+    reviews = []
     def ask(task, system, user):
         calls.append(task)
         if task == 'render': return data
@@ -263,13 +274,15 @@ def test_bad_optional_example_does_not_discard_verified_foundation_teaching(bloo
         bad = len(data['lesson']['answer']) + len(data['lesson']['explain'])
         if invalid == 'semantic' and calls.count('check') == 1:
             return {'verdicts': [{'i': i, 'verdict': 'no' if i == bad else 'yes'} for i in indices]}
-        if invalid == 'semantic':
+        if invalid == 'semantic' and 'Check type: teaching_requirements\n' in user:
             review = json.loads(user.split('Check type: teaching_requirements\n')[1])
-            assert '180' not in review['response'] and '90%' not in review['response']
+            reviews.append(review)
         return {'verdicts': [{'i': i, 'verdict': 'yes'} for i in indices]}
     result = teaching_render.render(ask, 'So sánh độ nhạy và độ đặc hiệu?', CLAIMS, [passage], policy)
     assert result.failure is None and result.claims
     assert result.omitted_sections == ('example',)
+    if invalid == 'semantic':
+        assert len(reviews) >= 2 and '180' not in reviews[-1]['response'] and '90%' not in reviews[-1]['response']
     assert calls.count('render') == 1
     assert not any('180' in c.text or '90%' in c.text or '10' in c.text for c in result.claims)
     assert any('Giải thích' in c.text for c in result.claims)
@@ -281,10 +294,17 @@ def test_omitted_example_cannot_hide_a_missing_requested_explanation():
     calls = []
     def ask(task, system, user):
         calls.append(task)
-        if task == 'render': return fixture('B1')
-        assert 'EVERY proposition' in system
+        if task == 'render':
+            data = fixture('B1', question)
+            for item in data['lesson']['terms'].values():
+                item['text'] = 'Đây là thuật ngữ trong tài liệu, cần đọc đúng nhóm đang xét.'
+            return data
+        if 'Check type: teaching_requirements\n' not in user:
+            assert 'EVERY proposition' in system
+            return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+        assert 'NOT a source-entailment task' in system
         review = json.loads(user.split('Check type: teaching_requirements\n')[1])
-        assert review['question'] == question and 'bỏ sót' not in review['response']
+        assert review['question'] == question and 'không được phép kiểm tra nhận ra' not in review['response']
         indices = [int(i) for i in re.findall(r'^Claim (\d+):', user, re.M)]
         return {'verdicts': [{'i': i, 'verdict': 'no' if i == indices[-1] else 'yes'} for i in indices]}
     result = teaching_render.render(ask, question, CLAIMS, [PASSAGE], policy)
@@ -308,7 +328,9 @@ def test_overclaims_are_blocked_even_when_semantic_checker_returns_yes(overclaim
         return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
     result = teaching_render.render(ask, 'Giải thích độ nhạy?', CLAIMS, [PASSAGE], policy)
     assert result.claims is None and 'tăng mức khẳng định' in result.failure
-    assert calls == ['render', 'render']
+    # Check the other units before repairing; a permissive model verdict still
+    # cannot override the deterministic rejection of the overclaim.
+    assert calls == ['render', 'check', 'check', 'render']
 
 
 def test_claim_strength_guard_preserves_supported_absolutes_and_negative_disclaimers():

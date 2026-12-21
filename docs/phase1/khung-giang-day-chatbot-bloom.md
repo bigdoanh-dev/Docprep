@@ -351,3 +351,19 @@ Phần này áp dụng cho [teaching_render.py](../../backend/app/chat/teaching_
 **Giữ mức khẳng định của nguồn.** Ngoài checker kiểm từng mệnh đề trong một ý, code chặn một số kiểu tăng khẳng định rõ ràng nếu không có trong các trích đoạn đã chọn: “đảm bảo”, “chắc chắn”, “tối ưu”, “quan trọng nhất”, “cao nhất”, “không bỏ qua … nào”. Ví dụ, “ít bỏ sót người bệnh” không đủ để viết “đảm bảo không bỏ qua ca bệnh nào”. Đây là hàng rào từ ngữ bổ sung; không phải bộ hiểu đầy đủ mọi cách diễn đạt hoặc chứng minh được độ đúng chuyên môn.
 
 **Giới hạn còn lại.** Phần giảng bắt buộc không đạt kiểm tra được sửa tối đa một lượt; nếu vẫn lỗi thì trả bản nền đã kiểm nguồn với thông báo chưa áp dụng được cách giảng. Không tự thêm thuật ngữ, nguyên nhân hoặc ví dụ từ kiến thức ngoài nguồn để vượt kiểm tra. Kiểm thử dùng model giả lập xác nhận hành vi của code; cần chạy lại trên model thật để đánh giá chất lượng giảng và tỷ lệ bị loại. Các kết quả Colab ngày 16/12 trước bản sửa vẫn là kết quả lịch sử.
+
+## 17. Cập nhật kiểm chứng backend Python — 17/12/2026
+
+Backend dùng hợp đồng `grounded-teaching-v2`: đóng gói ý nền kèm nguồn gốc, giữ đoạn hỗ trợ đúng chủ đề, kiểm riêng từng phần câu hỏi và sửa bằng bản vá theo ID ý. Lỗi định dạng bộ kiểm chứng được thử lại ở chính bước kiểm chứng; không diễn giải thành việc bản giảng thiếu `answer`. Giữ nguyên ý đã đạt khi sửa ý khác, nhưng vẫn kiểm độ đủ của toàn bản sau sửa. Xem [mô tả triển khai và giới hạn](cai-tien-giang-theo-nang-luc-2026-12-17.md).
+
+Phần này không thay schema hoặc các giới hạn riêng của demo JavaScript ở mục 1–14. Bộ kiểm chứng dùng model vẫn có thể sai; cần đối chiếu nội dung và nguồn của từng bản khi đánh giá chất lượng giảng.
+
+## 18. Kiểm riêng yêu cầu giải nghĩa — 18/12/2026
+
+Backend cập nhật thành `grounded-teaching-v3`. Với dạng rõ ràng “giải thích cả A và B”, hợp đồng thêm `terms` vào `lesson` hoặc `sentences`: một ô riêng cho từng ID yêu cầu. Ví dụ, `terms.q1` giải nghĩa A và `terms.q2` giải nghĩa B. Server yêu cầu đủ đúng các ô, không cho hai ô lặp nguyên lời giải, và gắn tên thuật ngữ với nội dung trước khi kiểm nguồn. Nếu chỉ một ô lỗi, bản vá có thể sửa đúng ô đó mà giữ ô còn lại.
+
+Các ô giải nghĩa bổ sung cho nhiệm vụ câu hỏi; B4 vẫn có phần đối chiếu, B5 vẫn theo đúng nhiệm vụ thay vì bị ép thành đánh giá. Câu không có mẫu yêu cầu giải nghĩa này giữ bố cục trước đó. Việc nhận diện mẫu còn dựa vào câu chữ, chưa phải bộ tách ý định đầy đủ.
+
+Kiểm nguồn và chấm độ đủ/cách giảng chạy trong hai ngữ cảnh model riêng (`kind=source` và `kind=teaching`). Kết quả cách giảng không được ghi đè một ý bị kiểm nguồn loại. Các chú thích nội bộ dạng `(theo r1)` với mã có trong bảng nguồn được bỏ khỏi lời hiển thị trước khi kiểm số; số liệu thật và mã lạ vẫn bị đối chiếu như trước.
+
+Các ràng buộc này làm rõ nhiệm vụ và ngăn một số lỗi cấu trúc. Chúng chưa chứng minh mọi lời giải nghĩa đúng hoặc checker đã ổn định; cần đọc cả nội dung, nguồn và kết quả thử model thực tế.

@@ -106,6 +106,33 @@ def test_ollama_teaching_decoding_uses_current_bloom_contract(foundation,beginne
             assert actual['type']=='array' and actual['maxItems']==0
 
 
+def test_teaching_checker_schema_requires_every_index_without_changing_legacy_checks():
+    from app.chat.teaching_check import envelope
+    gateway,calls=model()
+    user=envelope(3)+'Claim 0: first\nClaim 1: second\nClaim 2: quality'
+    gateway.complete('check','system',[{'role':'user','content':user}],'check-v1')
+    schema=calls[0][1]['format'];values=schema['properties']['verdicts']
+    assert schema['required']==['verdicts'] and schema['additionalProperties'] is False
+    assert values['required']==['0','1','2'] and values['additionalProperties'] is False
+    assert all(v['enum']==['yes','partial','no'] for v in values['properties'].values())
+    assert calls[0][1]['options']=={'temperature':.2,'num_ctx':16384,'num_predict':2048}
+    gateway.complete('check','legacy',[{'role':'user','content':'ordinary check'}],'check-v1')
+    assert calls[1][1]['format']=='json'
+
+
+def test_unit_repair_decoder_only_allows_the_selected_unit_and_existing_references():
+    gateway,calls=model()
+    context={'references':{'r1':{'quote':'source'},'r2':{'quote':'other'}},
+             'teaching_contract':{'required':['answer','explain','example','takeaway'],
+                                  'foundation':True,'beginner':False,'example':False},
+             'repair_units':{'explain.0':{'section':'explain'}}}
+    gateway.complete('render','system',[{'role':'user','content':json.dumps(context)}],'render-v2')
+    schema=calls[0][1]['format'];patches=schema['properties']['patches']
+    assert schema['required']==['patches'] and patches['required']==['explain.0']
+    assert patches['additionalProperties'] is False
+    assert patches['properties']['explain.0']['properties']['evidence']['items']['properties']['reference']['enum']==['r1','r2']
+
+
 @pytest.mark.parametrize('kind',['read_timeout','write_error','unexpected','server_error','bad_json','no_done'])
 def test_unacknowledged_calls_are_uncertain_and_never_retried(kind):
     def fail(request,body):

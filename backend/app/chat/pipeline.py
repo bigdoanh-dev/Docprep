@@ -92,14 +92,21 @@ def _pregate_rules():
     return load_patterns(PREGATE_PATH)
 
 
-def parse_model_json(text: str) -> dict | None:
+def parse_model_json(text: str, *, unique_keys=False) -> dict | None:
     """Accepts bare JSON, a ```json fence, or JSON embedded in prose; None when there is no object."""
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end <= start:
         return None
     try:
-        data = json.loads(text[start:end + 1])
-    except json.JSONDecodeError:
+        def pairs(values):
+            out = {}
+            for key, value in values:
+                if key in out:
+                    raise ValueError('duplicate_json_key')
+                out[key] = value
+            return out
+        data = json.loads(text[start:end + 1], object_pairs_hook=pairs if unique_keys else None)
+    except ValueError:
         return None
     return data if isinstance(data, dict) else None
 
@@ -164,9 +171,11 @@ def _ask_model(gw: Gateway, task: str, system: str, user: str) -> tuple[dict | N
     """One call, plus one retry with the same prompt when the reply is not a JSON object."""
     version = settings()["prompt_versions"][task]
     messages = [{"role": "user", "content": user}]
+    from app.chat import teaching_check
+    teaching_verification = task == 'check' and teaching_check.count(user) is not None
     result = gw.complete(task, system, messages, version)
-    data = parse_model_json(result.text)
-    if data is None:
+    data = parse_model_json(result.text, unique_keys=teaching_verification)
+    if data is None and not teaching_verification:
         result = gw.complete(task, system, messages, version)
         data = parse_model_json(result.text)
     return data, result
@@ -298,6 +307,9 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
             omitted_sections = layout.omitted_sections
     text, citations = _assemble(claims, by_id, "\n\n" if new_policy and adapted else " ")
     metadata = {**prepared.teaching, "adapted": adapted, "adapt_failure": failure} if prepared.teaching else None
+    if metadata is not None and new_policy and base_text is not None:
+        metadata['adaptation_version'] = 'grounded-teaching-v3'
+        metadata['adapt_trace'] = list(layout.diagnostics)
     if metadata is not None and omitted_sections:
         metadata['adapt_omitted_sections'] = list(omitted_sections)
     notice = REMOVED_NOTICE.format(k=removed) if removed else None
