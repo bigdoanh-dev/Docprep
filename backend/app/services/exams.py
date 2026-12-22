@@ -89,7 +89,10 @@ def _hand_in(conn, learner: dict, attempt: dict, auto: bool, now: datetime) -> d
     events.record(conn, learner["pseudonym_id"], "exam_submitted", now,
                   duration_ms=int((now - attempt["started_at"]).total_seconds() * 1000), measured=True,
                   ref_type="attempt", ref_id=attempt["id"])
-    return repo.close(conn, attempt["id"], now, auto, score, summary)
+    closed = repo.close(conn, attempt["id"], now, auto, score, summary)
+    from app.services.dgnl_sync import safe_refresh_teaching_profile
+    safe_refresh_teaching_profile(conn, learner["id"], now)
+    return closed
 
 
 def close_expired(conn, learner: dict, now: datetime) -> None:

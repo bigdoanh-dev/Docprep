@@ -49,6 +49,8 @@ def main(argv: list[str] | None = None) -> None:
     teaching_demo = commands.add_parser("seed-teaching-demo", help="create a synthetic Bloom demo account with two DGNL profiles; dev/test only")
     teaching_demo.add_argument("--add-missing-topics", action="store_true",
                               help="extend only this synthetic account's imported demo profiles; preserve existing topic levels")
+    refresh_tp = commands.add_parser("refresh-teaching-profiles", help="recompute DGNL business profiles from real item_response history")
+    refresh_tp.add_argument("--learner-id", type=int, help="refresh only this learner ID")
     commands.add_parser("reset-dev", help="empty every table, then seed; dev and test only")
     args = parser.parse_args(argv)
     if args.command == "export-openapi":
@@ -122,6 +124,25 @@ def main(argv: list[str] | None = None) -> None:
         except ValueError as error:
             sys.exit(str(error))
         print(json.dumps(summary, ensure_ascii=True))
+    elif args.command == "refresh-teaching-profiles":
+        import json
+        from datetime import datetime, timezone
+        from app.db import connect
+        from app.services.dgnl_sync import refresh_teaching_profile
+        now = datetime.now(timezone.utc)
+        updated = 0
+        with connect() as conn:
+            ids = [args.learner_id] if args.learner_id is not None else [
+                r["learner_id"] for r in conn.execute(
+                    "select learner_id from item_response "
+                    "union select learner_id from exam_attempt where submitted_at is not null "
+                    "order by learner_id"
+                )
+            ]
+            for lid in ids:
+                if refresh_teaching_profile(conn, lid, now) is not None:
+                    updated += 1
+        print(json.dumps({"refreshed": updated, "checked": len(ids)}, ensure_ascii=True))
     elif args.command == "seed-alpha":
         import json
         from app.db import connect

@@ -68,12 +68,15 @@ def normalize_profiles(raw):
             bloom = estimate.get("estimatedBloomLevel")
             if bloom is not None and bloom not in [f"B{i}" for i in range(1, 6)]:
                 raise ValueError("Chỉ nhận B1–B5; không tự quy đổi B6 hoặc dải Bloom cũ.")
+            raw_conflicts = estimate.get("conflicts")
+            if raw_conflicts is None:
+                raw_conflicts = estimate.get("underThresholdLevels", [])
             topics.append({"topicId": tid, "topicLabel": str(topic.get("topicLabel") or tid)[:160],
                            "estimatedBloomLevel": bloom, "status": str(estimate.get("status", ""))[:80],
                            "currentValidity": str(estimate.get("currentValidity", ""))[:80],
-                           "conflicts": [v for c in estimate.get("conflicts", []) if
+                           "conflicts": [v for c in raw_conflicts if
                                          (v := c.get("level") if isinstance(c, dict) else c) in ["B1", "B2", "B3", "B4", "B5"]]
-                           if isinstance(estimate.get("conflicts", []), list) else []})
+                           if isinstance(raw_conflicts, list) else []})
         total += len(topics)
         out[key] = {"profileKind": kind, "asOf": str(profile.get("asOf", ""))[:160],
                     "profileVersion": str(profile.get("profileVersion", ""))[:160], "topics": topics}

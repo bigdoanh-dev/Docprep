@@ -8964,9 +8964,6 @@ components:
         - id: dai-thao-duong
           label: Đái tháo đường
           scope: diabetes
-        - id: moi-truong
-          label: Sức khỏe môi trường
-          scope: environment
     TokenPair:
       properties:
         access_token:

@@ -112,6 +112,8 @@ def answer(conn, learner: dict, unit_id: str, unit_item_id: str, chosen: str, no
             events.record(conn, learner["pseudonym_id"], "remediation_inserted", now, ref_type="unit_item",
                           ref_id=remediation["id"])
     session = repo.record_answer(conn, session["id"], queue, result.card_id is not None, now)
+    from app.services.dgnl_sync import safe_refresh_teaching_profile
+    safe_refresh_teaching_profile(conn, learner["id"], now)
     return _feedback(conn, session, item, question, responses_repo.find_unit_response(conn, session["id"], item["id"]))
 
 

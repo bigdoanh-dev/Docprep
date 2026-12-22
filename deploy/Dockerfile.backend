@@ -1,9 +1,10 @@
 FROM python:3.13-slim
-ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/srv:/srv/backend
 WORKDIR /srv/backend
 COPY backend/requirements-lock.txt ./requirements-lock.txt
 RUN pip install --no-cache-dir -r requirements-lock.txt && useradd --uid 10001 --create-home runtime
 COPY backend/ ./
+COPY dgnl/ /srv/dgnl/
 COPY deploy/grants.sql ./phase-grants.sql
 COPY openapi.yaml /srv/openapi.yaml
 USER runtime

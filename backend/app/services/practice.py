@@ -179,6 +179,8 @@ def answer(conn, learner: dict, set_id: int, question_id: str, chosen: str, now:
         raise ApiError(422, "unknown_option", "Phương án không hợp lệ.")
 
     record_response(conn, learner, question, chosen, "practice", now, practice_set_id=set_id, time_ms=time_ms)
+    from app.services.dgnl_sync import safe_refresh_teaching_profile
+    safe_refresh_teaching_profile(conn, learner["id"], now)
     answered = repo.responses(conn, set_id)
     return _feedback(conn, practice_set, question, answered[question_id], answered, asked)
 
@@ -211,4 +213,6 @@ def complete(conn, learner: dict, set_id: int, now: datetime) -> dict:
         tomorrow_before=before, tomorrow_after=after, tomorrow_after_name=topic_names(conn).get(after))
     repo.complete(conn, set_id, summary, now)
     step_completed(conn, learner, "practice", now, practice_set_id=set_id)
+    from app.services.dgnl_sync import safe_refresh_teaching_profile
+    safe_refresh_teaching_profile(conn, learner["id"], now)
     return summary

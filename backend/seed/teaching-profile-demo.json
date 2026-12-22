@@ -11,7 +11,9 @@
         "estimatedBloomLevel": "B4",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B5"
+        ]
       },
       {
         "topicId": "NB-55",
@@ -19,7 +21,10 @@
         "estimatedBloomLevel": "B3",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B4",
+          "B5"
+        ]
       },
       {
         "topicId": "CI-06",
@@ -35,7 +40,9 @@
         "estimatedBloomLevel": "B4",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B5"
+        ]
       },
       {
         "topicId": "CI-22",
@@ -43,7 +50,10 @@
         "estimatedBloomLevel": "B3",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B4",
+          "B5"
+        ]
       },
       {
         "topicId": "CI-39",
@@ -51,7 +61,9 @@
         "estimatedBloomLevel": "B4",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B5"
+        ]
       },
       {
         "topicId": "CI-38",
@@ -74,7 +86,11 @@
         "estimatedBloomLevel": "B2",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B3",
+          "B4",
+          "B5"
+        ]
       },
       {
         "topicId": "NB-55",
@@ -82,7 +98,12 @@
         "estimatedBloomLevel": "B1",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B2",
+          "B3",
+          "B4",
+          "B5"
+        ]
       },
       {
         "topicId": "CI-06",
@@ -90,7 +111,10 @@
         "estimatedBloomLevel": "B3",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B4",
+          "B5"
+        ]
       },
       {
         "topicId": "CI-04",
@@ -98,7 +122,11 @@
         "estimatedBloomLevel": "B2",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B3",
+          "B4",
+          "B5"
+        ]
       },
       {
         "topicId": "CI-22",
@@ -106,7 +134,12 @@
         "estimatedBloomLevel": "B1",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B2",
+          "B3",
+          "B4",
+          "B5"
+        ]
       },
       {
         "topicId": "CI-39",
@@ -114,7 +147,11 @@
         "estimatedBloomLevel": "B2",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B3",
+          "B4",
+          "B5"
+        ]
       },
       {
         "topicId": "CI-38",
@@ -122,7 +159,10 @@
         "estimatedBloomLevel": "B3",
         "status": "estimated_demo",
         "currentValidity": "",
-        "conflicts": []
+        "conflicts": [
+          "B4",
+          "B5"
+        ]
       }
     ]
   }
