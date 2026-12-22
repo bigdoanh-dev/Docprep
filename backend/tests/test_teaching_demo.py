@@ -28,18 +28,17 @@ def test_seed_attaches_profiles_to_only_the_synthetic_account(conn, learner, clo
     assert consent.active(conn, demo['id'], 'research') is None
     assert consent.active(conn, demo['id'], 'service')['version'] == settings()['consent']['version']
     route, policy, _ = for_turn(conn, demo['id'], 'Độ nhạy và độ đặc hiệu khác nhau thế nào?')
-    assert route['id'] == 'sang-loc' and policy.bloom == 'B2' and policy.profile_kind == 'mock_exam'
+    assert route['id'] == 'NB-58' and policy.bloom == 'B2' and policy.profile_kind == 'mock_exam'
     assert for_turn(conn, demo['id'], 'Hiện mắc là gì?')[1].bloom == 'B1'
-    cases = [('Lịch tiêm vắc xin?', 'tiem-chung', 'B2'),
-             ('Sốt xuất huyết dengue?', 'sot-xuat-huyet', 'B1'),
-             ('Ngộ độc cấp?', 'ngo-doc', 'B3'),
-             ('Tăng huyết áp?', 'tang-huyet-ap', 'B2'),
-             ('Đái tháo đường?', 'dai-thao-duong', 'B3'),
-             ('Ô nhiễm không khí?', 'moi-truong', 'B3')]
+    cases = [('Lịch tiêm vắc xin?', 'CI-04', 'B2'),
+             ('Sốt xuất huyết dengue?', 'CI-22', 'B1'),
+             ('Ngộ độc cấp?', 'CI-06', 'B3'),
+             ('Tăng huyết áp?', 'CI-39', 'B2'),
+             ('Đái tháo đường?', 'CI-38', 'B3')]
     for question, tid, bloom in cases:
         route, policy, _ = for_turn(conn, demo['id'], question)
         assert route['id'] == tid and policy.bloom == bloom
-    assert all(len(p['topics']) == 8 for k, p in teaching_profiles.get(conn, demo['id'])['profiles'].items()
+    assert all(len(p['topics']) == 7 for k, p in teaching_profiles.get(conn, demo['id'])['profiles'].items()
                if k.endswith('Profile'))
 
 
@@ -56,7 +55,7 @@ def test_extend_existing_demo_adds_only_missing_topics_and_preserves_consent(con
     assert run(conn, clock())['added_topic_entries'] == 0
     assert teaching_profiles.get(conn, lid)['profiles'] == profiles
     result = run(conn, clock(), add_missing_topics=True)
-    assert result['added_topic_entries'] == 10
+    assert result['added_topic_entries'] == 8
     updated = teaching_profiles.get(conn, lid)
     for key in ('learningProfile', 'mockExamProfile'):
         assert updated['profiles'][key]['topics'][:3] == profiles[key]['topics']
@@ -83,10 +82,10 @@ def test_extend_demo_restores_a_missing_profile_without_replacing_the_other(conn
     del profiles['mockExamProfile']
     teaching_profiles.put(conn, lid, profiles, clock(), source='imported_demo')
     result = run(conn, clock(), add_missing_topics=True)
-    assert result['added_topic_entries'] == 8
+    assert result['added_topic_entries'] == 7
     updated = teaching_profiles.get(conn, lid)['profiles']
     assert updated['learningProfile'] == profiles['learningProfile']
-    assert len(updated['mockExamProfile']['topics']) == 8
+    assert len(updated['mockExamProfile']['topics']) == 7
 
 
 def test_seed_keeps_changed_password_withdrawn_consent_and_existing_profile(conn, learner, clock):

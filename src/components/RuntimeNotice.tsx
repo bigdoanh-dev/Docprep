@@ -26,7 +26,8 @@ export function RuntimeNotice() {
   }, []);
   if (
     !info?.demo_content ||
-    (info.mode !== "mock" && info.model_provider === "disabled")
+    (info.mode !== "mock" &&
+      (info.model_provider === "disabled" || info.model_provider === "ollama"))
   )
     return null;
   const version = info.service === "chat" ? "Phase 1" : "Alpha V1";
@@ -36,9 +37,7 @@ export function RuntimeNotice() {
         ? "API mô phỏng — dữ liệu minh họa"
         : info.model_provider === "scripted"
           ? `${version} · AI mô phỏng — dữ liệu minh họa`
-          : info.model_provider === "ollama"
-            ? `${version} · AI thử nghiệm — dữ liệu minh họa, chưa nghiệm thu examiner`
-            : `${version} — dữ liệu minh họa`}
+          : `${version} — dữ liệu minh họa`}
     </p>
   );
 }

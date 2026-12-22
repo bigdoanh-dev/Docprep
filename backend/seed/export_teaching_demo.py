@@ -11,11 +11,10 @@ from app.chat.teaching import normalize_profiles
 
 ROOT = Path(__file__).resolve().parents[2]
 EXTRA_TOPICS = [
-    ("tiem-chung", "Tiêm chủng", "sang-loc"),
-    ("sot-xuat-huyet", "Sốt xuất huyết", "dich-te"),
-    ("ngo-doc", "Ngộ độc", "moi-truong"),
-    ("tang-huyet-ap", "Tăng huyết áp", "sang-loc"),
-    ("dai-thao-duong", "Đái tháo đường", "moi-truong"),
+    ("CI-04", "Tiêm chủng", "NB-58"),
+    ("CI-22", "Sốt xuất huyết", "NB-55"),
+    ("CI-39", "Tăng huyết áp", "NB-58"),
+    ("CI-38", "Đái tháo đường", "CI-06"),
 ]
 
 
@@ -56,4 +55,4 @@ def build_profiles():
 if __name__ == "__main__":
     output = Path(__file__).with_name("teaching-profile-demo.json")
     output.write_text(json.dumps(build_profiles(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Updated {output.name}: eight synthetic topics in each profile")
+    print(f"Updated {output.name}: seven synthetic CI/NB topics in each profile")

@@ -19,6 +19,7 @@ def named(question):
     """Only syntactically explicit subject spans; never infer a disease from symptoms."""
     from app.chat.conversation_request import clauses,request_surface
     q=request_surface(question).strip(' .?!');q=re.sub(r'^(?:hãy |vui lòng |bây giờ )','',q,flags=re.I)
+    q=re.sub(r'^theo\s+(?:khuyến cáo|hướng dẫn(?:\s+của\s+bộ\s+y\s+tế)?|tài liệu|giáo trình(?:\s+hiện\s+hành)?)\s*,\s*','',q,flags=re.I)
     # An explicit transition and the following request are separate surfaces.
     # Preserve both named subjects when they disagree; never silently erase one.
     switch=re.match(r'^(?:thôi[, ]+)?(?:chuyển|đổi)\s+sang\s+(“[^”]+”|"[^"]+"|[^.!?;\n]+)[.!?;]\s*(\S.*)$',q,re.I|re.S)
@@ -68,7 +69,9 @@ def named(question):
         subject=re.split(r'\s+(?:về|nếu|trong điều kiện|ngoại trừ)\s+',subject,maxsplit=1,flags=re.I)[0].strip(' .?!')
         if conversation_reference and norm(subject) in ('bệnh','chủ đề','đối tượng','nội dung','phần'):return []
         return [] if re.search(r'\b(nó|đó|ấy|này|thứ|đầu tiên|vừa rồi|thêm)\b',subject,re.I) else [subject]
-    s=m[1].strip();return [] if s.casefold().startswith(('công thức','cả hai','hai bệnh')) or re.search(r'\b(nó|đó|ấy|này|thứ|đầu tiên|cả hai)\b',s,re.I) else [s]
+    s=m[1].strip()
+    aspect_prefix=('công thức','cả hai','hai bệnh','nguyên nhân','các nội dung','nội dung','các dấu hiệu','dấu hiệu','các biện pháp','biện pháp','nguyên tắc','quy định','trách nhiệm','cách ','phương pháp','vai trò','ý nghĩa','mục tiêu','nhu cầu','đoàn điều tra')
+    return [] if s.casefold().startswith(aspect_prefix) or re.search(r'\b(nó|đó|ấy|này|thứ|đầu tiên|cả hai)\b',s,re.I) else [s]
 
 def ordinal_request(question):
     from app.chat.ordinals import read

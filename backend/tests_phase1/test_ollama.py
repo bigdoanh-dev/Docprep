@@ -56,7 +56,7 @@ def test_ollama_wire_payload_metadata_and_normalised_embeddings():
     assert answer.tokens_in==2 and answer.tokens_out==3 and not answer.from_cache
     body=calls[0][1]
     assert body['stream'] is False and body['think'] is False and body['format']=='json'
-    assert body['options']=={'temperature':.2,'num_ctx':16384,'num_predict':2048}
+    assert body['options']=={'temperature':.2,'num_ctx':16384,'num_predict':3072}
     result=gateway.embed(['source'])
     assert result.vectors==[[.6,.8,0.]] and result.model=='bge-m3'
     assert calls[1][0]=='/api/embed'
@@ -115,7 +115,7 @@ def test_teaching_checker_schema_requires_every_index_without_changing_legacy_ch
     assert schema['required']==['verdicts'] and schema['additionalProperties'] is False
     assert values['required']==['0','1','2'] and values['additionalProperties'] is False
     assert all(v['enum']==['yes','partial','no'] for v in values['properties'].values())
-    assert calls[0][1]['options']=={'temperature':.2,'num_ctx':16384,'num_predict':2048}
+    assert calls[0][1]['options']=={'temperature':.2,'num_ctx':16384,'num_predict':3072}
     gateway.complete('check','legacy',[{'role':'user','content':'ordinary check'}],'check-v1')
     assert calls[1][1]['format']=='json'
 

@@ -12,7 +12,7 @@ def test_default_outputs_and_no_mutation():
     x = load()
     before = deepcopy(x)
     result = assess_profiles(x)
-    for identifier, learning, exam in (("sang-loc", "B4", "B2"), ("dich-te", "B3", "B1"), ("moi-truong", "B5", "B3")):
+    for identifier, learning, exam in (("NB-58", "B4", "B2"), ("NB-55", "B3", "B1"), ("CI-06", "B5", "B3")):
         assert topic(result, "learning", identifier)["bloomEstimate"]["estimatedBloomLevel"] == learning
         assert topic(result, "mock_exam", identifier)["bloomEstimate"]["estimatedBloomLevel"] == exam
     assert result["diagnostics"]["selectedCount"] == 180
@@ -82,7 +82,7 @@ def test_hint_or_unknown_log_cannot_inflate(file):
 
 def test_shared_exposure_between_profiles():
     x = load()
-    q = next(q for q in x["bank"]["questions"] if q["id"].startswith("mock_exam-sang-loc-"))
+    q = next(q for q in x["bank"]["questions"] if q["id"].startswith("mock_exam-NB-58-"))
     q["familyId"] = x["bank"]["questions"][0]["familyId"]
     e = next(e for e in assess_profiles(x)["evidence"] if e["questionId"] == q["id"])
     assert e["exposure"] == "repeat"
@@ -173,7 +173,7 @@ def test_new_learner_has_two_profiles_without_fabricated_b1():
 def test_structured_wrong_reason_partial_steps_and_missing():
     x = load("on-tot-thi-thap.json")
     r = assess_profiles(x)
-    e = next(e for e in r["evidence"] if e["selected"] and e["topicId"] == "sang-loc" and e["profileKind"] == "learning")
+    e = next(e for e in r["evidence"] if e["selected"] and e["topicId"] == "NB-58" and e["profileKind"] == "learning")
     s = e["structuredEvidence"]
     assert e["grade"] == "correct"
     assert s["reasonSelection"]["earnedPoints"] == 0

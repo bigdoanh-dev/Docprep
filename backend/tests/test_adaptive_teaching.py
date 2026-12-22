@@ -58,15 +58,14 @@ def test_lower_selection_is_topic_specific_explicit_choices_stay_separate_and_st
     ('Độ đặc hiệu khác độ nhạy thế nào?', 'sang-loc'), ('do nhay', 'sang-loc'), ('Se và Sp', 'sang-loc'),
     ('Hiện mắc và mới mắc', 'dich-te'), ('Lịch tiêm vắc-xin?', 'tiem-chung'), ('Dengue', 'sot-xuat-huyet'),
     ('Ngộ độc', 'ngo-doc'), ('Hypertension', 'tang-huyet-ap'), ('HbA1c', 'dai-thao-duong'),
-    ('Sức khỏe môi trường là gì?', 'moi-truong'), ('o nhiem nguon nuoc', 'moi-truong'),
-    ('Environmental health', 'moi-truong'), ('Xử lý nước thải', 'moi-truong'),
 ])
 def test_keyword_routing(question, topic):
     assert teaching.route(question)['id'] == topic
 
 
 def test_ambiguous_or_generic_terms_do_not_assign_a_subject_and_followups_do_not_pin_a_new_subject():
-    for question in ['Tôi sẽ học gì?', 'toi se hoc gi', 'SpO2', 'Test là gì?', 'Tỷ lệ là gì?']:
+    for question in ['Tôi sẽ học gì?', 'toi se hoc gi', 'SpO2', 'Test là gì?', 'Tỷ lệ là gì?',
+                     'Sức khỏe môi trường là gì?', 'Ô nhiễm không khí?']:
         assert teaching.route(question)['state'] == 'needs_clarification'
     both = teaching.route('Độ nhạy và lịch tiêm chủng?')
     assert [t['id'] for t in both['candidates']] == ['sang-loc', 'tiem-chung']
@@ -74,22 +73,11 @@ def test_ambiguous_or_generic_terms_do_not_assign_a_subject_and_followups_do_not
     assert teaching.route('Giải thích thêm', previous=previous)['method'] == 'followup'
     assert teaching.route('Còn lịch tiêm?', previous=previous)['id'] == 'tiem-chung'
     assert teaching.route('Độ nhạy và lịch tiêm?', manual='sang-loc')['method'] == 'manual'
-    both = teaching.route('Ô nhiễm nước và ngộ độc có liên quan gì?')
-    assert both['state'] == 'needs_clarification'
-    assert {t['id'] for t in both['candidates']} == {'moi-truong', 'ngo-doc'}
 
 
-def test_environment_keywords_map_to_actual_profile_id_and_cited_source():
-    profiles = teaching.normalize_profiles(snapshot('advanced'))
-    for key in ('learningProfile', 'mockExamProfile'):
-        profiles[key]['topics'].append({'topicId': 'custom-env', 'topicLabel': 'Sức khỏe môi trường',
-                                       'estimatedBloomLevel': 'B3', 'status': 'estimated_demo'})
-    routing = teaching.route('Ô nhiễm không khí?', profiles)
-    assert routing['id'] == 'custom-env' and routing['scope'] == 'environment'
-    policy = teaching.select_policy(profiles, routing['id'])
-    source = Passage('e', 'env', 'Sức khỏe môi trường', None, None, 1, None, 'Nguồn môi trường', 1, None)
-    assert teaching.align_policy(policy, routing, [source]).bloom == 'B3'
-    assert teaching.align_policy(policy, routing, [PASSAGE]).bloom is None
+def test_dropped_environment_topic_is_no_longer_keyword_routed():
+    assert teaching.route('Ô nhiễm không khí?')['state'] == 'needs_clarification'
+    assert teaching.route('Xử lý nước thải?')['state'] == 'needs_clarification'
 
 
 def test_source_metadata_must_agree_with_the_learner_topic():
@@ -552,3 +540,16 @@ def test_routed_topic_keeps_bloom_only_when_most_sources_carry_its_issue():
         profiles[key]['topics'][0]['topicId'] = 'CI-22'
     _, got = teaching.resolve_topic(teaching.select_policy(profiles, None), {'state': 'deferred'}, [_labelled('a', 'CI-22')])
     assert got['id'] == 'CI-22'
+
+
+def test_chat_message_stores_routing_competency_code(conn, learner, clock):
+    from app.repo import chat
+    sid = chat.create_session(conn, learner['pseudonym_id'], clock())
+    mid = chat.add_message(
+        conn, sid, 'assistant', 'Nội dung SXH.', clock(), state='answered',
+        teaching={'routing': {'state': 'resolved', 'method': 'sources', 'id': 'CI-22', 'competency_code': 'CI-22'}},
+    )
+    row = conn.execute('select competency_code from chat_message where id=%s', (mid,)).fetchone()
+    assert row['competency_code'] == 'CI-22'
+    mid_none = chat.add_message(conn, sid, 'assistant', 'Chưa rõ chủ đề.', clock(), state='answered', teaching={'routing': {'state': 'unresolved'}})
+    assert conn.execute('select competency_code from chat_message where id=%s', (mid_none,)).fetchone()['competency_code'] is None

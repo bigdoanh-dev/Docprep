@@ -91,10 +91,10 @@ def topic_scope(topic):
     # IDs take precedence over labels; FND alone cannot distinguish screening.
     for text in [topic["id"], topic["label"]]:
         value = folded(text)
-        for scope, pattern in [("screening", r"sang loc|screen"), ("epidemiology", r"dich te|epidemi"),
-                               ("vaccination", r"tiem chung|vac xin|vaccine|ci 04"), ("dengue", r"sot xuat huyet|dengue"),
-                               ("poisoning", r"ngo doc"), ("hypertension", r"tang huyet ap|ci 39"),
-                               ("diabetes", r"dai thao duong|ci 38"), ("environment", r"moi truong|environment")]:
+        for scope, pattern in [("screening", r"sang loc|screen|nb 58"), ("epidemiology", r"dich te|epidemi|nb 55|nb 56|nb 57"),
+                               ("vaccination", r"tiem chung|vac xin|vaccine|ci 04"), ("dengue", r"sot xuat huyet|dengue|ci 22"),
+                               ("poisoning", r"ngo doc|ci 06|ci 17|ci 25"), ("hypertension", r"tang huyet ap|ci 39"),
+                               ("diabetes", r"dai thao duong|ci 38")]:
             if re.search(pattern, value):
                 return scope
     return "epidemiology" if folded(topic["id"]) == "fnd" else None

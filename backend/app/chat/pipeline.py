@@ -331,8 +331,12 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
         elif 'example' in omitted_sections:
             selection += " Đã bỏ phần ví dụ chưa đủ căn cứ; phần giải thích đã được kiểm tra riêng."
         notice = " ".join(filter(None, [notice, selection]))
-    cited = list(dict.fromkeys(by_id[c["passage_id"]].competency_code for c in citations
-                               if by_id[c["passage_id"]].competency_code))
+    routed_code = ((metadata or {}).get('routing') or {}).get('competency_code') if isinstance(metadata, dict) else None
+    cited = list(dict.fromkeys([
+        *([routed_code] if routed_code else []),
+        *(by_id[c["passage_id"]].competency_code for c in citations
+          if by_id[c["passage_id"]].competency_code),
+    ]))
     yield ("done", ChatOutcome("answered", text, citations, retrieved_ids, result,
                                notice=notice,
                                claims_checked=produced, claims_removed=removed, cited_competencies=cited,

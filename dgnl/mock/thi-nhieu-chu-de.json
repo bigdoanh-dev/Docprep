@@ -7,22 +7,22 @@
   "bank": {
     "topics": [
       {
-        "id": "sang-loc"
+        "id": "NB-58"
       },
       {
-        "id": "dich-te"
+        "id": "NB-55"
       },
       {
-        "id": "moi-truong"
+        "id": "CI-06"
       }
     ],
     "questions": [
       {
-        "id": "q-mock_exam-sang-loc-1-1",
+        "id": "q-mock_exam-NB-58-1-1",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-sang-loc-1-1",
+        "familyId": "family-q-mock_exam-NB-58-1-1",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -42,19 +42,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-ratio"
+          "NB-58-ratio"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-single",
+          "id": "NB-58-ratio-single",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-1-3",
+        "id": "q-mock_exam-NB-58-1-3",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-sang-loc-1-3",
+        "familyId": "family-q-mock_exam-NB-58-1-3",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -74,19 +74,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-combined"
+          "NB-58-combined"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-combined",
+          "id": "NB-58-ratio-combined",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-1-5",
+        "id": "q-mock_exam-NB-58-1-5",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-sang-loc-1-5",
+        "familyId": "family-q-mock_exam-NB-58-1-5",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -106,19 +106,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-ratio"
+          "NB-58-ratio"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-single",
+          "id": "NB-58-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-1-7",
+        "id": "q-mock_exam-NB-58-1-7",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-sang-loc-1-7",
+        "familyId": "family-q-mock_exam-NB-58-1-7",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -138,19 +138,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-ratio"
+          "NB-58-ratio"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-single",
+          "id": "NB-58-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-1-9",
+        "id": "q-mock_exam-NB-58-1-9",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-sang-loc-1-9",
+        "familyId": "family-q-mock_exam-NB-58-1-9",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -170,19 +170,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-combined"
+          "NB-58-combined"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-combined",
+          "id": "NB-58-ratio-combined",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-1-11",
+        "id": "q-mock_exam-NB-58-1-11",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-sang-loc-1-11",
+        "familyId": "family-q-mock_exam-NB-58-1-11",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -202,19 +202,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-ratio"
+          "NB-58-ratio"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-single",
+          "id": "NB-58-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-2-2",
+        "id": "q-mock_exam-NB-58-2-2",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-sang-loc-2-2",
+        "familyId": "family-q-mock_exam-NB-58-2-2",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -234,19 +234,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-ratio"
+          "NB-58-ratio"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-single",
+          "id": "NB-58-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-2-4",
+        "id": "q-mock_exam-NB-58-2-4",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-sang-loc-2-4",
+        "familyId": "family-q-mock_exam-NB-58-2-4",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -266,19 +266,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-ratio"
+          "NB-58-ratio"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-single",
+          "id": "NB-58-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-2-6",
+        "id": "q-mock_exam-NB-58-2-6",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-sang-loc-2-6",
+        "familyId": "family-q-mock_exam-NB-58-2-6",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -298,19 +298,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-combined"
+          "NB-58-combined"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-combined",
+          "id": "NB-58-ratio-combined",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-2-8",
+        "id": "q-mock_exam-NB-58-2-8",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-sang-loc-2-8",
+        "familyId": "family-q-mock_exam-NB-58-2-8",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -330,19 +330,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-ratio"
+          "NB-58-ratio"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-single",
+          "id": "NB-58-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-2-10",
+        "id": "q-mock_exam-NB-58-2-10",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-sang-loc-2-10",
+        "familyId": "family-q-mock_exam-NB-58-2-10",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -362,19 +362,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-ratio"
+          "NB-58-ratio"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-single",
+          "id": "NB-58-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-sang-loc-2-12",
+        "id": "q-mock_exam-NB-58-2-12",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-sang-loc-2-12",
+        "familyId": "family-q-mock_exam-NB-58-2-12",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -394,19 +394,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "sang-loc-combined"
+          "NB-58-combined"
         ],
         "scoringRuleRef": {
-          "id": "sang-loc-ratio-combined",
+          "id": "NB-58-ratio-combined",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-3-1",
+        "id": "q-mock_exam-NB-55-3-1",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-dich-te-3-1",
+        "familyId": "family-q-mock_exam-NB-55-3-1",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -426,19 +426,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-ratio"
+          "NB-55-ratio"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-single",
+          "id": "NB-55-ratio-single",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-dich-te-3-3",
+        "id": "q-mock_exam-NB-55-3-3",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-dich-te-3-3",
+        "familyId": "family-q-mock_exam-NB-55-3-3",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -458,19 +458,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-combined"
+          "NB-55-combined"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-combined",
+          "id": "NB-55-ratio-combined",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-3-5",
+        "id": "q-mock_exam-NB-55-3-5",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-dich-te-3-5",
+        "familyId": "family-q-mock_exam-NB-55-3-5",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -490,19 +490,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-ratio"
+          "NB-55-ratio"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-single",
+          "id": "NB-55-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-3-7",
+        "id": "q-mock_exam-NB-55-3-7",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-dich-te-3-7",
+        "familyId": "family-q-mock_exam-NB-55-3-7",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -522,19 +522,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-ratio"
+          "NB-55-ratio"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-single",
+          "id": "NB-55-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-3-9",
+        "id": "q-mock_exam-NB-55-3-9",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-dich-te-3-9",
+        "familyId": "family-q-mock_exam-NB-55-3-9",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -554,19 +554,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-combined"
+          "NB-55-combined"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-combined",
+          "id": "NB-55-ratio-combined",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-dich-te-3-11",
+        "id": "q-mock_exam-NB-55-3-11",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-dich-te-3-11",
+        "familyId": "family-q-mock_exam-NB-55-3-11",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -586,19 +586,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-ratio"
+          "NB-55-ratio"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-single",
+          "id": "NB-55-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-4-2",
+        "id": "q-mock_exam-NB-55-4-2",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-dich-te-4-2",
+        "familyId": "family-q-mock_exam-NB-55-4-2",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -618,19 +618,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-ratio"
+          "NB-55-ratio"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-single",
+          "id": "NB-55-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-4-4",
+        "id": "q-mock_exam-NB-55-4-4",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-dich-te-4-4",
+        "familyId": "family-q-mock_exam-NB-55-4-4",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -650,19 +650,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-ratio"
+          "NB-55-ratio"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-single",
+          "id": "NB-55-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-4-6",
+        "id": "q-mock_exam-NB-55-4-6",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-dich-te-4-6",
+        "familyId": "family-q-mock_exam-NB-55-4-6",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -682,19 +682,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-combined"
+          "NB-55-combined"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-combined",
+          "id": "NB-55-ratio-combined",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-dich-te-4-8",
+        "id": "q-mock_exam-NB-55-4-8",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-dich-te-4-8",
+        "familyId": "family-q-mock_exam-NB-55-4-8",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -714,19 +714,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-ratio"
+          "NB-55-ratio"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-single",
+          "id": "NB-55-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-4-10",
+        "id": "q-mock_exam-NB-55-4-10",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-dich-te-4-10",
+        "familyId": "family-q-mock_exam-NB-55-4-10",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -746,19 +746,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-ratio"
+          "NB-55-ratio"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-single",
+          "id": "NB-55-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-dich-te-4-12",
+        "id": "q-mock_exam-NB-55-4-12",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-55",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-dich-te-4-12",
+        "familyId": "family-q-mock_exam-NB-55-4-12",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -778,19 +778,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "dich-te-combined"
+          "NB-55-combined"
         ],
         "scoringRuleRef": {
-          "id": "dich-te-ratio-combined",
+          "id": "NB-55-ratio-combined",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-5-1",
+        "id": "q-mock_exam-CI-06-5-1",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-moi-truong-5-1",
+        "familyId": "family-q-mock_exam-CI-06-5-1",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -810,19 +810,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-ratio"
+          "CI-06-ratio"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-single",
+          "id": "CI-06-ratio-single",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-5-3",
+        "id": "q-mock_exam-CI-06-5-3",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-moi-truong-5-3",
+        "familyId": "family-q-mock_exam-CI-06-5-3",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -842,19 +842,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-combined"
+          "CI-06-combined"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-combined",
+          "id": "CI-06-ratio-combined",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-5-5",
+        "id": "q-mock_exam-CI-06-5-5",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-moi-truong-5-5",
+        "familyId": "family-q-mock_exam-CI-06-5-5",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -874,19 +874,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-ratio"
+          "CI-06-ratio"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-single",
+          "id": "CI-06-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-5-7",
+        "id": "q-mock_exam-CI-06-5-7",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-moi-truong-5-7",
+        "familyId": "family-q-mock_exam-CI-06-5-7",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -906,19 +906,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-ratio"
+          "CI-06-ratio"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-single",
+          "id": "CI-06-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-5-9",
+        "id": "q-mock_exam-CI-06-5-9",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-moi-truong-5-9",
+        "familyId": "family-q-mock_exam-CI-06-5-9",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -938,19 +938,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-combined"
+          "CI-06-combined"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-combined",
+          "id": "CI-06-ratio-combined",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-5-11",
+        "id": "q-mock_exam-CI-06-5-11",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-moi-truong-5-11",
+        "familyId": "family-q-mock_exam-CI-06-5-11",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -970,19 +970,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-ratio"
+          "CI-06-ratio"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-single",
+          "id": "CI-06-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-6-2",
+        "id": "q-mock_exam-CI-06-6-2",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-moi-truong-6-2",
+        "familyId": "family-q-mock_exam-CI-06-6-2",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -1002,19 +1002,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-ratio"
+          "CI-06-ratio"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-single",
+          "id": "CI-06-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-6-4",
+        "id": "q-mock_exam-CI-06-6-4",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-moi-truong-6-4",
+        "familyId": "family-q-mock_exam-CI-06-6-4",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -1034,19 +1034,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-ratio"
+          "CI-06-ratio"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-single",
+          "id": "CI-06-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-6-6",
+        "id": "q-mock_exam-CI-06-6-6",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-moi-truong-6-6",
+        "familyId": "family-q-mock_exam-CI-06-6-6",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -1066,19 +1066,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-combined"
+          "CI-06-combined"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-combined",
+          "id": "CI-06-ratio-combined",
           "version": 2
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-6-8",
+        "id": "q-mock_exam-CI-06-6-8",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "medium",
-        "familyId": "family-q-mock_exam-moi-truong-6-8",
+        "familyId": "family-q-mock_exam-CI-06-6-8",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -1098,19 +1098,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-ratio"
+          "CI-06-ratio"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-single",
+          "id": "CI-06-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-6-10",
+        "id": "q-mock_exam-CI-06-6-10",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "easy",
-        "familyId": "family-q-mock_exam-moi-truong-6-10",
+        "familyId": "family-q-mock_exam-CI-06-6-10",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -1130,19 +1130,19 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-ratio"
+          "CI-06-ratio"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-single",
+          "id": "CI-06-ratio-single",
           "version": 1
         }
       },
       {
-        "id": "q-mock_exam-moi-truong-6-12",
+        "id": "q-mock_exam-CI-06-6-12",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "CI-06",
         "difficultyLabel": "hard",
-        "familyId": "family-q-mock_exam-moi-truong-6-12",
+        "familyId": "family-q-mock_exam-CI-06-6-12",
         "validity": "approved",
         "format": "single_choice",
         "options": [
@@ -1162,10 +1162,10 @@
         "correctOptionId": "a",
         "bloomLevel": "B3",
         "knowledgeComponentIds": [
-          "moi-truong-combined"
+          "CI-06-combined"
         ],
         "scoringRuleRef": {
-          "id": "moi-truong-ratio-combined",
+          "id": "CI-06-ratio-combined",
           "version": 1
         }
       }
@@ -1173,56 +1173,56 @@
     "bloomFrameworkVersion": "bloom-cognitive-subset-1-5-project-v1",
     "knowledgeComponents": [
       {
-        "id": "sang-loc-ratio",
-        "topicId": "sang-loc",
+        "id": "NB-58-ratio",
+        "topicId": "NB-58",
         "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
       },
       {
-        "id": "sang-loc-combined",
-        "topicId": "sang-loc",
+        "id": "NB-58-combined",
+        "topicId": "NB-58",
         "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
       },
       {
-        "id": "sang-loc-critique",
-        "topicId": "sang-loc",
+        "id": "NB-58-critique",
+        "topicId": "NB-58",
         "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
       },
       {
-        "id": "dich-te-ratio",
-        "topicId": "dich-te",
+        "id": "NB-55-ratio",
+        "topicId": "NB-55",
         "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
       },
       {
-        "id": "dich-te-combined",
-        "topicId": "dich-te",
+        "id": "NB-55-combined",
+        "topicId": "NB-55",
         "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
       },
       {
-        "id": "dich-te-critique",
-        "topicId": "dich-te",
+        "id": "NB-55-critique",
+        "topicId": "NB-55",
         "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
       },
       {
-        "id": "moi-truong-ratio",
-        "topicId": "moi-truong",
+        "id": "CI-06-ratio",
+        "topicId": "CI-06",
         "label": "Tỷ lệ một phần trong toàn bộ — nhiệm vụ mô phỏng"
       },
       {
-        "id": "moi-truong-combined",
-        "topicId": "moi-truong",
+        "id": "CI-06-combined",
+        "topicId": "CI-06",
         "label": "Tỷ lệ chung của hai nhóm — nhiệm vụ mô phỏng"
       },
       {
-        "id": "moi-truong-critique",
-        "topicId": "moi-truong",
+        "id": "CI-06-critique",
+        "topicId": "CI-06",
         "label": "Kiểm tra giới hạn của một kết luận — chưa có nhiệm vụ trong mẫu"
       }
     ],
     "scoringRules": [
       {
-        "id": "sang-loc-ratio-single",
+        "id": "NB-58-ratio-single",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "label": "Chấm cách tính tỷ lệ trong một nhóm",
         "status": "approved",
         "method": "exact-choice-v1",
@@ -1299,325 +1299,9 @@
         ]
       },
       {
-        "id": "sang-loc-ratio-single",
+        "id": "NB-58-ratio-single",
         "version": 2,
-        "topicId": "sang-loc",
-        "label": "Chấm cách tính tỷ lệ trong một nhóm",
-        "status": "approved",
-        "method": "exact-choice-v1",
-        "reason": {
-          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
-          "options": [
-            {
-              "id": "part_over_whole",
-              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
-            },
-            {
-              "id": "reverse",
-              "text": "Lấy tổng số người chia cho số được đánh dấu X."
-            },
-            {
-              "id": "difference",
-              "text": "Lấy tổng số người trừ số được đánh dấu X."
-            }
-          ],
-          "correctOptionIds": [
-            "part_over_whole"
-          ],
-          "maxPoints": 3
-        },
-        "steps": [
-          {
-            "id": "numerator",
-            "prompt": "Tử số là gì?",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "marked",
-                "text": "Số người được đánh dấu X."
-              },
-              {
-                "id": "people",
-                "text": "Tổng số người được quan sát."
-              }
-            ],
-            "correctOptionId": "marked"
-          },
-          {
-            "id": "denominator",
-            "prompt": "Mẫu số là gì?",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "people",
-                "text": "Tổng số người trong nhóm (100 người)."
-              },
-              {
-                "id": "marked",
-                "text": "Chỉ số người được đánh dấu X."
-              }
-            ],
-            "correctOptionId": "people"
-          },
-          {
-            "id": "calculation",
-            "prompt": "Chọn phép tính cuối cùng.",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "ratio",
-                "text": "(Tử số / Mẫu số) × 100%."
-              },
-              {
-                "id": "subtract",
-                "text": "(Mẫu số − Tử số) × 100%."
-              }
-            ],
-            "correctOptionId": "ratio"
-          }
-        ]
-      },
-      {
-        "id": "sang-loc-ratio-combined",
-        "version": 1,
-        "topicId": "sang-loc",
-        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
-        "status": "approved",
-        "method": "exact-choice-v1",
-        "reason": {
-          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
-          "options": [
-            {
-              "id": "part_over_whole",
-              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
-            },
-            {
-              "id": "reverse",
-              "text": "Lấy tổng số người chia cho số được đánh dấu X."
-            },
-            {
-              "id": "difference",
-              "text": "Lấy tổng số người trừ số được đánh dấu X."
-            }
-          ],
-          "correctOptionIds": [
-            "part_over_whole"
-          ],
-          "maxPoints": 2
-        },
-        "steps": [
-          {
-            "id": "numerator",
-            "prompt": "Tử số khi gộp hai nhóm là gì?",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "marked",
-                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
-              },
-              {
-                "id": "people",
-                "text": "Tổng số người được quan sát."
-              }
-            ],
-            "correctOptionId": "marked"
-          },
-          {
-            "id": "denominator",
-            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "people",
-                "text": "Tổng số người của cả hai nhóm (200 người)."
-              },
-              {
-                "id": "marked",
-                "text": "Chỉ số người được đánh dấu X."
-              }
-            ],
-            "correctOptionId": "people"
-          },
-          {
-            "id": "calculation",
-            "prompt": "Chọn phép tính cuối cùng.",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "ratio",
-                "text": "(Tử số / Mẫu số) × 100%."
-              },
-              {
-                "id": "subtract",
-                "text": "(Mẫu số − Tử số) × 100%."
-              }
-            ],
-            "correctOptionId": "ratio"
-          }
-        ]
-      },
-      {
-        "id": "sang-loc-ratio-combined",
-        "version": 2,
-        "topicId": "sang-loc",
-        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
-        "status": "approved",
-        "method": "exact-choice-v1",
-        "reason": {
-          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
-          "options": [
-            {
-              "id": "part_over_whole",
-              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
-            },
-            {
-              "id": "reverse",
-              "text": "Lấy tổng số người chia cho số được đánh dấu X."
-            },
-            {
-              "id": "difference",
-              "text": "Lấy tổng số người trừ số được đánh dấu X."
-            }
-          ],
-          "correctOptionIds": [
-            "part_over_whole"
-          ],
-          "maxPoints": 3
-        },
-        "steps": [
-          {
-            "id": "numerator",
-            "prompt": "Tử số khi gộp hai nhóm là gì?",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "marked",
-                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
-              },
-              {
-                "id": "people",
-                "text": "Tổng số người được quan sát."
-              }
-            ],
-            "correctOptionId": "marked"
-          },
-          {
-            "id": "denominator",
-            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "people",
-                "text": "Tổng số người của cả hai nhóm (200 người)."
-              },
-              {
-                "id": "marked",
-                "text": "Chỉ số người được đánh dấu X."
-              }
-            ],
-            "correctOptionId": "people"
-          },
-          {
-            "id": "calculation",
-            "prompt": "Chọn phép tính cuối cùng.",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "ratio",
-                "text": "(Tử số / Mẫu số) × 100%."
-              },
-              {
-                "id": "subtract",
-                "text": "(Mẫu số − Tử số) × 100%."
-              }
-            ],
-            "correctOptionId": "ratio"
-          }
-        ]
-      },
-      {
-        "id": "dich-te-ratio-single",
-        "version": 1,
-        "topicId": "dich-te",
-        "label": "Chấm cách tính tỷ lệ trong một nhóm",
-        "status": "approved",
-        "method": "exact-choice-v1",
-        "reason": {
-          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
-          "options": [
-            {
-              "id": "part_over_whole",
-              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
-            },
-            {
-              "id": "reverse",
-              "text": "Lấy tổng số người chia cho số được đánh dấu X."
-            },
-            {
-              "id": "difference",
-              "text": "Lấy tổng số người trừ số được đánh dấu X."
-            }
-          ],
-          "correctOptionIds": [
-            "part_over_whole"
-          ],
-          "maxPoints": 2
-        },
-        "steps": [
-          {
-            "id": "numerator",
-            "prompt": "Tử số là gì?",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "marked",
-                "text": "Số người được đánh dấu X."
-              },
-              {
-                "id": "people",
-                "text": "Tổng số người được quan sát."
-              }
-            ],
-            "correctOptionId": "marked"
-          },
-          {
-            "id": "denominator",
-            "prompt": "Mẫu số là gì?",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "people",
-                "text": "Tổng số người trong nhóm (100 người)."
-              },
-              {
-                "id": "marked",
-                "text": "Chỉ số người được đánh dấu X."
-              }
-            ],
-            "correctOptionId": "people"
-          },
-          {
-            "id": "calculation",
-            "prompt": "Chọn phép tính cuối cùng.",
-            "maxPoints": 1,
-            "options": [
-              {
-                "id": "ratio",
-                "text": "(Tử số / Mẫu số) × 100%."
-              },
-              {
-                "id": "subtract",
-                "text": "(Mẫu số − Tử số) × 100%."
-              }
-            ],
-            "correctOptionId": "ratio"
-          }
-        ]
-      },
-      {
-        "id": "dich-te-ratio-single",
-        "version": 2,
-        "topicId": "dich-te",
+        "topicId": "NB-58",
         "label": "Chấm cách tính tỷ lệ trong một nhóm",
         "status": "approved",
         "method": "exact-choice-v1",
@@ -1694,9 +1378,9 @@
         ]
       },
       {
-        "id": "dich-te-ratio-combined",
+        "id": "NB-58-ratio-combined",
         "version": 1,
-        "topicId": "dich-te",
+        "topicId": "NB-58",
         "label": "Chấm cách tính tỷ lệ chung hai nhóm",
         "status": "approved",
         "method": "exact-choice-v1",
@@ -1773,9 +1457,9 @@
         ]
       },
       {
-        "id": "dich-te-ratio-combined",
+        "id": "NB-58-ratio-combined",
         "version": 2,
-        "topicId": "dich-te",
+        "topicId": "NB-58",
         "label": "Chấm cách tính tỷ lệ chung hai nhóm",
         "status": "approved",
         "method": "exact-choice-v1",
@@ -1852,9 +1536,9 @@
         ]
       },
       {
-        "id": "moi-truong-ratio-single",
+        "id": "NB-55-ratio-single",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "NB-55",
         "label": "Chấm cách tính tỷ lệ trong một nhóm",
         "status": "approved",
         "method": "exact-choice-v1",
@@ -1931,9 +1615,9 @@
         ]
       },
       {
-        "id": "moi-truong-ratio-single",
+        "id": "NB-55-ratio-single",
         "version": 2,
-        "topicId": "moi-truong",
+        "topicId": "NB-55",
         "label": "Chấm cách tính tỷ lệ trong một nhóm",
         "status": "approved",
         "method": "exact-choice-v1",
@@ -2010,9 +1694,9 @@
         ]
       },
       {
-        "id": "moi-truong-ratio-combined",
+        "id": "NB-55-ratio-combined",
         "version": 1,
-        "topicId": "moi-truong",
+        "topicId": "NB-55",
         "label": "Chấm cách tính tỷ lệ chung hai nhóm",
         "status": "approved",
         "method": "exact-choice-v1",
@@ -2089,9 +1773,325 @@
         ]
       },
       {
-        "id": "moi-truong-ratio-combined",
+        "id": "NB-55-ratio-combined",
         "version": 2,
-        "topicId": "moi-truong",
+        "topicId": "NB-55",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "CI-06-ratio-single",
+        "version": 1,
+        "topicId": "CI-06",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "CI-06-ratio-single",
+        "version": 2,
+        "topicId": "CI-06",
+        "label": "Chấm cách tính tỷ lệ trong một nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 3
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Số người được đánh dấu X."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người trong nhóm (100 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "CI-06-ratio-combined",
+        "version": 1,
+        "topicId": "CI-06",
+        "label": "Chấm cách tính tỷ lệ chung hai nhóm",
+        "status": "approved",
+        "method": "exact-choice-v1",
+        "reason": {
+          "prompt": "Chọn đầy đủ lý do cho cách tính tỷ lệ.",
+          "options": [
+            {
+              "id": "part_over_whole",
+              "text": "Tỷ lệ là số được đánh dấu X chia tổng số người, rồi nhân 100%."
+            },
+            {
+              "id": "reverse",
+              "text": "Lấy tổng số người chia cho số được đánh dấu X."
+            },
+            {
+              "id": "difference",
+              "text": "Lấy tổng số người trừ số được đánh dấu X."
+            }
+          ],
+          "correctOptionIds": [
+            "part_over_whole"
+          ],
+          "maxPoints": 2
+        },
+        "steps": [
+          {
+            "id": "numerator",
+            "prompt": "Tử số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "marked",
+                "text": "Tổng số được đánh dấu X ở cả hai nhóm."
+              },
+              {
+                "id": "people",
+                "text": "Tổng số người được quan sát."
+              }
+            ],
+            "correctOptionId": "marked"
+          },
+          {
+            "id": "denominator",
+            "prompt": "Mẫu số khi gộp hai nhóm là gì?",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "people",
+                "text": "Tổng số người của cả hai nhóm (200 người)."
+              },
+              {
+                "id": "marked",
+                "text": "Chỉ số người được đánh dấu X."
+              }
+            ],
+            "correctOptionId": "people"
+          },
+          {
+            "id": "calculation",
+            "prompt": "Chọn phép tính cuối cùng.",
+            "maxPoints": 1,
+            "options": [
+              {
+                "id": "ratio",
+                "text": "(Tử số / Mẫu số) × 100%."
+              },
+              {
+                "id": "subtract",
+                "text": "(Mẫu số − Tử số) × 100%."
+              }
+            ],
+            "correctOptionId": "ratio"
+          }
+        ]
+      },
+      {
+        "id": "CI-06-ratio-combined",
+        "version": 2,
+        "topicId": "CI-06",
         "label": "Chấm cách tính tỷ lệ chung hai nhóm",
         "status": "approved",
         "method": "exact-choice-v1",
@@ -2171,169 +2171,169 @@
   },
   "activities": [
     {
-      "id": "mock_exam-sang-loc-1",
+      "id": "mock_exam-NB-58-1",
       "learnerId": "hoc-vien-an",
       "mode": "mock_exam",
       "origin": "business",
       "sourceVerified": true,
-      "runId": "run-mock_exam-sang-loc-1",
+      "runId": "run-mock_exam-NB-58-1",
       "startedAt": "2026-11-03T08:00:00.000Z",
       "submittedAt": "2026-11-03T08:40:00.000Z",
       "questionRefs": [
         {
-          "id": "q-mock_exam-sang-loc-1-1",
+          "id": "q-mock_exam-NB-58-1-1",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-1-3",
+          "id": "q-mock_exam-NB-58-1-3",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-1-5",
+          "id": "q-mock_exam-NB-58-1-5",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-1-7",
+          "id": "q-mock_exam-NB-58-1-7",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-1-9",
+          "id": "q-mock_exam-NB-58-1-9",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-1-11",
+          "id": "q-mock_exam-NB-58-1-11",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-3-1",
+          "id": "q-mock_exam-NB-55-3-1",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-3-3",
+          "id": "q-mock_exam-NB-55-3-3",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-3-5",
+          "id": "q-mock_exam-NB-55-3-5",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-3-7",
+          "id": "q-mock_exam-NB-55-3-7",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-3-9",
+          "id": "q-mock_exam-NB-55-3-9",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-3-11",
+          "id": "q-mock_exam-NB-55-3-11",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-5-1",
+          "id": "q-mock_exam-CI-06-5-1",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-5-3",
+          "id": "q-mock_exam-CI-06-5-3",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-5-5",
+          "id": "q-mock_exam-CI-06-5-5",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-5-7",
+          "id": "q-mock_exam-CI-06-5-7",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-5-9",
+          "id": "q-mock_exam-CI-06-5-9",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-5-11",
+          "id": "q-mock_exam-CI-06-5-11",
           "version": 1
         }
       ]
     },
     {
-      "id": "mock_exam-sang-loc-2",
+      "id": "mock_exam-NB-58-2",
       "learnerId": "hoc-vien-an",
       "mode": "mock_exam",
       "origin": "business",
       "sourceVerified": true,
-      "runId": "run-mock_exam-sang-loc-2",
+      "runId": "run-mock_exam-NB-58-2",
       "startedAt": "2026-11-04T08:00:00.000Z",
       "submittedAt": "2026-11-04T08:40:00.000Z",
       "questionRefs": [
         {
-          "id": "q-mock_exam-sang-loc-2-2",
+          "id": "q-mock_exam-NB-58-2-2",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-2-4",
+          "id": "q-mock_exam-NB-58-2-4",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-2-6",
+          "id": "q-mock_exam-NB-58-2-6",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-2-8",
+          "id": "q-mock_exam-NB-58-2-8",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-2-10",
+          "id": "q-mock_exam-NB-58-2-10",
           "version": 1
         },
         {
-          "id": "q-mock_exam-sang-loc-2-12",
+          "id": "q-mock_exam-NB-58-2-12",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-4-2",
+          "id": "q-mock_exam-NB-55-4-2",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-4-4",
+          "id": "q-mock_exam-NB-55-4-4",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-4-6",
+          "id": "q-mock_exam-NB-55-4-6",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-4-8",
+          "id": "q-mock_exam-NB-55-4-8",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-4-10",
+          "id": "q-mock_exam-NB-55-4-10",
           "version": 1
         },
         {
-          "id": "q-mock_exam-dich-te-4-12",
+          "id": "q-mock_exam-NB-55-4-12",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-6-2",
+          "id": "q-mock_exam-CI-06-6-2",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-6-4",
+          "id": "q-mock_exam-CI-06-6-4",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-6-6",
+          "id": "q-mock_exam-CI-06-6-6",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-6-8",
+          "id": "q-mock_exam-CI-06-6-8",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-6-10",
+          "id": "q-mock_exam-CI-06-6-10",
           "version": 1
         },
         {
-          "id": "q-mock_exam-moi-truong-6-12",
+          "id": "q-mock_exam-CI-06-6-12",
           "version": 1
         }
       ]
@@ -2341,11 +2341,11 @@
   ],
   "responses": [
     {
-      "id": "answer-q-mock_exam-sang-loc-1-1",
-      "eventId": "event-q-mock_exam-sang-loc-1-1",
+      "id": "answer-q-mock_exam-NB-58-1-1",
+      "eventId": "event-q-mock_exam-NB-58-1-1",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-sang-loc-1-1",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-58-1-1",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:01:00.000Z",
       "status": "submitted",
@@ -2375,11 +2375,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-1-3",
-      "eventId": "event-q-mock_exam-sang-loc-1-3",
+      "id": "answer-q-mock_exam-NB-58-1-3",
+      "eventId": "event-q-mock_exam-NB-58-1-3",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-sang-loc-1-3",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-58-1-3",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:02:00.000Z",
       "status": "submitted",
@@ -2409,11 +2409,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-1-5",
-      "eventId": "event-q-mock_exam-sang-loc-1-5",
+      "id": "answer-q-mock_exam-NB-58-1-5",
+      "eventId": "event-q-mock_exam-NB-58-1-5",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-sang-loc-1-5",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-58-1-5",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:03:00.000Z",
       "status": "submitted",
@@ -2441,11 +2441,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-1-7",
-      "eventId": "event-q-mock_exam-sang-loc-1-7",
+      "id": "answer-q-mock_exam-NB-58-1-7",
+      "eventId": "event-q-mock_exam-NB-58-1-7",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-sang-loc-1-7",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-58-1-7",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:04:00.000Z",
       "status": "submitted",
@@ -2460,11 +2460,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-1-9",
-      "eventId": "event-q-mock_exam-sang-loc-1-9",
+      "id": "answer-q-mock_exam-NB-58-1-9",
+      "eventId": "event-q-mock_exam-NB-58-1-9",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-sang-loc-1-9",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-58-1-9",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:05:00.000Z",
       "status": "submitted",
@@ -2494,11 +2494,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-1-11",
-      "eventId": "event-q-mock_exam-sang-loc-1-11",
+      "id": "answer-q-mock_exam-NB-58-1-11",
+      "eventId": "event-q-mock_exam-NB-58-1-11",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-sang-loc-1-11",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-58-1-11",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:06:00.000Z",
       "status": "submitted",
@@ -2520,11 +2520,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-2-2",
-      "eventId": "event-q-mock_exam-sang-loc-2-2",
+      "id": "answer-q-mock_exam-NB-58-2-2",
+      "eventId": "event-q-mock_exam-NB-58-2-2",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-sang-loc-2-2",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-58-2-2",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:01:00.000Z",
       "status": "submitted",
@@ -2554,11 +2554,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-2-4",
-      "eventId": "event-q-mock_exam-sang-loc-2-4",
+      "id": "answer-q-mock_exam-NB-58-2-4",
+      "eventId": "event-q-mock_exam-NB-58-2-4",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-sang-loc-2-4",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-58-2-4",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:02:00.000Z",
       "status": "submitted",
@@ -2588,11 +2588,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-2-6",
-      "eventId": "event-q-mock_exam-sang-loc-2-6",
+      "id": "answer-q-mock_exam-NB-58-2-6",
+      "eventId": "event-q-mock_exam-NB-58-2-6",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-sang-loc-2-6",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-58-2-6",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:03:00.000Z",
       "status": "submitted",
@@ -2620,11 +2620,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-2-8",
-      "eventId": "event-q-mock_exam-sang-loc-2-8",
+      "id": "answer-q-mock_exam-NB-58-2-8",
+      "eventId": "event-q-mock_exam-NB-58-2-8",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-sang-loc-2-8",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-58-2-8",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:04:00.000Z",
       "status": "submitted",
@@ -2639,11 +2639,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-2-10",
-      "eventId": "event-q-mock_exam-sang-loc-2-10",
+      "id": "answer-q-mock_exam-NB-58-2-10",
+      "eventId": "event-q-mock_exam-NB-58-2-10",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-sang-loc-2-10",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-58-2-10",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:05:00.000Z",
       "status": "submitted",
@@ -2673,11 +2673,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-sang-loc-2-12",
-      "eventId": "event-q-mock_exam-sang-loc-2-12",
+      "id": "answer-q-mock_exam-NB-58-2-12",
+      "eventId": "event-q-mock_exam-NB-58-2-12",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-sang-loc-2-12",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-58-2-12",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:06:00.000Z",
       "status": "submitted",
@@ -2699,11 +2699,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-3-1",
-      "eventId": "event-q-mock_exam-dich-te-3-1",
+      "id": "answer-q-mock_exam-NB-55-3-1",
+      "eventId": "event-q-mock_exam-NB-55-3-1",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-dich-te-3-1",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-55-3-1",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:07:00.000Z",
       "status": "submitted",
@@ -2733,11 +2733,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-3-3",
-      "eventId": "event-q-mock_exam-dich-te-3-3",
+      "id": "answer-q-mock_exam-NB-55-3-3",
+      "eventId": "event-q-mock_exam-NB-55-3-3",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-dich-te-3-3",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-55-3-3",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:08:00.000Z",
       "status": "submitted",
@@ -2767,11 +2767,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-3-5",
-      "eventId": "event-q-mock_exam-dich-te-3-5",
+      "id": "answer-q-mock_exam-NB-55-3-5",
+      "eventId": "event-q-mock_exam-NB-55-3-5",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-dich-te-3-5",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-55-3-5",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:09:00.000Z",
       "status": "submitted",
@@ -2799,11 +2799,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-3-7",
-      "eventId": "event-q-mock_exam-dich-te-3-7",
+      "id": "answer-q-mock_exam-NB-55-3-7",
+      "eventId": "event-q-mock_exam-NB-55-3-7",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-dich-te-3-7",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-55-3-7",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:10:00.000Z",
       "status": "submitted",
@@ -2818,11 +2818,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-3-9",
-      "eventId": "event-q-mock_exam-dich-te-3-9",
+      "id": "answer-q-mock_exam-NB-55-3-9",
+      "eventId": "event-q-mock_exam-NB-55-3-9",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-dich-te-3-9",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-55-3-9",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:11:00.000Z",
       "status": "submitted",
@@ -2852,11 +2852,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-3-11",
-      "eventId": "event-q-mock_exam-dich-te-3-11",
+      "id": "answer-q-mock_exam-NB-55-3-11",
+      "eventId": "event-q-mock_exam-NB-55-3-11",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-dich-te-3-11",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-NB-55-3-11",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:12:00.000Z",
       "status": "submitted",
@@ -2878,11 +2878,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-4-2",
-      "eventId": "event-q-mock_exam-dich-te-4-2",
+      "id": "answer-q-mock_exam-NB-55-4-2",
+      "eventId": "event-q-mock_exam-NB-55-4-2",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-dich-te-4-2",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-55-4-2",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:07:00.000Z",
       "status": "submitted",
@@ -2912,11 +2912,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-4-4",
-      "eventId": "event-q-mock_exam-dich-te-4-4",
+      "id": "answer-q-mock_exam-NB-55-4-4",
+      "eventId": "event-q-mock_exam-NB-55-4-4",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-dich-te-4-4",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-55-4-4",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:08:00.000Z",
       "status": "submitted",
@@ -2946,11 +2946,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-4-6",
-      "eventId": "event-q-mock_exam-dich-te-4-6",
+      "id": "answer-q-mock_exam-NB-55-4-6",
+      "eventId": "event-q-mock_exam-NB-55-4-6",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-dich-te-4-6",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-55-4-6",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:09:00.000Z",
       "status": "submitted",
@@ -2978,11 +2978,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-4-8",
-      "eventId": "event-q-mock_exam-dich-te-4-8",
+      "id": "answer-q-mock_exam-NB-55-4-8",
+      "eventId": "event-q-mock_exam-NB-55-4-8",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-dich-te-4-8",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-55-4-8",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:10:00.000Z",
       "status": "submitted",
@@ -2997,11 +2997,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-4-10",
-      "eventId": "event-q-mock_exam-dich-te-4-10",
+      "id": "answer-q-mock_exam-NB-55-4-10",
+      "eventId": "event-q-mock_exam-NB-55-4-10",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-dich-te-4-10",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-55-4-10",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:11:00.000Z",
       "status": "submitted",
@@ -3031,11 +3031,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-dich-te-4-12",
-      "eventId": "event-q-mock_exam-dich-te-4-12",
+      "id": "answer-q-mock_exam-NB-55-4-12",
+      "eventId": "event-q-mock_exam-NB-55-4-12",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-dich-te-4-12",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-NB-55-4-12",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:12:00.000Z",
       "status": "submitted",
@@ -3057,11 +3057,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-5-1",
-      "eventId": "event-q-mock_exam-moi-truong-5-1",
+      "id": "answer-q-mock_exam-CI-06-5-1",
+      "eventId": "event-q-mock_exam-CI-06-5-1",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-moi-truong-5-1",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-CI-06-5-1",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:13:00.000Z",
       "status": "submitted",
@@ -3091,11 +3091,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-5-3",
-      "eventId": "event-q-mock_exam-moi-truong-5-3",
+      "id": "answer-q-mock_exam-CI-06-5-3",
+      "eventId": "event-q-mock_exam-CI-06-5-3",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-moi-truong-5-3",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-CI-06-5-3",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:14:00.000Z",
       "status": "submitted",
@@ -3125,11 +3125,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-5-5",
-      "eventId": "event-q-mock_exam-moi-truong-5-5",
+      "id": "answer-q-mock_exam-CI-06-5-5",
+      "eventId": "event-q-mock_exam-CI-06-5-5",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-moi-truong-5-5",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-CI-06-5-5",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:15:00.000Z",
       "status": "submitted",
@@ -3157,11 +3157,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-5-7",
-      "eventId": "event-q-mock_exam-moi-truong-5-7",
+      "id": "answer-q-mock_exam-CI-06-5-7",
+      "eventId": "event-q-mock_exam-CI-06-5-7",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-moi-truong-5-7",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-CI-06-5-7",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:16:00.000Z",
       "status": "submitted",
@@ -3176,11 +3176,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-5-9",
-      "eventId": "event-q-mock_exam-moi-truong-5-9",
+      "id": "answer-q-mock_exam-CI-06-5-9",
+      "eventId": "event-q-mock_exam-CI-06-5-9",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-moi-truong-5-9",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-CI-06-5-9",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:17:00.000Z",
       "status": "submitted",
@@ -3210,11 +3210,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-5-11",
-      "eventId": "event-q-mock_exam-moi-truong-5-11",
+      "id": "answer-q-mock_exam-CI-06-5-11",
+      "eventId": "event-q-mock_exam-CI-06-5-11",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-1",
-      "questionId": "q-mock_exam-moi-truong-5-11",
+      "activityId": "mock_exam-NB-58-1",
+      "questionId": "q-mock_exam-CI-06-5-11",
       "questionVersion": 1,
       "submittedAt": "2026-11-03T08:18:00.000Z",
       "status": "submitted",
@@ -3236,11 +3236,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-6-2",
-      "eventId": "event-q-mock_exam-moi-truong-6-2",
+      "id": "answer-q-mock_exam-CI-06-6-2",
+      "eventId": "event-q-mock_exam-CI-06-6-2",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-moi-truong-6-2",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-CI-06-6-2",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:13:00.000Z",
       "status": "submitted",
@@ -3270,11 +3270,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-6-4",
-      "eventId": "event-q-mock_exam-moi-truong-6-4",
+      "id": "answer-q-mock_exam-CI-06-6-4",
+      "eventId": "event-q-mock_exam-CI-06-6-4",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-moi-truong-6-4",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-CI-06-6-4",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:14:00.000Z",
       "status": "submitted",
@@ -3304,11 +3304,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-6-6",
-      "eventId": "event-q-mock_exam-moi-truong-6-6",
+      "id": "answer-q-mock_exam-CI-06-6-6",
+      "eventId": "event-q-mock_exam-CI-06-6-6",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-moi-truong-6-6",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-CI-06-6-6",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:15:00.000Z",
       "status": "submitted",
@@ -3336,11 +3336,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-6-8",
-      "eventId": "event-q-mock_exam-moi-truong-6-8",
+      "id": "answer-q-mock_exam-CI-06-6-8",
+      "eventId": "event-q-mock_exam-CI-06-6-8",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-moi-truong-6-8",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-CI-06-6-8",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:16:00.000Z",
       "status": "submitted",
@@ -3355,11 +3355,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-6-10",
-      "eventId": "event-q-mock_exam-moi-truong-6-10",
+      "id": "answer-q-mock_exam-CI-06-6-10",
+      "eventId": "event-q-mock_exam-CI-06-6-10",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-moi-truong-6-10",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-CI-06-6-10",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:17:00.000Z",
       "status": "submitted",
@@ -3389,11 +3389,11 @@
       }
     },
     {
-      "id": "answer-q-mock_exam-moi-truong-6-12",
-      "eventId": "event-q-mock_exam-moi-truong-6-12",
+      "id": "answer-q-mock_exam-CI-06-6-12",
+      "eventId": "event-q-mock_exam-CI-06-6-12",
       "revision": 1,
-      "activityId": "mock_exam-sang-loc-2",
-      "questionId": "q-mock_exam-moi-truong-6-12",
+      "activityId": "mock_exam-NB-58-2",
+      "questionId": "q-mock_exam-CI-06-6-12",
       "questionVersion": 1,
       "submittedAt": "2026-11-04T08:18:00.000Z",
       "status": "submitted",
@@ -3419,21 +3419,21 @@
     "learnerName": "Nguyễn An",
     "topics": [
       {
-        "id": "sang-loc",
+        "id": "NB-58",
         "label": "Sàng lọc"
       },
       {
-        "id": "dich-te",
+        "id": "NB-55",
         "label": "Dịch tễ học"
       },
       {
-        "id": "moi-truong",
-        "label": "Sức khỏe môi trường"
+        "id": "CI-06",
+        "label": "Ngộ độc"
       }
     ],
     "questions": [
       {
-        "id": "q-mock_exam-sang-loc-1-1",
+        "id": "q-mock_exam-NB-58-1-1",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3456,7 +3456,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-1-3",
+        "id": "q-mock_exam-NB-58-1-3",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 20 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -3479,7 +3479,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-1-5",
+        "id": "q-mock_exam-NB-58-1-5",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 30 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3502,7 +3502,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-1-7",
+        "id": "q-mock_exam-NB-58-1-7",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 40 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3525,7 +3525,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-1-9",
+        "id": "q-mock_exam-NB-58-1-9",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 15 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -3548,7 +3548,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-1-11",
+        "id": "q-mock_exam-NB-58-1-11",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3571,7 +3571,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-2-2",
+        "id": "q-mock_exam-NB-58-2-2",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 15 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3594,7 +3594,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-2-4",
+        "id": "q-mock_exam-NB-58-2-4",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3617,7 +3617,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-2-6",
+        "id": "q-mock_exam-NB-58-2-6",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 35 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -3640,7 +3640,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-2-8",
+        "id": "q-mock_exam-NB-58-2-8",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3663,7 +3663,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-2-10",
+        "id": "q-mock_exam-NB-58-2-10",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Sàng lọc có 100 người, 20 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3686,7 +3686,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-sang-loc-2-12",
+        "id": "q-mock_exam-NB-58-2-12",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 30 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -3709,7 +3709,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-3-1",
+        "id": "q-mock_exam-NB-55-3-1",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Dịch tễ học có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3732,7 +3732,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-3-3",
+        "id": "q-mock_exam-NB-55-3-3",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 20 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -3755,7 +3755,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-3-5",
+        "id": "q-mock_exam-NB-55-3-5",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Dịch tễ học có 100 người, 30 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3778,7 +3778,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-3-7",
+        "id": "q-mock_exam-NB-55-3-7",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Dịch tễ học có 100 người, 40 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3801,7 +3801,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-3-9",
+        "id": "q-mock_exam-NB-55-3-9",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 15 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -3824,7 +3824,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-3-11",
+        "id": "q-mock_exam-NB-55-3-11",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Dịch tễ học có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3847,7 +3847,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-4-2",
+        "id": "q-mock_exam-NB-55-4-2",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Dịch tễ học có 100 người, 15 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3870,7 +3870,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-4-4",
+        "id": "q-mock_exam-NB-55-4-4",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Dịch tễ học có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3893,7 +3893,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-4-6",
+        "id": "q-mock_exam-NB-55-4-6",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 35 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -3916,7 +3916,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-4-8",
+        "id": "q-mock_exam-NB-55-4-8",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Dịch tễ học có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3939,7 +3939,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-4-10",
+        "id": "q-mock_exam-NB-55-4-10",
         "version": 1,
         "text": "Bảng dữ liệu mô phỏng của chủ đề Dịch tễ học có 100 người, 20 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
@@ -3962,7 +3962,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-dich-te-4-12",
+        "id": "q-mock_exam-NB-55-4-12",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 30 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -3985,9 +3985,9 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-5-1",
+        "id": "q-mock_exam-CI-06-5-1",
         "version": 1,
-        "text": "Bảng dữ liệu mô phỏng của chủ đề Sức khỏe môi trường có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Ngộ độc có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
           {
             "id": "a",
@@ -4008,7 +4008,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-5-3",
+        "id": "q-mock_exam-CI-06-5-3",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 20 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -4031,9 +4031,9 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-5-5",
+        "id": "q-mock_exam-CI-06-5-5",
         "version": 1,
-        "text": "Bảng dữ liệu mô phỏng của chủ đề Sức khỏe môi trường có 100 người, 30 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Ngộ độc có 100 người, 30 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
           {
             "id": "a",
@@ -4054,9 +4054,9 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-5-7",
+        "id": "q-mock_exam-CI-06-5-7",
         "version": 1,
-        "text": "Bảng dữ liệu mô phỏng của chủ đề Sức khỏe môi trường có 100 người, 40 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Ngộ độc có 100 người, 40 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
           {
             "id": "a",
@@ -4077,7 +4077,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-5-9",
+        "id": "q-mock_exam-CI-06-5-9",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 15 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -4100,9 +4100,9 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-5-11",
+        "id": "q-mock_exam-CI-06-5-11",
         "version": 1,
-        "text": "Bảng dữ liệu mô phỏng của chủ đề Sức khỏe môi trường có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Ngộ độc có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
           {
             "id": "a",
@@ -4123,9 +4123,9 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-6-2",
+        "id": "q-mock_exam-CI-06-6-2",
         "version": 1,
-        "text": "Bảng dữ liệu mô phỏng của chủ đề Sức khỏe môi trường có 100 người, 15 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Ngộ độc có 100 người, 15 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
           {
             "id": "a",
@@ -4146,9 +4146,9 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-6-4",
+        "id": "q-mock_exam-CI-06-6-4",
         "version": 1,
-        "text": "Bảng dữ liệu mô phỏng của chủ đề Sức khỏe môi trường có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Ngộ độc có 100 người, 25 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
           {
             "id": "a",
@@ -4169,7 +4169,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-6-6",
+        "id": "q-mock_exam-CI-06-6-6",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 35 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -4192,9 +4192,9 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-6-8",
+        "id": "q-mock_exam-CI-06-6-8",
         "version": 1,
-        "text": "Bảng dữ liệu mô phỏng của chủ đề Sức khỏe môi trường có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Ngộ độc có 100 người, 10 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
           {
             "id": "a",
@@ -4215,9 +4215,9 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-6-10",
+        "id": "q-mock_exam-CI-06-6-10",
         "version": 1,
-        "text": "Bảng dữ liệu mô phỏng của chủ đề Sức khỏe môi trường có 100 người, 20 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
+        "text": "Bảng dữ liệu mô phỏng của chủ đề Ngộ độc có 100 người, 20 người được đánh dấu X. Tỷ lệ X là bao nhiêu?",
         "options": [
           {
             "id": "a",
@@ -4238,7 +4238,7 @@
         ]
       },
       {
-        "id": "q-mock_exam-moi-truong-6-12",
+        "id": "q-mock_exam-CI-06-6-12",
         "version": 1,
         "text": "Hai nhóm dữ liệu mô phỏng đều có 100 người. Nhóm một có 30 người được đánh dấu X, nhóm hai có 20 người. Tỷ lệ X chung là bao nhiêu?",
         "options": [
@@ -4263,11 +4263,11 @@
     ],
     "activities": [
       {
-        "id": "mock_exam-sang-loc-1",
+        "id": "mock_exam-NB-58-1",
         "label": "Thi thử tổng hợp 3 chủ đề · lượt 1"
       },
       {
-        "id": "mock_exam-sang-loc-2",
+        "id": "mock_exam-NB-58-2",
         "label": "Thi thử tổng hợp 3 chủ đề · lượt 2"
       }
     ],
@@ -4277,193 +4277,193 @@
   "reporting": {
     "questions": [
       {
-        "id": "q-mock_exam-sang-loc-1-1",
+        "id": "q-mock_exam-NB-58-1-1",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-1-3",
+        "id": "q-mock_exam-NB-58-1-3",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-1-5",
+        "id": "q-mock_exam-NB-58-1-5",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-1-7",
+        "id": "q-mock_exam-NB-58-1-7",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-1-9",
+        "id": "q-mock_exam-NB-58-1-9",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-1-11",
+        "id": "q-mock_exam-NB-58-1-11",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-2-2",
+        "id": "q-mock_exam-NB-58-2-2",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-2-4",
+        "id": "q-mock_exam-NB-58-2-4",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-2-6",
+        "id": "q-mock_exam-NB-58-2-6",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-2-8",
+        "id": "q-mock_exam-NB-58-2-8",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-2-10",
+        "id": "q-mock_exam-NB-58-2-10",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-sang-loc-2-12",
+        "id": "q-mock_exam-NB-58-2-12",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-3-1",
+        "id": "q-mock_exam-NB-55-3-1",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-3-3",
+        "id": "q-mock_exam-NB-55-3-3",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-3-5",
+        "id": "q-mock_exam-NB-55-3-5",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-3-7",
+        "id": "q-mock_exam-NB-55-3-7",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-3-9",
+        "id": "q-mock_exam-NB-55-3-9",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-3-11",
+        "id": "q-mock_exam-NB-55-3-11",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-4-2",
+        "id": "q-mock_exam-NB-55-4-2",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-4-4",
+        "id": "q-mock_exam-NB-55-4-4",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-4-6",
+        "id": "q-mock_exam-NB-55-4-6",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-4-8",
+        "id": "q-mock_exam-NB-55-4-8",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-4-10",
+        "id": "q-mock_exam-NB-55-4-10",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-dich-te-4-12",
+        "id": "q-mock_exam-NB-55-4-12",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-5-1",
+        "id": "q-mock_exam-CI-06-5-1",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-5-3",
+        "id": "q-mock_exam-CI-06-5-3",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-5-5",
+        "id": "q-mock_exam-CI-06-5-5",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-5-7",
+        "id": "q-mock_exam-CI-06-5-7",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-5-9",
+        "id": "q-mock_exam-CI-06-5-9",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-5-11",
+        "id": "q-mock_exam-CI-06-5-11",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-6-2",
+        "id": "q-mock_exam-CI-06-6-2",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-6-4",
+        "id": "q-mock_exam-CI-06-6-4",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-6-6",
+        "id": "q-mock_exam-CI-06-6-6",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-6-8",
+        "id": "q-mock_exam-CI-06-6-8",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-6-10",
+        "id": "q-mock_exam-CI-06-6-10",
         "version": 1,
         "points": 1
       },
       {
-        "id": "q-mock_exam-moi-truong-6-12",
+        "id": "q-mock_exam-CI-06-6-12",
         "version": 1,
         "points": 1
       }
     ],
     "activities": [
       {
-        "id": "mock_exam-sang-loc-1",
+        "id": "mock_exam-NB-58-1",
         "timeLimitSeconds": 2400
       },
       {
-        "id": "mock_exam-sang-loc-2",
+        "id": "mock_exam-NB-58-2",
         "timeLimitSeconds": 2400
       }
     ]

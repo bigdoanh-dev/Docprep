@@ -1,5 +1,7 @@
 # Kịch bản kiểm thử chatbot Memory kết hợp hồ sơ năng lực Bloom
 
+> **Cập nhật 22/12/2026 (T5):** Khi kiểm thử trên bộ nguồn mới **`yhdp-rechunk-demo-v3`**, dùng bộ kịch bản mới tại [kich-ban-kiem-thu-chatbot-v3.md](kich-ban-kiem-thu-chatbot-v3.md) (tài liệu dưới đây viết cho bộ demo cũ có Luật PCBTN và tiêm chủng mũi sơ sinh mà `v3` không có).
+
 Bộ kịch bản riêng cho cùng phiên/liên phiên, Nhớ/Quên và cách giảng: [Kịch bản kiểm thử STM và LTM](kich-ban-kiem-thu-stm-ltm.md), lập ngày 16/12/2026. Dùng tài liệu đó khi cần kiểm Memory chi tiết; tài liệu này giữ bộ ca tổng thể Memory + Bloom.
 
 - Ngày lập: 15/12/2026.

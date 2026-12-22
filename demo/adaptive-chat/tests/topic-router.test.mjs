@@ -25,8 +25,6 @@ test('distinct terminology identifies each supported subject, with accents, Engl
     ['ngo doc thuc pham', 'ngo-doc'], ['Chất độc', 'ngo-doc'],
     ['Tăng huyết áp là gì?', 'tang-huyet-ap'], ['Hypertension', 'tang-huyet-ap'],
     ['Đái tháo đường', 'dai-thao-duong'], ['HbA1c có ý nghĩa gì?', 'dai-thao-duong'],
-    ['Sức khỏe môi trường?', 'moi-truong'], ['o nhiem khong khi', 'moi-truong'],
-    ['Environmental health', 'moi-truong'], ['Xử lý nước thải?', 'moi-truong'],
   ];
   for (const [question, id] of cases) {
     const result = route({ question });
@@ -86,10 +84,8 @@ test('recognized subjects map to imported topic IDs and duplicate scope mappings
 
 test('a supported subject without a learner profile remains routable; unsupported imported topics remain manual options', () => {
   assert.equal(route({ question: 'Tiểu đường?', profiles: null }).topicId, 'dai-thao-duong');
+  assert.equal(route({ question: 'Sức khỏe môi trường?', profiles: null }).state, 'needs_clarification');
   const custom = structuredClone(profiles);
-  custom.learningProfile.topics.push({ topicId: 'custom-env', topicLabel: 'Sức khỏe môi trường' });
-  assert.ok(routingTopics(custom).some(t => t.id === 'custom-env'));
-  assert.equal(route({ question: 'Môi trường?', profiles: custom }).topicId, 'custom-env');
   custom.learningProfile.topics.push({ topicId: 'dinh-duong', topicLabel: 'Dinh dưỡng' });
   assert.ok(routingTopics(custom).some(t => t.id === 'dinh-duong'));
   assert.equal(route({ question: 'Dinh dưỡng?', profiles: custom }).state, 'needs_clarification');

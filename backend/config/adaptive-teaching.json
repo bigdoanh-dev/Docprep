@@ -215,22 +215,6 @@
         "diabetes",
         "HbA1c"
       ]
-    },
-    {
-      "id": "moi-truong",
-      "label": "Sức khỏe môi trường",
-      "scope": "environment",
-      "terms": [
-        "sức khỏe môi trường",
-        "môi trường",
-        "vệ sinh môi trường",
-        "ô nhiễm không khí",
-        "ô nhiễm nước",
-        "ô nhiễm nguồn nước",
-        "xử lý nước thải",
-        "chất thải y tế",
-        "environmental health"
-      ]
     }
   ]
 }

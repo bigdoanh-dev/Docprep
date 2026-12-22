@@ -48,7 +48,6 @@ export function corpusScope(topicId, topicLabel = '') {
   if (/ngo.doc/.test(key)) return 'poisoning';
   if (/tang.huyet.ap|ci.39/.test(key)) return 'hypertension';
   if (/dai.thao.duong|ci.38/.test(key)) return 'diabetes';
-  if (/moi.truong|environment/.test(key)) return 'environment';
   return null;
 }
 

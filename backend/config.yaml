@@ -146,9 +146,9 @@ grounded_answer:
 production_controls:
   version: production-controls-v1
   max_model_calls: 16
-  max_input_units: 131072
-  max_output_tokens: 32768
-  default_output_tokens: 2048
+  max_input_units: 262144
+  max_output_tokens: 49152
+  default_output_tokens: 3072
   model_timeout_s: 120
   commit_reserve_s: 5
   circuit_failures: 3

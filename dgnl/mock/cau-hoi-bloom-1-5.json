@@ -8,14 +8,14 @@
     "bloomFrameworkVersion": "bloom-cognitive-subset-1-5-project-v1",
     "topics": [
       {
-        "id": "sang-loc"
+        "id": "NB-58"
       }
     ],
     "questions": [
       {
         "id": "learning-bloom-1-B1",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B1",
         "difficultyLabel": "hard",
         "familyId": "learning-bloom-1-B1",
@@ -40,7 +40,7 @@
       {
         "id": "learning-bloom-1-B2",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B2",
         "difficultyLabel": "easy",
         "familyId": "learning-bloom-1-B2",
@@ -65,7 +65,7 @@
       {
         "id": "learning-bloom-1-B3",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B3",
         "difficultyLabel": "medium",
         "familyId": "learning-bloom-1-B3",
@@ -90,7 +90,7 @@
       {
         "id": "learning-bloom-1-B4",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B4",
         "difficultyLabel": "easy",
         "familyId": "learning-bloom-1-B4",
@@ -115,7 +115,7 @@
       {
         "id": "learning-bloom-1-B5",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B5",
         "difficultyLabel": "medium",
         "familyId": "learning-bloom-1-B5",
@@ -140,7 +140,7 @@
       {
         "id": "learning-bloom-2-B1",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B1",
         "difficultyLabel": "hard",
         "familyId": "learning-bloom-2-B1",
@@ -165,7 +165,7 @@
       {
         "id": "learning-bloom-2-B2",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B2",
         "difficultyLabel": "easy",
         "familyId": "learning-bloom-2-B2",
@@ -190,7 +190,7 @@
       {
         "id": "learning-bloom-2-B3",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B3",
         "difficultyLabel": "medium",
         "familyId": "learning-bloom-2-B3",
@@ -215,7 +215,7 @@
       {
         "id": "learning-bloom-2-B4",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B4",
         "difficultyLabel": "easy",
         "familyId": "learning-bloom-2-B4",
@@ -240,7 +240,7 @@
       {
         "id": "learning-bloom-2-B5",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B5",
         "difficultyLabel": "medium",
         "familyId": "learning-bloom-2-B5",
@@ -265,7 +265,7 @@
       {
         "id": "mock_exam-bloom-1-B1",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B1",
         "difficultyLabel": "hard",
         "familyId": "mock_exam-bloom-1-B1",
@@ -290,7 +290,7 @@
       {
         "id": "mock_exam-bloom-1-B2",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B2",
         "difficultyLabel": "easy",
         "familyId": "mock_exam-bloom-1-B2",
@@ -315,7 +315,7 @@
       {
         "id": "mock_exam-bloom-1-B3",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B3",
         "difficultyLabel": "medium",
         "familyId": "mock_exam-bloom-1-B3",
@@ -340,7 +340,7 @@
       {
         "id": "mock_exam-bloom-1-B4",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B4",
         "difficultyLabel": "easy",
         "familyId": "mock_exam-bloom-1-B4",
@@ -365,7 +365,7 @@
       {
         "id": "mock_exam-bloom-1-B5",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B5",
         "difficultyLabel": "medium",
         "familyId": "mock_exam-bloom-1-B5",
@@ -390,7 +390,7 @@
       {
         "id": "mock_exam-bloom-2-B1",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B1",
         "difficultyLabel": "hard",
         "familyId": "mock_exam-bloom-2-B1",
@@ -415,7 +415,7 @@
       {
         "id": "mock_exam-bloom-2-B2",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B2",
         "difficultyLabel": "easy",
         "familyId": "mock_exam-bloom-2-B2",
@@ -440,7 +440,7 @@
       {
         "id": "mock_exam-bloom-2-B3",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B3",
         "difficultyLabel": "medium",
         "familyId": "mock_exam-bloom-2-B3",
@@ -465,7 +465,7 @@
       {
         "id": "mock_exam-bloom-2-B4",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B4",
         "difficultyLabel": "easy",
         "familyId": "mock_exam-bloom-2-B4",
@@ -490,7 +490,7 @@
       {
         "id": "mock_exam-bloom-2-B5",
         "version": 1,
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "bloomLevel": "B5",
         "difficultyLabel": "medium",
         "familyId": "mock_exam-bloom-2-B5",
@@ -516,7 +516,7 @@
     "knowledgeComponents": [
       {
         "id": "ratio-interpretation",
-        "topicId": "sang-loc",
+        "topicId": "NB-58",
         "label": "Khái niệm, tính tỷ lệ và giới hạn kết luận từ dữ liệu mô phỏng"
       }
     ]
@@ -959,7 +959,7 @@
     "description": "Nhãn do người thiết kế khai báo để thử phần mềm; cần thẩm định trước khi dùng đánh giá thật.",
     "topics": [
       {
-        "id": "sang-loc",
+        "id": "NB-58",
         "label": "Sàng lọc"
       }
     ],
