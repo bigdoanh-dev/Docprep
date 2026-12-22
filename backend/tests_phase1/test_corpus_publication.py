@@ -126,3 +126,36 @@ def test_publisher_and_business_cannot_write_outside_their_domains(world):
         if exists:
             assert not conn.execute("select has_table_privilege('phase_publisher','learner_identity','SELECT') allowed").fetchone()['allowed']
             assert not conn.execute("select has_table_privilege('phase_publisher','item_response','INSERT') allowed").fetchone()['allowed']
+
+
+def _internal(p,issue_id=58,primary_internal=True,**target):
+    c=p['manifest']['chunks'][0];core=c['classification']['van_de'][0]['id']
+    c['mapping']['issues'][str(issue_id)]={'runtime_issue_id':None,'competency_code':f'NB-{issue_id}','internal':True,**target}
+    c['classification']['van_de']=([{'id':issue_id,'primary':True},{'id':core,'primary':False}] if primary_internal
+                                   else [{'id':core,'primary':True},{'id':issue_id,'primary':False}])
+    p['manifest_sha256']=sha(canonical(p['manifest']))
+    return p
+
+
+def test_internal_issue_publishes_on_nb_code_without_touching_core_topics(world):
+    _,_,_,url=world
+    with connect(url) as conn:
+        assert conn.execute("select count(*) n from competency_node where parent_code='NB' and core_issue_id is null").fetchone()['n']==10
+        assert not any(t['code'].startswith('NB') for t in content.topics(conn))
+        r=publication.publish(conn,_internal(package(conn,'content-test-internal')),'operator')
+        code=conn.execute('''select p.competency_code from passage p join corpus_release_member m on m.passage_id=p.id
+            where m.release_id=%s''',(r['release_id'],)).fetchone()['competency_code']
+        assert code=='NB-58'
+        # A secondary internal issue keeps the core primary code.
+        r=publication.publish(conn,_internal(package(conn,'content-test-internal-2'),primary_internal=False),'operator')
+        code=conn.execute('''select p.competency_code from passage p join corpus_release_member m on m.passage_id=p.id
+            where m.release_id=%s''',(r['release_id'],)).fetchone()['competency_code']
+        assert code.startswith('CI-')
+
+
+@pytest.mark.parametrize('bad',[{'competency_code':'NB-99'},{'competency_code':'CI-01'},{'runtime_issue_id':1}])
+def test_internal_issue_target_must_be_an_nb_node(world,bad):
+    _,_,_,url=world
+    with connect(url) as conn:
+        with pytest.raises(ValueError,match='Issue mapping missing'):
+            publication.publish(conn,_internal(package(conn,'content-test-internal-bad'),**bad),'operator')

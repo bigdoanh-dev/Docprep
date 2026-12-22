@@ -344,3 +344,27 @@ def test_release_finds_mapping_approved_for_same_taxonomy_payload():
     assert publication.approved_mapping(Conn([]), "tag-version") == {}
     with pytest.raises(ApiError, match="mapping_ambiguous"):
         publication.approved_mapping(Conn([approved, {**approved, "version": "map-2"}]), "tag-version")
+
+
+def test_newer_mapping_supersedes_older_on_same_payload():
+    from app.content import publication
+    from app.errors import ApiError
+    v1 = {"approved": True, "version": "map-1", "issues": {"22": {"runtime_issue_id": 22}}}
+    v2 = {"approved": True, "version": "map-2", "supersedes": "map-1", "issues": {}}
+
+    class Conn:
+        def __init__(self, own, others):
+            self.own, self.others = own, others
+
+        def execute(self, sql, params):
+            if "where version=" in sql:
+                return SimpleNamespace(fetchone=lambda: {"version": params[0], "sha256": "p1", "mapping": self.own})
+            return SimpleNamespace(fetchall=lambda: [{"mapping": m} for m in self.others])
+
+    # A tag made on the snapshot that carries v1 moves to v2 once v2 is approved for the same payload.
+    assert publication.approved_mapping(Conn(v1, [v1, v2]), "tag-version") == v2
+    assert publication.approved_mapping(Conn({}, [v1, v2]), "tag-version") == v2
+    assert publication.approved_mapping(Conn(v2, [v1, v2]), "tag-version") == v2
+    assert publication.approved_mapping(Conn(v1, [v1]), "tag-version") == v1
+    with pytest.raises(ApiError, match="mapping_ambiguous"):
+        publication.approved_mapping(Conn({}, [v1, v2, {**v1, "version": "map-x"}]), "tag-version")

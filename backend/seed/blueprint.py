@@ -3,7 +3,8 @@ from pathlib import Path
 
 import yaml
 
-from app.engine.blueprint import FOUNDATION_CODE, Group, group_code, issue_code, midpoint, topic_weights
+from app.engine.blueprint import (FOUNDATION_CODE, INTERNAL_GROUP_CODE, INTERNAL_GROUP_NAME, INTERNAL_ISSUES, Group,
+                                  group_code, internal_code, issue_code, midpoint, topic_weights)
 
 BLUEPRINT_PATH = Path(__file__).with_name("blueprint.yaml")
 N_ISSUES, N_GROUPS, N_COMPETENCIES, N_COMPONENTS = 54, 8, 4, 13
@@ -94,7 +95,7 @@ def validate_blueprint(data: dict) -> list[str]:
 
 
 def write_blueprint(conn, data: dict, foundation_weight: float) -> None:
-    """Upsert the blueprint and the provisional tree: G1–G8, then CI-01–CI-54, plus FND."""
+    """Upsert the blueprint and the provisional tree: G1–G8, then CI-01–CI-54, plus FND and NB-55–NB-64."""
     errors = validate_blueprint(data)
     if errors:
         raise ValueError("invalid blueprint:\n" + "\n".join(errors))
@@ -148,3 +149,8 @@ def write_blueprint(conn, data: dict, foundation_weight: float) -> None:
                 (component_id, c["id"], name))
 
     conn.execute(node, (FOUNDATION_CODE, None, 1, data["foundation"]["name"], foundation_weight, None))
+
+    # Internal issues 55–64 (migration 0030 adds the same rows): weight 0, no core issue.
+    conn.execute(node, (INTERNAL_GROUP_CODE, None, 1, INTERNAL_GROUP_NAME, 0, None))
+    for issue_id, name in INTERNAL_ISSUES:
+        conn.execute(node, (internal_code(issue_id), INTERNAL_GROUP_CODE, 2, f"{name} (bổ sung nội bộ)", 0, None))

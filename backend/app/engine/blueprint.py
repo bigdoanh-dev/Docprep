@@ -4,6 +4,23 @@ from fractions import Fraction
 
 FOUNDATION_CODE = "FND"
 
+# Internal supplementary issues 55–64 (Content taxonomy extension, not in QĐ 51). Published passages may
+# carry them, but they are not core issues: no core_issue row, no học phần, no blueprint weight.
+INTERNAL_GROUP_CODE = "NB"
+INTERNAL_GROUP_NAME = "Nội dung bổ sung nội bộ (không thuộc QĐ 51)"
+INTERNAL_ISSUES = (
+    (55, "Đo lường sức khỏe và bệnh tật trong quần thể"),
+    (56, "Thiết kế nghiên cứu dịch tễ học và sai số"),
+    (57, "Thống kê y sinh cơ bản"),
+    (58, "Suy luận nhân quả, sàng tuyển và dịch tễ học lâm sàng"),
+    (59, "Uốn ván"),
+    (60, "Nhiễm trùng da và mô mềm nặng"),
+    (61, "An toàn người bệnh và phòng ngừa sự cố y khoa"),
+    (62, "Sử dụng thuốc an toàn, hợp lý trong cơ sở y tế"),
+    (63, "Kháng kháng sinh và sử dụng kháng sinh có trách nhiệm"),
+    (64, "Hội chứng sau nhiễm COVID-19"),
+)
+
 
 @dataclass(frozen=True)
 class Group:
@@ -18,6 +35,14 @@ class Group:
 
 def issue_code(issue_id: int) -> str:
     return f"CI-{issue_id:02d}"
+
+
+def internal_code(issue_id: int) -> str:
+    return f"{INTERNAL_GROUP_CODE}-{issue_id:02d}"
+
+
+def is_internal_code(code: str | None) -> bool:
+    return bool(code) and code.startswith(INTERNAL_GROUP_CODE + "-")
 
 
 def group_code(group_id: int) -> str:

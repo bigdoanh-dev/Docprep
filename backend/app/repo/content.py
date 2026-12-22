@@ -80,12 +80,14 @@ def passage_view(conn, passage_id: str) -> dict | None:
 
 def topics(conn) -> list[dict]:
     """The topics mastery and priority are kept on: the competency nodes with no child, each with
-    its blueprint weight and the học phần that teaches it."""
+    its blueprint weight and the học phần that teaches it. The internal issues NB-55–NB-64 only label
+    passages and are left out."""
     return conn.execute(
         """select n.code, n.name, n.blueprint_weight as weight,
                   (select m.id from module m where n.code = any(m.competency_codes) order by m.ord limit 1) as module_id
            from competency_node n
            where not exists (select 1 from competency_node c where c.parent_code = n.code)
+             and n.parent_code is distinct from 'NB'
            order by n.code""").fetchall()
 
 

@@ -1,0 +1,417 @@
+{
+  "version": "yhdp-qd51-runtime-v2",
+  "approved": true,
+  "supersedes": "yhdp-qd51-runtime-v1",
+  "note": "Giữ nguyên v1 (54 vấn đề QĐ 51 → CI-01…CI-54; 13 miền → 13 thành phần năng lực) và thêm vấn đề nội bộ 55–64 → NB-55…NB-64 (internal, không phải core issue, trọng số đề thi 0). Quyết định trưởng nhóm 22/12/2026: dùng 54 vấn đề làm danh mục chủ đề chung, đưa 55–64 vào runtime.",
+  "issues": {
+    "1": {
+      "name": "Bệnh truyền nhiễm có nguy cơ gây dịch",
+      "source_name": "Bệnh truyền nhiễm có nguy cơ gây dịch",
+      "competency_code": "CI-01",
+      "runtime_issue_id": 1
+    },
+    "2": {
+      "name": "Bệnh không lây nhiễm phổ biến",
+      "source_name": "Bệnh không lây nhiễm phổ biến",
+      "competency_code": "CI-02",
+      "runtime_issue_id": 2
+    },
+    "3": {
+      "name": "Bệnh, tật học đường",
+      "source_name": "Bệnh, tật học đường",
+      "competency_code": "CI-03",
+      "runtime_issue_id": 3
+    },
+    "4": {
+      "name": "Tiêm phòng/Tiêm chủng trẻ em và người lớn",
+      "source_name": "Tiêm phòng/Tiêm chủng trẻ em và người lớn",
+      "competency_code": "CI-04",
+      "runtime_issue_id": 4
+    },
+    "5": {
+      "name": "Dự phòng HIV",
+      "source_name": "Dự phòng HIV",
+      "competency_code": "CI-05",
+      "runtime_issue_id": 5
+    },
+    "6": {
+      "name": "Ngộ độc cấp thường gặp",
+      "source_name": "Ngộ độc cấp thường gặp",
+      "competency_code": "CI-06",
+      "runtime_issue_id": 6
+    },
+    "7": {
+      "name": "Ngừng tuần hoàn",
+      "source_name": "Ngừng tuần hoàn",
+      "competency_code": "CI-07",
+      "runtime_issue_id": 7
+    },
+    "8": {
+      "name": "Suy hô hấp cấp",
+      "source_name": "Suy hô hấp cấp",
+      "competency_code": "CI-08",
+      "runtime_issue_id": 8
+    },
+    "9": {
+      "name": "Đau ngực",
+      "source_name": "Đau ngực",
+      "competency_code": "CI-09",
+      "runtime_issue_id": 9
+    },
+    "10": {
+      "name": "Đột quỵ cấp",
+      "source_name": "Đột quỵ cấp",
+      "competency_code": "CI-10",
+      "runtime_issue_id": 10
+    },
+    "11": {
+      "name": "Phản vệ và dị ứng nặng",
+      "source_name": "Phản vệ và dị ứng nặng",
+      "competency_code": "CI-11",
+      "runtime_issue_id": 11
+    },
+    "12": {
+      "name": "Sơ cấp cứu chấn thương và tai nạn",
+      "source_name": "Sơ cấp cứu chấn thương và tai nạn",
+      "competency_code": "CI-12",
+      "runtime_issue_id": 12
+    },
+    "13": {
+      "name": "Đuối nước",
+      "source_name": "Đuối nước",
+      "competency_code": "CI-13",
+      "runtime_issue_id": 13
+    },
+    "14": {
+      "name": "Say nóng, say nắng",
+      "source_name": "Say nóng, say nắng",
+      "competency_code": "CI-14",
+      "runtime_issue_id": 14
+    },
+    "15": {
+      "name": "Vận chuyển người bệnh an toàn",
+      "source_name": "Vận chuyển người bệnh an toàn",
+      "competency_code": "CI-15",
+      "runtime_issue_id": 15
+    },
+    "16": {
+      "name": "Bong gân, trật khớp",
+      "source_name": "Bong gân, trật khớp",
+      "competency_code": "CI-16",
+      "runtime_issue_id": 16
+    },
+    "17": {
+      "name": "Ngộ độc thực phẩm",
+      "source_name": "Ngộ độc thực phẩm",
+      "competency_code": "CI-17",
+      "runtime_issue_id": 17
+    },
+    "18": {
+      "name": "Thừa cân/béo phì",
+      "source_name": "Thừa cân/béo phì",
+      "competency_code": "CI-18",
+      "runtime_issue_id": 18
+    },
+    "19": {
+      "name": "Thiếu dinh dưỡng",
+      "source_name": "Thiếu dinh dưỡng",
+      "competency_code": "CI-19",
+      "runtime_issue_id": 19
+    },
+    "20": {
+      "name": "Điều trị duy trì HIV và lao",
+      "source_name": "Điều trị duy trì HIV và lao",
+      "competency_code": "CI-20",
+      "runtime_issue_id": 20
+    },
+    "21": {
+      "name": "Sốt",
+      "source_name": "Sốt",
+      "competency_code": "CI-21",
+      "runtime_issue_id": 21
+    },
+    "22": {
+      "name": "Sốt và phát ban",
+      "source_name": "Sốt và phát ban",
+      "competency_code": "CI-22",
+      "runtime_issue_id": 22
+    },
+    "23": {
+      "name": "Hội chứng màng não",
+      "source_name": "Hội chứng màng não",
+      "competency_code": "CI-23",
+      "runtime_issue_id": 23
+    },
+    "24": {
+      "name": "Hội chứng viêm đường hô hấp trên",
+      "source_name": "Hội chứng viêm long đường hô hấp trên",
+      "competency_code": "CI-24",
+      "runtime_issue_id": 24
+    },
+    "25": {
+      "name": "Vết cắn/đốt do động vật/côn trùng",
+      "source_name": "Vết cắn/đốt do động vật/côn trùng",
+      "competency_code": "CI-25",
+      "runtime_issue_id": 25
+    },
+    "26": {
+      "name": "Tiêu chảy cấp",
+      "source_name": "Tiêu chảy cấp",
+      "competency_code": "CI-26",
+      "runtime_issue_id": 26
+    },
+    "27": {
+      "name": "Bệnh lây truyền qua đường tình dục",
+      "source_name": "Bệnh lây truyền qua đường tình dục",
+      "competency_code": "CI-27",
+      "runtime_issue_id": 27
+    },
+    "28": {
+      "name": "Bệnh nghề nghiệp và bệnh liên quan đến nghề nghiệp",
+      "source_name": "Bệnh nghề nghiệp và bệnh liên quan đến nghề nghiệp",
+      "competency_code": "CI-28",
+      "runtime_issue_id": 28
+    },
+    "29": {
+      "name": "Giảm thính lực/ù tai",
+      "source_name": "Giảm thính lực/ù tai",
+      "competency_code": "CI-29",
+      "runtime_issue_id": 29
+    },
+    "30": {
+      "name": "Ho",
+      "source_name": "Ho",
+      "competency_code": "CI-30",
+      "runtime_issue_id": 30
+    },
+    "31": {
+      "name": "Ho ra máu",
+      "source_name": "Ho ra máu",
+      "competency_code": "CI-31",
+      "runtime_issue_id": 31
+    },
+    "32": {
+      "name": "Khó thở mạn",
+      "source_name": "Khó thở mạn",
+      "competency_code": "CI-32",
+      "runtime_issue_id": 32
+    },
+    "33": {
+      "name": "Đau bụng",
+      "source_name": "Đau bụng",
+      "competency_code": "CI-33",
+      "runtime_issue_id": 33
+    },
+    "34": {
+      "name": "Ợ nóng/khó tiêu",
+      "source_name": "Ợ nóng/khó tiêu",
+      "competency_code": "CI-34",
+      "runtime_issue_id": 34
+    },
+    "35": {
+      "name": "Xuất huyết tiêu hóa",
+      "source_name": "Xuất huyết tiêu hóa",
+      "competency_code": "CI-35",
+      "runtime_issue_id": 35
+    },
+    "36": {
+      "name": "Táo bón",
+      "source_name": "Táo bón",
+      "competency_code": "CI-36",
+      "runtime_issue_id": 36
+    },
+    "37": {
+      "name": "Rối loạn Lipid máu",
+      "source_name": "Rối loạn Lipid máu",
+      "competency_code": "CI-37",
+      "runtime_issue_id": 37
+    },
+    "38": {
+      "name": "Đái tháo đường típ 2 và tiền đái tháo đường",
+      "source_name": "Đái tháo đường Típ 2 và tiền đái tháo đường",
+      "competency_code": "CI-38",
+      "runtime_issue_id": 38
+    },
+    "39": {
+      "name": "Tăng huyết áp",
+      "source_name": "Tăng huyết áp",
+      "competency_code": "CI-39",
+      "runtime_issue_id": 39
+    },
+    "40": {
+      "name": "Rối loạn đi tiểu",
+      "source_name": "Rối loạn đi tiểu",
+      "competency_code": "CI-40",
+      "runtime_issue_id": 40
+    },
+    "41": {
+      "name": "Đau đầu",
+      "source_name": "Đau đầu",
+      "competency_code": "CI-41",
+      "runtime_issue_id": 41
+    },
+    "42": {
+      "name": "Chóng mặt",
+      "source_name": "Chóng mặt",
+      "competency_code": "CI-42",
+      "runtime_issue_id": 42
+    },
+    "43": {
+      "name": "Giảm trí nhớ và suy giảm nhận thức",
+      "source_name": "Giảm trí nhớ và suy giảm nhận thức",
+      "competency_code": "CI-43",
+      "runtime_issue_id": 43
+    },
+    "44": {
+      "name": "Ngứa",
+      "source_name": "Ngứa",
+      "competency_code": "CI-44",
+      "runtime_issue_id": 44
+    },
+    "45": {
+      "name": "Mày đay",
+      "source_name": "Mày đay",
+      "competency_code": "CI-45",
+      "runtime_issue_id": 45
+    },
+    "46": {
+      "name": "Viêm quanh răng",
+      "source_name": "Viêm quanh răng",
+      "competency_code": "CI-46",
+      "runtime_issue_id": 46
+    },
+    "47": {
+      "name": "Sâu răng",
+      "source_name": "Sâu răng",
+      "competency_code": "CI-47",
+      "runtime_issue_id": 47
+    },
+    "48": {
+      "name": "Tránh thai",
+      "source_name": "Tránh thai",
+      "competency_code": "CI-48",
+      "runtime_issue_id": 48
+    },
+    "49": {
+      "name": "Tự tử, tự gây thương tích",
+      "source_name": "Tự tử, tự gây thương tích",
+      "competency_code": "CI-49",
+      "runtime_issue_id": 49
+    },
+    "50": {
+      "name": "Rối loạn lo âu/trầm cảm/căng thẳng",
+      "source_name": "Rối loạn lo âu/trầm cảm/căng thẳng",
+      "competency_code": "CI-50",
+      "runtime_issue_id": 50
+    },
+    "51": {
+      "name": "Nghiện/rối loạn sử dụng chất (ma túy, thuốc lá, rượu bia)",
+      "source_name": "Nghiện/rối loạn sử dụng chất (ma túy, thuốc lá, rượu bia)",
+      "competency_code": "CI-51",
+      "runtime_issue_id": 51
+    },
+    "52": {
+      "name": "Giao tiếp với người bệnh và người nhà",
+      "source_name": "Giao tiếp với người bệnh và người nhà",
+      "competency_code": "CI-52",
+      "runtime_issue_id": 52
+    },
+    "53": {
+      "name": "Giao tiếp với đồng nghiệp",
+      "source_name": "Giao tiếp với đồng nghiệp",
+      "competency_code": "CI-53",
+      "runtime_issue_id": 53
+    },
+    "54": {
+      "name": "Cộng tác liên ngành",
+      "source_name": "Cộng tác liên ngành",
+      "competency_code": "CI-54",
+      "runtime_issue_id": 54
+    },
+    "55": {
+      "name": "Đo lường sức khỏe và bệnh tật trong quần thể",
+      "source_name": "Đo lường sức khỏe và bệnh tật trong quần thể",
+      "competency_code": "NB-55",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "56": {
+      "name": "Thiết kế nghiên cứu dịch tễ học và sai số",
+      "source_name": "Thiết kế nghiên cứu dịch tễ học và sai số",
+      "competency_code": "NB-56",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "57": {
+      "name": "Thống kê y sinh cơ bản",
+      "source_name": "Thống kê y sinh cơ bản",
+      "competency_code": "NB-57",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "58": {
+      "name": "Suy luận nhân quả, sàng tuyển và dịch tễ học lâm sàng",
+      "source_name": "Suy luận nhân quả, sàng tuyển và dịch tễ học lâm sàng",
+      "competency_code": "NB-58",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "59": {
+      "name": "Uốn ván",
+      "source_name": "Uốn ván",
+      "competency_code": "NB-59",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "60": {
+      "name": "Nhiễm trùng da và mô mềm nặng",
+      "source_name": "Nhiễm trùng da và mô mềm nặng",
+      "competency_code": "NB-60",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "61": {
+      "name": "An toàn người bệnh và phòng ngừa sự cố y khoa",
+      "source_name": "An toàn người bệnh và phòng ngừa sự cố y khoa",
+      "competency_code": "NB-61",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "62": {
+      "name": "Sử dụng thuốc an toàn, hợp lý trong cơ sở y tế",
+      "source_name": "Sử dụng thuốc an toàn, hợp lý trong cơ sở y tế",
+      "competency_code": "NB-62",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "63": {
+      "name": "Kháng kháng sinh và sử dụng kháng sinh có trách nhiệm",
+      "source_name": "Kháng kháng sinh và sử dụng kháng sinh có trách nhiệm",
+      "competency_code": "NB-63",
+      "runtime_issue_id": null,
+      "internal": true
+    },
+    "64": {
+      "name": "Hội chứng sau nhiễm COVID-19",
+      "source_name": "Hội chứng sau nhiễm COVID-19",
+      "competency_code": "NB-64",
+      "runtime_issue_id": null,
+      "internal": true
+    }
+  },
+  "domains": {
+    "1.1": 1,
+    "1.2": 2,
+    "2.1": 3,
+    "2.2": 4,
+    "2.3": 5,
+    "2.4": 6,
+    "3.1": 7,
+    "3.2": 8,
+    "3.3": 9,
+    "3.4": 10,
+    "4.1": 11,
+    "4.2": 12,
+    "4.3": 13
+  }
+}

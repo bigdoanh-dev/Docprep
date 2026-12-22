@@ -8,6 +8,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from app.content_tools import page_maps
+from app.engine.blueprint import INTERNAL_GROUP_CODE, is_internal_code
 from .auth import require, audit
 from .service import canonical, sha, tag_view, fail
 
@@ -22,20 +23,42 @@ class SignatureVerifier:
         raise RuntimeError('No Lead-approved signature protocol/key configured')
 
 
+def _superseded(mapping):
+    value=mapping.get('supersedes') or []
+    return {value} if isinstance(value,str) else set(value)
+
+
 def approved_mapping(conn,taxonomy_version):
     """The approved mapping for the taxonomy a tag was made with.
 
     Approving a mapping stores it on a new snapshot whose payload equals an existing one, so labels made
-    earlier with that payload must find it: own snapshot first, else the single approved mapping recorded for
-    the same payload (sha256). Two different approved mappings for one payload are refused, never guessed.
+    earlier with that payload must find it. Candidates are the snapshot's own approved mapping and every
+    approved mapping recorded for the same payload (sha256); a mapping that a later one names in
+    `supersedes` drops out. The snapshot's own mapping wins if it is still in; otherwise exactly one must be
+    left. Two different approved mappings that do not supersede each other are refused, never guessed.
     """
     snap=conn.execute('select * from taxonomy_snapshot where version=%s',(taxonomy_version,)).fetchone()
     if not snap:return {}
-    if snap['mapping'].get('approved') and snap['mapping'].get('version'):return snap['mapping']
-    found=conn.execute("""select distinct mapping from taxonomy_snapshot where sha256=%s
-        and mapping->>'approved'='true' and coalesce(mapping->>'version','')<>''""",(snap['sha256'],)).fetchall()
-    if len(found)>1:fail('mapping_ambiguous','Có nhiều mapping đã duyệt khác nhau cho cùng taxonomy.',409)
-    return found[0]['mapping'] if found else {}
+    own=snap['mapping'] if snap['mapping'].get('approved') and snap['mapping'].get('version') else None
+    found=[r['mapping'] for r in conn.execute("""select distinct mapping from taxonomy_snapshot where sha256=%s
+        and mapping->>'approved'='true' and coalesce(mapping->>'version','')<>''""",(snap['sha256'],)).fetchall()]
+    candidates=([own] if own else [])+[m for m in found if m!=own]
+    dropped=set().union(*(_superseded(m) for m in candidates)) if candidates else set()
+    left=[m for m in candidates if m['version'] not in dropped]
+    if own and own in left:return own
+    if len(left)>1:fail('mapping_ambiguous','Có nhiều mapping đã duyệt khác nhau cho cùng taxonomy.',409)
+    return left[0] if left else {}
+
+
+def _issue_target_ok(conn,target):
+    """A mapped issue must land on a runtime core issue, or (internal issues 55–64) on an NB-nn node
+    that is deliberately not a core issue."""
+    if not target:return False
+    if target.get('internal'):
+        return (target.get('runtime_issue_id') is None and is_internal_code(target.get('competency_code'))
+                and conn.execute("select 1 from competency_node where code=%s and parent_code=%s and core_issue_id is null",
+                                 (target['competency_code'],INTERNAL_GROUP_CODE)).fetchone() is not None)
+    return conn.execute('select 1 from core_issue where id=%s',(target.get('runtime_issue_id'),)).fetchone() is not None
 
 
 def derived_pages(row):
@@ -130,10 +153,9 @@ def publish(conn,package,actor):
         mapping=c['mapping']
         if not mapping.get('approved') or not mapping.get('version'):raise ValueError('Mapping is unapproved')
         for issue in c['classification']['van_de']:
-            target=mapping.get('issues',{}).get(str(issue['id']))
-            if not target or not conn.execute('select 1 from core_issue where id=%s',(target['runtime_issue_id'],)).fetchone():raise ValueError('Issue mapping missing')
+            if not _issue_target_ok(conn,mapping.get('issues',{}).get(str(issue['id']))):raise ValueError('Issue mapping missing')
         target=mapping['issues'][str(primary[0]['id'])];code=target['competency_code']
-        if not conn.execute('select 1 from competency_node where code=%s and core_issue_id=%s',(code,target['runtime_issue_id'])).fetchone():raise ValueError('Competency mapping mismatch')
+        if not target.get('internal') and not conn.execute('select 1 from competency_node where code=%s and core_issue_id=%s',(code,target['runtime_issue_id'])).fetchone():raise ValueError('Competency mapping mismatch')
         for domain in c['classification']['mien']:
             component=mapping.get('domains',{}).get(domain['id'])
             if component is None or not conn.execute('select 1 from exam_competency_component where id=%s',(component,)).fetchone():raise ValueError('Domain mapping missing')
