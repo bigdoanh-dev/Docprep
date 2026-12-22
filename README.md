@@ -38,6 +38,60 @@ BACKEND_URL=http://127.0.0.1:18880
 
 Sau đó chạy `npm.cmd run dev -- --strictPort` từ thư mục này. Nếu Vite đang chạy, dừng bằng `Ctrl+C` rồi chạy lại để nạp cấu hình. Chỉ chạy một Vite trên cổng 5190. Lệnh npm này chỉ mở frontend; backend Phase 1 phải đang chạy qua Docker như bước trên. Nếu để proxy trỏ tới cổng 8000 khi chỉ chạy Phase 1, giao diện sẽ gặp lỗi API 502.
 
+## Router, Multi-turn và Bộ nhớ hội thoại
+
+Bản cập nhật trên nhánh `feat/multi-turn-memory-fixes` khắc phục các lỗi định tuyến, regex, bộ nhớ hội thoại nhiều lượt và đồng bộ với cơ chế **Nhớ/Quên** (`memory_control`):
+
+- **Hợp đồng Router `semantic-planner-v3` (`new_entities`, `relation`):** cho phép chuyển chủ đề A → B mà không bị khóa cứng trong catalog lịch sử; backend tự xác thực span NFC/case, cấp `E`-ID và chặn đại từ, offset sai hoặc ID ngoài danh sách, đồng thời giữ nguyên câu hỏi độc lập không kéo lịch sử A làm mặc định.
+- **Bảo vệ `active_topic` và pending:** không tự gán `entity[0]` làm `active_topic` khi đang làm rõ hoặc so sánh nhiều đối tượng; hỗ trợ điền pending comparison kèm đối chiếu yêu cầu gốc thuộc quyền sở hữu.
+- **Siết regex và chuẩn hóa tiếng Việt (NFC/NFD):** tách từ khóa thời gian khỏi ý định truy xuất bộ nhớ dài hạn, siết `format_only` để không nhầm câu hỏi kiến thức có gạch đầu dòng sang tái sử dụng câu trả lời cũ, chỉ coi đính chính toàn câu là `correction`, resolve thứ tự ordinal trước khi nén `ContextPack` và bảo toàn tương thích `session_ordinal` / `history_redacted` của **Nhớ/Quên**.
+- **Observability & guard:** lưu đầy đủ `router_trace` và mã lỗi chi tiết trên turn thất bại; giữ nguyên các guard quyền sở hữu, consent, release và kiểm chứng NLI.
+
+Chạy kiểm thử hồi quy trên PostgreSQL/Redis test riêng (cần khai báo `PHASE_TEST_DATABASE_URL`, `REDIS_URL`, `CONTEXT_TOKENIZER_PATH`, `EMBEDDING_TOKENIZER_PATH`):
+
+```bash
+pytest backend/tests_phase1/test_router_bugfixes.py \
+  backend/tests_phase1/test_router_bugfix_chain.py \
+  backend/tests_phase1/test_semantic_planner.py \
+  backend/tests_phase1/test_pending_completion.py \
+  backend/tests_phase1/test_memory_runtime_fixes.py \
+  backend/tests_phase1/test_long_term_memory.py \
+  backend/tests_phase1/test_memory_controls.py \
+  backend/tests_phase1/test_memory_chain_contract.py \
+  backend/tests_phase1/test_memory_handoff.py \
+  backend/tests_phase1/test_memory_migration_bridge.py \
+  backend/tests_phase1/test_dialogue_context.py \
+  backend/tests_phase1/test_router.py -q
+```
+
+**Giới hạn E2E hiện tại:** luồng sinh câu trả lời kiến thức trên UI còn phụ thuộc việc phát hành/xác minh nguồn học liệu (`corpus_not_verified`) và cấu hình thẩm định NLI (`qualified_nli_models`). Khi tích hợp với lớp Teaching ở nhánh khác, cần giữ `resolved_question` và tập target từ Conversational Router làm nguồn chuẩn.
+
+### Hoàn thiện Memory, tóm tắt và Nhớ/Quên
+
+- **Memory liên phiên:** nhận diện intent với NFC/NFD và câu không dấu; tìm theo từ đã chuẩn hóa, alias hội thoại và đồng nghĩa trong glossary đã phê duyệt. Không tự suy ra tương đương y khoa. Lọc owner/module/consent/suppression trước khi đưa ứng viên vào kết quả; giữ `ambiguous`/`not_found` thay vì đoán. Đọc tối đa 4.097 dòng để phát hiện tràn, xét 4.096 dòng và tối đa 256 ứng viên khớp; không tuyên bố đã tìm hết khi vượt giới hạn.
+- **Tóm tắt hội thoại:** `conversation.summary.v2` chọn các câu nguyên vẹn từ cả câu hỏi và câu trả lời, lưu offset/source turn, chủ đề, điều kiện, đính chính và phần chưa giải quyết. Câu quá dài được đánh dấu lược bỏ, không cắt thành một nhận định đổi nghĩa. Phân biệt lời người học, AI chưa xác minh và câu trả lời từng được kiểm chứng; mọi phần vẫn có `medical_evidence=false`. Đây là recap có cấu trúc bằng trích rút, không phải tóm tắt diễn giải tự do bằng LLM.
+- **API/UI:** `GET /v1/chat/sessions/{session_id}/summary?limit=20&after=...` trả từng trang (tối đa 64 lượt), số lượt còn nhìn thấy và cursor. Trang tiếp theo gửi lại `state_version`/`memory_revision`; nếu dữ liệu đổi, API trả `409 summary_changed`. Trong Hỏi đáp thật, dùng nút **Tóm tắt hội thoại** hoặc nhập **Tóm tắt cuộc hội thoại này**. Không cần model/corpus activation để đọc bản tóm tắt của chính mình.
+- **Context:** summary nền được tạo từ originals, nâng cấp chỉ mục v1 khi có lượt hoàn tất kế tiếp. Kiểm tra lại quyền khi pack; entry không vừa token budget không làm lượt gốc bị loại khỏi việc xét recent history. Hỏi tiếp một nguồn giữ điều kiện/phủ định/đơn vị cũ nếu người dùng chưa đưa điều kiện mới.
+- **Nhớ/Quên:** giữ nguyên API và Profile hiện có, idempotency, suppression source/key/all, dependency, `memory_revision`, kiểm tra in-flight turn và vô hiệu hóa state/summary. Publish summary cũ bị chặn khi revision hoặc nguồn đã thay đổi. Quên Memory không xóa chat history và không tự tắt consent.
+
+Không thay đổi release/NLI gates hoặc tự cấp phê duyệt nguồn/model. Bộ kiểm thử Memory dùng nguồn hội thoại tổng hợp và đầu ra model được kiểm soát để kiểm tra chức năng; không dùng các kết quả đó để tuyên bố nghiệm thu nội dung y khoa.
+
+Kiểm thử tập trung (chỉ trỏ `PHASE_TEST_DATABASE_URL` vào database **phase1_test** dùng một lần; fixture sẽ dựng lại schema test):
+
+```bash
+cd backend
+pytest -q tests_phase1/test_memory_completion.py \
+  tests_phase1/test_dialogue_context.py tests_phase1/test_long_term_memory.py \
+  tests_phase1/test_memory_controls.py tests_phase1/test_router_bugfixes.py \
+  tests_phase1/test_semantic_planner.py tests_phase1/test_router_bugfix_chain.py
+cd ..
+npx tsx --tsconfig tsconfig.app.json --test tests/conversationSummary.test.ts tests/memoryControl.test.ts
+npm run lint
+npm run build
+```
+
+[Báo cáo tổng quát HTML](docs/bao-cao-memory-context-nho-quen.html) đọc được ngoại tuyến, có mục lục và chế độ in.
+
 ## Alpha V1 local
 
 Frontend React/Vite kết nối FastAPI và PostgreSQL thật. AI chạy **kịch bản cố định, không gọi API mô hình**. Nội dung và số liệu cohort chỉ dùng minh họa, chưa được thẩm định để mở pilot.

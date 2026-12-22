@@ -109,7 +109,7 @@ def test_05_summary_is_extractive_and_far_reference_recovers_original(memory,mon
     assert 'Thông tin đầu phiên cần khôi phục.' in p.data['relevant_historical_turns'][0]['question']
     with connect(paused[0][3]) as conn:
         s=dialogue.latest_summary(conn,paused[2],p.diagnostics['permission_epoch'])
-        assert s['data']['covered_turn_ids'] and s['data']['provenance']['method']=='extractive-original-turns-v1'
+        assert s['data']['covered_turn_ids'] and s['data']['provenance']['method']=='extractive-dialogue-v2'
     all_turns=[r['turn'] for r in p.data['recent_messages']+p.data['relevant_historical_turns']]
     summary_turns=[r['turn'] for r in (p.data['conversation_summary'] or {}).get('entries',[])]
     assert len(all_turns+summary_turns)==len(set(all_turns+summary_turns))

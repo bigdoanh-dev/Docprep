@@ -56,9 +56,10 @@ class ContextPack:
 
 
 def _view(row, auth, tok):
+    from app.chat.conversation_request import clauses
     allow=authorized_answer(row,auth)
     checked=row['state']=='answered' and bool(row.get('claims_checked')) and bool(row.get('citations'))
-    return {'turn':str(row['seq']), 'question':clean(row['question']),
+    return {'turn':str(row['seq']), 'question':clean(row['question']), 'conditions':clauses(clean(row['question']))[1],
             'assistant':clean(row.get('answer') or '') if allow else None,
             'provenance':{'user':'learner_statement','assistant':'historically_corpus_supported' if checked else 'unverified_ai_claim',
                           'medical_evidence':False,'personalized_answer_omitted':not allow},'truncated':False}
@@ -99,6 +100,17 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
     reference_n=requested_ordinal[1] if requested_ordinal and requested_ordinal[0]=='turn' else None
     explicit=[]
     aliases={str(r['id']):f'T{r.get("session_ordinal",i+1)}' for i,r in enumerate(rows)}
+    history_redacted=bool(rows and any(r.get('session_ordinal',i)!=i for i,r in enumerate(rows,1)))
+    # Resolve structural selections against the complete owned registry before
+    # token packing. Mandatory originals still pass add_row's ownership recheck.
+    from types import SimpleNamespace
+    from app.chat.reference_resolver import comparison_references,resolve
+    selection_pack=SimpleNamespace(reference_map={a:i for i,a in aliases.items()},data={
+        'memory_controls':{'history_redacted':history_redacted},
+        'recent_messages':[{'turn':aliases[str(r['id'])],'question':r['question']} for r in rows],
+        'prior_active_topic':{'id':state.active_topic,'title':registry[state.active_topic].title} if state.active_topic in registry else None,
+        'topic_registry':[{'id':t.id,'title':t.title,'ordinal':i,'source_turns':[aliases[x] for x in dict.fromkeys([t.first_turn_id,*t.turn_ids]) if x in aliases]} for i,t in enumerate(registry.values(),1)]})
+    selection=comparison_references(question,selection_pack) or resolve(question,selection_pack)
     memory_pending=(state.pending_clarification or {}).get('cross_session')
     from app.chat.reference_resolver import norm
     chosen=memory_pending and any(norm(question)==norm(t) for t in memory_pending.get('topics',[]))
@@ -133,7 +145,6 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
     elif referenced_entities:
         ids={e['source_turn_id'] for e in referenced_entities}
         explicit=[r for r in rows if str(r['id']) in ids]
-    history_redacted=bool(rows and any(r.get('session_ordinal',i)!=i for i,r in enumerate(rows,1)))
     data={'schema':'context.pack.v1','current_question':clean(question),
           'active_topic':({'id':registry[state.active_topic].id,'title':registry[state.active_topic].title} if state.active_topic in registry else None),
           'topic_contract':'prior-and-proposed-v1',
@@ -185,10 +196,18 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
             data[destination].pop()
             if required:raise ApiError(422,'context_reference_budget_exceeded','Không đủ token cho tham chiếu bắt buộc; cần làm rõ phạm vi.')
         else:selected.append(ident)
-    for meta in cross_rows:add_row(meta,'relevant_historical_turns',required=True)
+    for meta in cross_rows:
+        listing=cross and cross.get('status')=='list'
+        add_row(meta,'relevant_historical_turns',required=not listing)
+        if listing and str(meta['id']) not in selected:
+            cross['sources'].remove(aliases[str(meta['id'])]);cross['selection_truncated']=True
+    selected_aliases=set(selection['turn_aliases']) if selection['certain'] else set()
+    for meta in rows:
+        if aliases[str(meta['id'])] in selected_aliases:add_row(meta,'relevant_historical_turns',required=True)
     for meta in explicit:add_row(meta,'relevant_historical_turns',required=True)
     # The last committed turn takes priority over a long summary, subject to the real budget.
     if rows:add_row(rows[-1],'recent_messages')
+    packed_summary_ids=set()
     if summary:
         # Deduplicate source turns across summary / recent / explicit historical layers.
         entries=[e for e in summary['data'].get('entries',[]) if e['source_turn_id'] not in selected]
@@ -196,13 +215,27 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
             candidate={'version':summary['version'],'entries':[],'verification':'conversation_only','medical_evidence':False}
             data['conversation_summary']=candidate
             for entry in entries:
-                entry={**{k:v for k,v in entry.items() if k!='source_turn_id'},'turn':aliases.get(entry['source_turn_id'],'historical')}
-                candidate['entries'].append(entry)
+                ident=entry['source_turn_id']
+                # Recheck grants on read, including a turn submitted before a
+                # new personalization grant. A cached summary cannot expand it.
+                original=dialogue.original(conn,learner_id,session_id,[ident])
+                if not original or ident not in aliases:continue
+                projected={k:entry[k] for k in ('question','truncated','topic','action','terminal_state','conditions') if k in entry}
+                projected.update(turn=aliases[ident],verification='learner_statement',medical_evidence=False)
+                if 'assistant' in entry and authorized_answer(original[0],auth):
+                    projected.update(assistant=entry['assistant'],assistant_verification=entry.get('assistant_verification','unverified_ai_claim'),assistant_truncated=entry.get('assistant_truncated',False))
+                elif entry.get('personalized_answer_omitted') or not authorized_answer(original[0],auth):
+                    projected['personalized_answer_omitted']=True
+                    if (original[0].get('observation') or {}).get('scope')=='personalization':projected.pop('topic',None)
+                candidate['entries'].append(projected)
                 if count()>limit or tok.count(json.dumps(candidate,ensure_ascii=False))>min(512,limit//3):
                     candidate['entries'].pop();break
+                packed_summary_ids.add(ident)
             if not candidate['entries']:data['conversation_summary']=None
     # Token budget, not a fixed number of messages, is the stopping condition.
-    covered={str(t) for t in summary['covered_turn_ids']} if summary else set()
+    # A summary entry omitted by the token budget must not erase its original
+    # from consideration. Only actually packed entries cover source turns.
+    covered=packed_summary_ids
     for meta in reversed(rows):
         if str(meta['id']) in covered:continue
         before=len(selected);add_row(meta,'recent_messages')
@@ -269,9 +302,20 @@ def record_completed(conn, learner_id, session_id, turn_id, tok, observation=Non
         state,registry=replay(session,rows,auth)
     state.summary_version=old['version'] if old else 0
     dialogue.save_state(conn,session,state.model_dump())
+    # Same terminal transaction as the state write; no additional commit or
+    # version/epoch/fence authority is introduced by observability metadata.
+    conn.execute("""update ai_turn set context=jsonb_set(context,'{router_trace}',
+        coalesce(context->'router_trace','{}'::jsonb) || %s) where id=%s""",
+        (Jsonb({'pending_after':state.pending_clarification,'committed_state_version':state.state_version,
+                'terminal_status':current['state']}),turn_id))
     covered={str(t) for t in old['covered_turn_ids']} if old else set()
     unsummarized=[r for r in rows if str(r['id']) not in covered]
     cfg=config()
+    from app.chat.conversation_summary import SCHEMA
+    if old and old['data'].get('schema')!=SCHEMA:
+        # Upgrade the former question-only index from originals on the next
+        # completed turn, rather than waiting for another full threshold batch.
+        dialogue.request_summary(conn,session,rows[:min(len(rows),max(len(covered),cfg['summary_batch']))])
     tokens=0
     if len(unsummarized)>=cfg['summary_min_turns']:
         # Count original authorized text, not catalogue previews or a character estimate.
@@ -295,16 +339,17 @@ def summary_once(connect):
     try:
         with connect() as conn:
             owner=conn.execute('select l.id from chat_session s join learner l on l.pseudonym_id=s.learner_pid where s.id=%s',(job['session_id'],)).fetchone()
-            if not owner:return False
+            if not owner:
+                conn.execute("update conversation_summary set status='invalid' where id=%s and lease_token=%s",(job['id'],job['lease_token']))
+                return False
             session,auth=dialogue.scope(conn,owner['id'],job['session_id'])
-            if session['context_epoch']!=job['permission_epoch']:return False
+            if session['context_epoch']!=job['permission_epoch']:
+                conn.execute("update conversation_summary set status='invalid' where id=%s and lease_token=%s",(job['id'],job['lease_token']))
+                return False
             sources=dialogue.summary_sources(conn,owner['id'],job['session_id'],[str(t) for t in job['covered_turn_ids']])
         if len(sources)!=len(job['covered_turn_ids']):raise ApiError(409,'summary_source_missing','Thiếu nguồn gốc summary.')
-        # Extractive index, not a medical claim or a recursive/generated summary.
-        data={'schema':'conversation.summary.v1','entries':[{'source_turn_id':str(r['id']),'turn':str(r['seq']),
-               'question':clean(r['question'])[:300],'truncated':r['truncated'],'verification':'learner_statement','medical_evidence':False}
-               for r in sources],'covered_turn_ids':[str(t) for t in job['covered_turn_ids']],
-              'provenance':job['provenance']}
+        from app.chat.conversation_summary import build as summarize
+        data={**summarize(sources,auth),'provenance':job['provenance']}
         with connect() as conn:return dialogue.publish_summary(conn,job,data)
     except Exception:
         with connect() as conn:

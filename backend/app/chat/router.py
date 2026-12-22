@@ -12,12 +12,16 @@ PROMPT=Path(__file__).resolve().parents[1]/'prompts/router_v2.txt'
 
 def config():return {'enabled':False,'max_output_tokens':768,'timeout_s':90,'retries':1,'max_input_tokens':3072,'query_token_budget':512,'max_queries':6,**settings().get('router',{})}
 def enabled():return os.environ.get('PHASE_ROUTER_ENABLED','1' if config()['enabled'] else '0')=='1'
-def system():return (PROMPT.with_name('router_v3.txt') if os.environ.get('PHASE_ROUTER_PROMPT_VERSION')=='router-v3' else PROMPT).read_text()
+def system():
+    if os.environ.get('PHASE_ROUTER_ARCHITECTURE') in ('compact','deterministic'):
+        from app.chat.semantic_planner import SYSTEM
+        return SYSTEM
+    return (PROMPT.with_name('router_v3.txt') if os.environ.get('PHASE_ROUTER_PROMPT_VERSION')=='router-v3' else PROMPT).read_text()
 
 def prompt_version():return 'router-v3' if os.environ.get('PHASE_ROUTER_PROMPT_VERSION')=='router-v3' else VERSION
 
 def json_schema(context=None):
-    if isinstance(context,dict) and context.get('_router_contract') in ('semantic-planner-v1','semantic-planner-v2'):
+    if isinstance(context,dict) and context.get('_router_contract') in ('semantic-planner-v1','semantic-planner-v2','semantic-planner-v3'):
         from app.chat.semantic_planner import schema as compact_schema
         return compact_schema(context)
     schema=RoutePlan.model_json_schema()

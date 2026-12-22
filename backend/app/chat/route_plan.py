@@ -55,12 +55,23 @@ def privacy_guard(text):
     return text
 
 
+_CONNECTIVE_DO=re.compile(r'\b(?:trong|do|sau|từ|nhờ|theo|qua|bên cạnh)\s+đó\b',re.I)
+
+
+def without_connectives(q):
+    from app.chat.conversation_request import request_surface
+    surface=request_surface(q)
+    # Strip discourse connectives only after an introductory clause (>=3 words),
+    # preserving leading follow-up questions like "Trong đó..." or "Sau đó...".
+    return _CONNECTIVE_DO.sub(lambda m:' ' if len(re.findall(r'\w+',surface[:m.start()]))>=3 else m.group(0),surface)
+
+
 def dependent(q):
     from app.chat.reference_resolver import named,ordinal_request,demonstrative_request
     if ordinal_request(q):return True
     if named(q) and not re.search(r'\b(vừa rồi|nguồn trên|quay lại|cả hai)\b',q,re.I):return False
     if demonstrative_request(q):return True
-    return bool(re.search(r'\b(nó|đó|ấy|cả hai|quay lại|vừa rồi|ý tôi|tôi nhầm|nguồn trên|bảng trên|công thức trên)\b',q,re.I))
+    return bool(re.search(r'\b(nó|đó|ấy|cả hai|quay lại|vừa rồi|ý tôi|tôi nhầm|nguồn trên|bảng trên|công thức trên)\b',without_connectives(q),re.I))
 
 
 def safety(q):
@@ -84,8 +95,15 @@ def history_only(q):
 
 
 def format_only(q):
-    from app.chat.conversation_request import format_only as pure_format
-    return pure_format(q)
+    from app.chat.conversation_request import format_only as pure_format, request_surface
+    if pure_format(q):return True
+    text=request_surface(q)
+    if re.search(r'\b(bổ sung|thêm|kiến thức mới|so sánh|giải thích|diễn giải|và nêu|và phân tích)\b',text,re.I):return False
+    # A display preference alone never authorizes reuse. Require an operation
+    # on existing conversational content rather than a new subject/predicate.
+    return bool(re.fullmatch(r'(?:trình bày lại|định dạng(?: lại)?|nêu|trình bày)\s+'
+        r'(?:câu trả lời(?: trước| vừa rồi| đó)?|nội dung(?: cũ| trước| vừa rồi| đó)?|phần vừa rồi)\s+'
+        r'(?:bằng|thành|dưới dạng|dạng)\s+(?:gạch đầu dòng|bảng|ngắn gọn)[.!?]*',text,re.I))
 
 def validate(plan,question,pack,*,allowed_topics=()):
     """Pure validation first; DB ownership/scope is rechecked separately before use."""
@@ -105,8 +123,11 @@ def validate(plan,question,pack,*,allowed_topics=()):
             pack.reference_map.get(v.get('turn')) in entity.turn_ids and norm(entity.name) in norm(v.get('question','')+' '+(v.get('assistant') or '')) for v in views)
         if not grounded:
             raise ApiError(422,'route_entity_unsupported','Đối tượng không có căn cứ trong câu hỏi hoặc lịch sử.')
-    from app.chat.reference_resolver import resolve,ordinal_request,correction,named
-    referent=resolve(question,pack)
+    from app.chat.reference_resolver import resolve,ordinal_request,correction,named,comparison_references
+    referent=comparison_references(question,pack) or resolve(question,pack)
+    cross=pack.data.get('cross_session_reference') or {}
+    if cross.get('status')=='resolved' and cross.get('resolved_ordinal'):
+        referent={'certain':True,'turn_aliases':cross['sources'],'entities':cross['topics'][:1]}
     if ordinal_request(question) and not plan.needs_clarification:
         if not referent['certain'] or not {pack.reference_map[a] for a in referent['turn_aliases']}<=refs:
             raise ApiError(422,'route_reference_unresolved','Thứ tự tham chiếu chưa xác định từ nguồn được phép.')

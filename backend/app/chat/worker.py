@@ -447,6 +447,11 @@ class ChatWorker:
         pending=(decision.trace.get('reference_facts') or {}).get('pending') or {}
         origin=pending.get('origin_turn_id')
         turn['_memory_dependency_ids']=list(dict.fromkeys([*refs,*([origin] if origin in pack.source_turn_ids else [])]))
+        decision.trace.update(turn_id=str(turn['id']),original_question=question,
+            prior_active_topic=pack.data.get('prior_active_topic'),memory_proposed_topic=pack.data.get('memory_proposed_topic'),
+            pending_before=pack.data.get('pending_clarification'))
+        turn['_router_trace']=decision.trace
+        decision.trace['route_plan']=decision.plan.model_dump() if decision.plan else None
         decision.trace['personalization_used']=pack.data['policy']['personalization_allowed']
         decision.trace['memory_epoch']=pack.diagnostics['permission_epoch']
         self.check(turn)
@@ -508,7 +513,7 @@ class ChatWorker:
             # Persist counters/config only, never private prompt/history/query contents in logs.
             conn.execute("update ai_turn set context=jsonb_set(context,'{router_trace}',%s) where id=%s and fence=%s and status='running'",
                          (Jsonb(decision.trace),turn['id'],turn['fence']))
-        if decision.plan is None and decision.terminal is None:raise TurnStopped('route_invalid')
+        if decision.plan is None and decision.terminal is None:raise TurnStopped(decision.trace.get('error_code','route_invalid'))
         turn['_validated_aspect_ids']=[a.id for a in decision.plan.required_aspects] if decision.plan else []
         return decision
 
@@ -969,7 +974,7 @@ class ChatWorker:
                         from app.chat.dialogue_memory import Observation
                         plan=decision.plan
                         # Structured entities have conversational provenance, never medical truth.
-                        title=plan.resolved_entities[0].name if plan.resolved_entities else None
+                        title=plan.resolved_entities[0].name if len(plan.resolved_entities)==1 and not plan.needs_clarification else None
                         from app.chat.planner_obligations import pending_observation
                         pending=pending_observation(plan,decision.trace,decision.text) if plan.needs_clarification else None
                         observation=Observation(topic=title,entities=tuple(e.name for e in plan.resolved_entities),
@@ -1002,11 +1007,20 @@ class ChatWorker:
             code = exc.code if isinstance(exc, ApiError) else str(exc) if isinstance(exc, TurnStopped) else "ai_failed"
             message={
                 'memory_changed':'Bộ nhớ đã thay đổi. Lượt cũ đã dừng; hãy gửi yêu cầu mới.',
+                'route_invalid':'Chưa lập được kế hoạch xử lý hợp lệ. Bạn vui lòng nêu rõ đối tượng và nội dung muốn hỏi.',
+                'semantic_task_conflict':'Kế hoạch xử lý mâu thuẫn với tác vụ đã xác định. Chưa thực hiện truy xuất hoặc thay đổi chủ đề.',
+                'ambiguous_task':'Chưa xác định được bạn muốn thực hiện tác vụ gì. Bạn có thể nêu rõ cần giải thích, so sánh hay nhắc lại câu hỏi.',
+                'route_reuse_source_invalid':'Câu trả lời trước chưa đủ điều kiện kiểm chứng để tái sử dụng. Bạn có thể yêu cầu giải thích lại bằng nguồn học liệu.',
                 'sandbox_memory_pressure':'Máy đang thiếu bộ nhớ để chạy AI. Lượt xử lý đã dừng. Hãy chờ hoặc đóng bớt ứng dụng rồi thử lại.',
                 'sandbox_resource_unverified':'Chưa kiểm tra được tài nguyên máy để tiếp tục chạy AI. Lượt xử lý đã dừng; hãy thử lại sau.',
                 'mandatory_nli_model_not_qualified':'Chưa thể công bố câu trả lời vì chưa có model kiểm chứng NLI được thẩm định. Cần hoàn tất cấu hình kiểm chứng; gửi lại câu hỏi sẽ không khắc phục được lỗi này.'
             }.get(code,'Không thể hoàn thành lượt AI. Vui lòng thử lại.')
             with self.pool.connection() as conn:
+                route_trace=turn.get('_router_trace')
+                if route_trace is not None:
+                    route_trace.update(error_code=code,terminal_status='failed',committed_state_version=None)
+                    conn.execute("update ai_turn set context=jsonb_set(context,'{router_trace}',%s) where id=%s and fence=%s and status='running'",
+                        (Jsonb(route_trace),turn['id'],turn['fence']))
                 turns.failure(conn, turn["id"], 'interrupted' if code == 'ai_interrupted' else "failed", code, message, turn["fence"])
             log.warning("turn_failed", extra={"turn_id": str(turn["id"]),
                         "trace_id": (turn.get('context') or {}).get('trace_id'), "error_type": type(exc).__name__})
