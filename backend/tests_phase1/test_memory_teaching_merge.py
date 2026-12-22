@@ -117,7 +117,7 @@ def test_router_resolved_followup_uses_attached_topic_profile_and_commits_memory
         assert conn.execute('select 1 from ai_memory_job where source_turn_id=%s', (second['id'],)).fetchone()
         memory_control.forget(conn, learner['id'], str(uuid4()), all_memories=True)
         routing, policy, search = teaching.for_turn(conn, learner['id'], 'Giải thích thêm', session_id=sid)
-        assert routing['state'] == 'needs_clarification'
+        assert routing['state'] == 'deferred' and routing.get('id') is None
         assert policy.bloom is None and search == 'Giải thích thêm'
 
 

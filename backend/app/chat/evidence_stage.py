@@ -39,8 +39,7 @@ def prepare(worker,turn,learner,pool,plan,tok,window,version,module_id,metadata,
                     learner['id'] if turn['context']['consent']['grants']['personalization']['granted'] else None,
                     plan.resolved_question,session_id=turn['session_id'],topic_id=turn['payload'].get('topic_id'),
                     profile_kind=turn['payload'].get('profile_kind','lower'))
-            if policy:
-                policy=teaching.align_policy(policy,routing,[e['passage'] for e in evidence.entries])
+            policy,routing=teaching.resolve_topic(policy,routing,[e['passage'] for e in evidence.entries])
             metadata={'routing':routing,**(policy.metadata() if policy else {})}
         if grounded_answer.enabled() and decision.status in ('full','partial'):
             if metadata is not None:

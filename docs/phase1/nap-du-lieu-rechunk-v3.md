@@ -73,8 +73,9 @@ $C = 'deploy/compose.phase1.yml'
 docker compose -f $C --env-file .env.phase1 --profile tools run --rm publisher publish /exports/yhdp-rechunk-demo-v3.json --verify-only
 # Nạp vào runtime
 docker compose -f $C --env-file .env.phase1 --profile tools run --rm publisher publish /exports/yhdp-rechunk-demo-v3.json
-# Kích hoạt cho Chat dùng
-docker compose -f $C --env-file .env.phase1 --profile tools run --rm publisher activate --version yhdp-rechunk-demo-v3 --channel local --reason "Nhận dữ liệu Rechunk v3"
+# Kích hoạt cho Chat dùng. Trên nhánh feat/alpha-v1-backend-2 activate đòi release gate (đánh giá corpus + chính sách
+# đã duyệt). Bản demo chưa có hai thứ đó, nên ở dev phải tắt gate cho đúng lệnh này (APP_ENV phải là dev):
+docker compose -f $C --env-file .env.phase1 --profile tools run --rm -e PHASE_RELEASE_GATE_REQUIRED=0 publisher activate --version yhdp-rechunk-demo-v3 --channel local --reason "Nhận dữ liệu Rechunk v3"
 ```
 
 Chạy lại lệnh `publish` vẫn an toàn: nếu gói đã nạp, hệ thống báo `"reused": true` và không nạp lần nữa.

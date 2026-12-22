@@ -438,7 +438,9 @@ def test_followups_use_only_the_owned_latest_answer_and_stop_after_a_clarificati
     assert changed['id'] == 'tiem-chung' and search == 'Còn lịch tiêm?'
     assert teaching.for_turn(conn, learner['id'] + 999, 'Giải thích thêm', session_id=sid)[0].get('id') is None
     chat.add_message(conn, sid, 'assistant', 'Chọn chủ đề?', clock.now, state='needs_clarification')
-    assert teaching.for_turn(conn, learner['id'], 'Giải thích thêm', session_id=sid)[0]['state'] == 'needs_clarification'
+    # No pinned topic after a clarification: the turn waits for the sources' issue labels (K1).
+    after = teaching.for_turn(conn, learner['id'], 'Giải thích thêm', session_id=sid)[0]
+    assert after['state'] == 'deferred' and after.get('id') is None
 
 
 def test_item_source_scope_resolves_custom_profile_ids_and_imports_never_become_production_evidence(conn, learner, clock, monkeypatch):
@@ -508,3 +510,45 @@ def test_original_API_import_routing_clarification_history_and_production_guard(
     monkeypatch.setenv('APP_ENV', 'production')
     assert learner_api.put('/v1/me/teaching-profile', json={'profiles': snapshot()}).status_code == 403
     assert learner_api.delete('/v1/me/teaching-profile').status_code == 403
+
+
+def _labelled(pid, code):
+    return Passage(pid, 'd', 'Nguồn đã duyệt', None, None, 1, None, 'Nội dung', 1, code)
+
+
+def test_unmatched_question_takes_the_topic_from_the_issue_labels_of_its_sources():
+    profiles = teaching.normalize_profiles(snapshot('mixed'))
+    routing = teaching.route('Câu hỏi không có từ khóa chủ đề nào?', profiles)
+    assert routing['state'] == 'needs_clarification' and routing['method'] == 'unmatched'
+    deferred = {'state': 'deferred', 'method': 'unmatched', 'matchedTerms': []}
+    neutral = teaching.select_policy(profiles, None)
+    # Most sources are labelled CI-04 → the profile's vaccination topic and its Bloom level.
+    policy, got = teaching.resolve_topic(neutral, deferred, [_labelled('a', 'CI-04'), _labelled('b', 'CI-04'), _labelled('c', 'CI-39')])
+    assert got['state'] == 'resolved' and got['method'] == 'sources' and got['competency_code'] == 'CI-04'
+    assert got['id'] == 'tiem-chung' and policy.topic_id == 'tiem-chung'
+    assert policy.bloom == teaching.select_policy(profiles, 'tiem-chung').bloom
+    # Internal issue NB-58 (sàng tuyển) maps to the screening topic.
+    _, got = teaching.resolve_topic(neutral, deferred, [_labelled('a', 'NB-58')])
+    assert got['id'] == 'sang-loc'
+    # A code no profile topic covers is still recorded for learning data, with neutral teaching.
+    policy, got = teaching.resolve_topic(neutral, deferred, [_labelled('a', 'CI-12')])
+    assert got['id'] == 'CI-12' and policy.bloom is None
+    # No clear majority → unresolved, neutral.
+    policy, got = teaching.resolve_topic(neutral, deferred, [_labelled('a', 'CI-04'), _labelled('b', 'CI-39')])
+    assert got['state'] == 'unresolved' and 'competency_code' not in got and policy.bloom is None
+
+
+def test_routed_topic_keeps_bloom_only_when_most_sources_carry_its_issue():
+    profiles = teaching.normalize_profiles(snapshot('mixed'))
+    routing = teaching.route('Lịch tiêm vắc-xin?', profiles)
+    policy = teaching.select_policy(profiles, routing['id'])
+    assert policy.bloom
+    kept, got = teaching.resolve_topic(policy, routing, [_labelled('a', 'CI-04'), _labelled('b', 'CI-04'), _labelled('c', 'CI-01')])
+    assert kept.bloom == policy.bloom and got['competency_code'] == 'CI-04'
+    dropped, _ = teaching.resolve_topic(policy, routing, [_labelled('a', 'CI-04'), _labelled('b', 'CI-01')])
+    assert dropped.bloom is None and 'trung tính' in dropped.reason
+    # A profile already keyed by issue code matches the code directly.
+    for key in teaching.KEYS.values():
+        profiles[key]['topics'][0]['topicId'] = 'CI-22'
+    _, got = teaching.resolve_topic(teaching.select_policy(profiles, None), {'state': 'deferred'}, [_labelled('a', 'CI-22')])
+    assert got['id'] == 'CI-22'

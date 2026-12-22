@@ -5,7 +5,8 @@ module only chooses presentation; it never writes an assessment or a grade.
 """
 import json
 import re
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -14,6 +15,21 @@ from app.text import unaccent
 KEYS = {"learning": "learningProfile", "mock_exam": "mockExamProfile"}
 STRATEGIES = ["foundation", "understanding", "application", "analysis", "evaluation"]
 STALE = {"stale", "pending", "needs_reassessment"}
+
+# Lead decision K1 (22/12/2026): the shared topic list is the issue list a passage is labelled with, the
+# 54 QĐ 51 issues CI-01…CI-54 plus internal NB-55…NB-64. The demo's keyword scopes map onto those codes;
+# "environment" has no issue and is dropped (K3), so it never matches a labelled passage.
+ISSUE_CODE = re.compile(r"(CI|NB)-\d{2}")
+SCOPE_CODES = {
+    "screening": {"NB-58"},
+    "epidemiology": {"NB-55", "NB-56", "NB-57"},
+    "vaccination": {"CI-04"},
+    "dengue": {"CI-22"},
+    "poisoning": {"CI-06", "CI-17", "CI-25"},
+    "hypertension": {"CI-39"},
+    "diabetes": {"CI-38"},
+}
+MAJORITY = 0.6  # share of the passages that must carry one issue before it counts as the turn's topic
 
 
 @lru_cache
@@ -146,6 +162,9 @@ class TeachingPolicy:
     snapshot_as_of: str | None = None
     profile_version: str | None = None
     memory_hints: tuple = ()
+    # Kept to re-select once the sources name the topic; never part of the stored metadata.
+    profiles: dict | None = field(default=None, repr=False, compare=False)
+    requested_kind: str = field(default="lower", repr=False, compare=False)
 
     @property
     def strategy(self):
@@ -192,14 +211,16 @@ def select_policy(profiles, topic_id, topic_label=None, kind="lower", source=Non
     profile = (profiles or {}).get(KEYS[chosen], {}) if chosen else {}
     return TeachingPolicy(topic_id, topic_label, bloom, chosen, reason, source, preference,
                           tuple(got[chosen].get("conflicts", [])) if chosen else (),
-                          snapshot_as_of=profile.get('asOf'), profile_version=profile.get('profileVersion'))
+                          snapshot_as_of=profile.get('asOf'), profile_version=profile.get('profileVersion'),
+                          profiles=profiles, requested_kind=kind)
 
 
 def for_turn(conn, learner_id, question, *, session_id=None, topic_id=None, profile_kind="lower", preference="auto", scope_hint=None):
     """Read only from the authenticated learner; no snapshot or consent means neutral teaching.
 
-    Topic routing of an unknown question is non-blocking without an imported
-    snapshot, so the original corpus remains usable beyond the configured topics.
+    Topic routing of an unknown question is non-blocking: with no keyword topic the turn is
+    "deferred" and resolve_topic() takes the topic from the issue labels of the retrieved passages.
+    Only two keyword topics at once, with a snapshot, are asked back.
     """
     from app.config import app_env, settings
     from app.repo import consent, teaching_profiles
@@ -240,8 +261,9 @@ def for_turn(conn, learner_id, question, *, session_id=None, topic_id=None, prof
         routing = {**source_choices[0], 'state': 'resolved', 'method': 'item_source', 'matchedTerms': []}
     else:
         routing = route(question, profiles, topic_id, previous)
-    if routing["state"] == "needs_clarification" and not profiles and topic_id in (None, 'auto'):
-        routing = {"state": "unresolved", "method": "unmatched", "matchedTerms": []}
+    if routing["state"] == "needs_clarification" and topic_id in (None, 'auto') and (
+            routing["method"] == "unmatched" or not profiles):
+        routing = {"state": "deferred", "method": routing["method"], "matchedTerms": routing["matchedTerms"]}
     search_question = question
     if routing.get("method") == "followup" and previous and previous.get("context_question"):
         search_question = previous["context_question"] + " " + question
@@ -268,13 +290,83 @@ def passage_scope(passage):
     return "epidemiology" if code == "FND" or "dich te" in label else None
 
 
+def passage_code(passage):
+    """The issue code a reviewed passage was published with (its primary vấn đề), if any."""
+    code = passage.competency_code
+    return code if code and ISSUE_CODE.fullmatch(code) else None
+
+
+def topic_of(passages):
+    """The issue most of the passages carry, or None when no issue has a clear majority."""
+    codes = Counter(c for p in passages if (c := passage_code(p)))
+    if not codes:
+        return None
+    code, n = codes.most_common(1)[0]
+    return code if n / len(passages) >= MAJORITY else None
+
+
+def routing_codes(routing):
+    topic_id = (routing or {}).get("id") or ""
+    if ISSUE_CODE.fullmatch(topic_id):
+        return {topic_id}
+    return SCOPE_CODES.get((routing or {}).get("scope"), set())
+
+
+def on_topic(routing, passage):
+    """A passage belongs to the routed topic: by its issue code, else (unlabelled demo sources) by title."""
+    code = passage_code(passage)
+    if code:
+        return code in routing_codes(routing)
+    return bool(routing.get("scope")) and passage_scope(passage) == routing["scope"]
+
+
+def profile_topic_for(profiles, code):
+    """The learner's profile topic for an issue code: the same code, else the one demo topic that maps to it."""
+    known = profile_topics(profiles)
+    exact = [t for t in known if folded(t["id"]) == folded(code)]
+    if exact:
+        return exact[0]
+    scoped = [t for t in known if code in SCOPE_CODES.get(topic_scope(t), ())]
+    return scoped[0] if len(scoped) == 1 else None
+
+
+NEUTRAL = 'Nguồn trả lời chưa ánh xạ chắc chắn vào một chủ đề của hồ sơ; dùng cách giảng trung tính.'
+
+
+def resolve_topic(policy, routing, passages):
+    """Settle the turn's topic against the sources actually used. Returns (policy, routing).
+
+    A deferred turn takes the majority issue of the passages and, with a profile, the Bloom level of the
+    matching profile topic. A routed turn keeps its Bloom level only if most passages are on that topic.
+    """
+    routing = dict(routing or {})
+    passages = list(passages)
+    code = topic_of(passages)
+    if code:
+        routing["competency_code"] = code
+    if routing.get("state") == "deferred":
+        if not code:
+            routing.update(state="unresolved", method="sources")
+            return (replace(policy, bloom=None, profile_kind=None, reason=NEUTRAL) if policy and policy.bloom else policy), routing
+        topic = profile_topic_for(policy.profiles if policy else None, code)
+        routing.update(state="resolved", method="sources", id=topic["id"] if topic else code,
+                       label=topic["label"] if topic else code, scope=topic_scope(topic) if topic else None)
+        if policy:
+            again = select_policy(policy.profiles, routing["id"], routing["label"], policy.requested_kind,
+                                  policy.source, policy.preference)
+            policy = replace(policy, topic_id=again.topic_id, topic_label=again.topic_label, bloom=again.bloom,
+                             profile_kind=again.profile_kind, reason=again.reason, conflicts=again.conflicts,
+                             snapshot_as_of=again.snapshot_as_of, profile_version=again.profile_version)
+        return policy, routing
+    if policy and policy.bloom:
+        share = sum(on_topic(routing, p) for p in passages) / len(passages) if passages else 0
+        if share < MAJORITY:
+            policy = replace(policy, bloom=None, profile_kind=None, reason=NEUTRAL)
+    return policy, routing
+
+
 def align_policy(policy, routing, passages):
     """Retrieval metadata must agree before applying evidence from a learner topic."""
-    from dataclasses import replace
     if not policy or not policy.bloom:
         return policy
-    scopes = {passage_scope(p) for p in passages}
-    if not routing.get('scope') or scopes != {routing['scope']}:
-        return replace(policy, bloom=None, profile_kind=None,
-                       reason='Nguồn trả lời chưa ánh xạ chắc chắn vào một chủ đề của hồ sơ; dùng cách giảng trung tính.')
-    return policy
+    return resolve_topic(policy, routing, passages)[0]

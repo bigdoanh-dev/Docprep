@@ -28,8 +28,9 @@ def requirements(question):
 def sources(passages, claims, policy):
     cited = {pid for c in claims for pid in c.passage_ids}
     base = [p for p in passages if p.id in cited]
-    scope = teaching.topic_scope({'id': policy.topic_id or '', 'label': policy.topic_label or ''})
-    support = [p for p in passages if p.id not in cited and scope and teaching.passage_scope(p) == scope]
+    topic = {'id': policy.topic_id or '', 'label': policy.topic_label or ''}
+    topic['scope'] = teaching.topic_scope(topic)
+    support = [p for p in passages if p.id not in cited and policy.topic_id and teaching.on_topic(topic, p)]
     return base, support
 
 

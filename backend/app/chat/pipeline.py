@@ -287,11 +287,16 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
     adapted = failure = base_text = None
     omitted_sections = ()
     new_policy = isinstance(prepared.policy, teaching.TeachingPolicy)
-    if new_policy:
+    routing = (prepared.teaching or {}).get('routing') if isinstance(prepared.teaching, dict) else None
+    if new_policy or routing:
+        # The topic is settled on the passages the answer cites (their reviewed issue labels).
         cited_ids = {pid for c in claims for pid in c.passage_ids}
-        prepared.policy = teaching.align_policy(prepared.policy, (prepared.teaching or {}).get('routing', {}),
-                                               [p for p in passages if p.id in cited_ids])
-        prepared.teaching = {**(prepared.teaching or {}), **prepared.policy.metadata()}
+        policy, routing = teaching.resolve_topic(prepared.policy if new_policy else None, routing or {},
+                                                 [p for p in passages if p.id in cited_ids])
+        if new_policy:
+            prepared.policy = policy
+        prepared.teaching = {**(prepared.teaching or {}), 'routing': routing,
+                             **(prepared.policy.metadata() if new_policy else {})}
     if prepared.policy is not None and (not new_policy or prepared.policy.bloom or prepared.policy.preference == 'basic' or prepared.policy.memory_hints):
         base_text = _assemble(claims, by_id)[0]
         by_id = {**by_id, **{p.id: p for p in prepared.policy.bridge}}   # a prerequisite bridge may be cited
