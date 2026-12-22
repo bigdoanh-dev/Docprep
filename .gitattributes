@@ -1,2 +1,6 @@
 # Linux container scripts must retain LF on Windows checkouts.
 *.sh text eol=lf
+
+# Corpus release packages are verified by SHA-256; keep their bytes unchanged.
+.local/content/yhdp-rechunk-*.json -text
+.local/content/yhdp-rechunk-*.chunks.txt -text
