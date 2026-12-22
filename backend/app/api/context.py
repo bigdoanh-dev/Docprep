@@ -1,8 +1,8 @@
 """Owned preview of the Stage 2 Router input. No LLM call and no learner-profile export."""
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Query
 from pydantic import Field,field_validator
 from uuid import UUID
-from app.api.access import Learner,access
+from app.api.access import Learner,access,conflict
 from app.api.deps import Conn
 from app.schemas.base import RequestSchema,Schema
 from app.chat import context_pack
@@ -26,6 +26,25 @@ class ContextPreview(Schema):
     token_count: int
     token_limit: int
     diagnostics: dict
+
+
+class ConversationSummaryPage(Schema):
+    summary: dict
+    state_version: int
+    memory_revision: int
+    total_visible_turns: int
+    next_cursor: int | None
+
+
+@router.get('/chat/sessions/{session_id}/summary',response_model=ConversationSummaryPage,
+            summary='Read an owned source-linked dialogue recap without a model call',
+            **access('learner',responses=conflict('summary_changed; summary_source_missing; context history provenance or recovery conflict')))
+def conversation_recap(request:Request,session_id:int,after:int=Query(0,ge=0),limit:int=Query(20,ge=1,le=64),
+                      state_version:int|None=Query(None,ge=0),memory_revision:int|None=Query(None,ge=0),conn=Conn,learner=Learner):
+    from app.chat.conversation_summary import page, build
+    if request.app.state.mode=='mock':
+        return ConversationSummaryPage(summary=build([],{}),state_version=0,memory_revision=0,total_visible_turns=0,next_cursor=None)
+    return page(conn,learner['id'],session_id,after=after,limit=limit,state_version=state_version,memory_revision=memory_revision)
 
 
 class LearningPreference(RequestSchema):

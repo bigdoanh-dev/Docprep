@@ -14,6 +14,7 @@ from app.errors import ApiError
 from app.privacy import clean
 from app.repo import dialogue, consent
 from app.chat.reference_resolver import norm, correction, named
+from app.text import unaccent
 
 VERSION = 'conversation-incremental-v1'
 STYLE = re.compile(r'^(?:(?:đính chính|ý tôi là)\s*[: ,]+)?(?:tôi thích|mình thích|tôi muốn học|ưu tiên học|sở thích học)\s+'
@@ -25,11 +26,33 @@ CROSS = re.compile(r'hôm qua|hôm kia|cuộc (?:hội thoại|trò chuyện) (?
 
 def requested(question):
     # Time is a filter only after a conversation-retrieval intent is present.
-    q=norm(question)
-    return bool(CROSS.search(q) and (
-        re.search(r'\b(?:tôi|mình|em)\s+(?:đã\s+)?(?:hỏi|trao đổi|thảo luận)',q)
-        or re.match(r'^(?:hãy\s+)?(?:nhắc lại|tổng hợp|liệt kê|giải thích tiếp|tiếp tục|quay lại)\b',q)
-        and re.search(r'(?:câu hỏi|chủ đề|cuộc hội thoại|cuộc trò chuyện|phiên|session)',q)))
+    q=unaccent(norm(question))
+    return bool(re.search(unaccent(CROSS.pattern),q,re.I) and (
+        re.search(r'\b(?:toi|minh|em)\s+(?:da\s+)?(?:hoi|trao doi|thao luan)',q)
+        or re.match(r'^(?:hay\s+)?(?:nhac lai|tong hop|liet ke|giai thich tiep|tiep tuc|quay lai)\b',q)
+        and re.search(r'(?:cau hoi|chu de|cuoc hoi thoai|cuoc tro chuyen|phien|session)',q)))
+
+
+def _query(question, glossary):
+    """Reuse approved glossary equivalences; never infer new medical synonyms."""
+    from app.chat.normalise import normalise
+    from app.chat.conversation_request import clauses
+    subject,_=clauses(question)
+    stop=set(unaccent('giải thích tiếp thêm bệnh tôi mình em đã hỏi về hôm qua kia quay lại chủ đề ở cuộc hội thoại trước cũ phiên nội dung trao đổi thảo luận đó phần hãy bạn giúp với muốn tìm hiểu là gì như thế nào').split())
+    parsed=normalise(subject,[g for g in glossary if not g.get('ambiguous')])
+    loose={unaccent(w) for w in parsed.loose if unaccent(w) not in stop and len(w)>1}
+    concepts=[list(dict.fromkeys(unaccent(norm(form)) for form in group)) for group in parsed.concepts]
+    return loose,concepts
+
+
+def _match(row, terms, concepts):
+    p=row['provenance'];obs=row.get('observation') or {}
+    text=unaccent(norm(' '.join([row['content'],p.get('topic') or '',p.get('replacement') or '',*obs.get('aliases',[])])))
+    words=set(re.findall(r'\w+',text))
+    phrase=lambda form:bool(re.search(r'(?<!\w)'+re.escape(form)+r'(?!\w)',text))
+    # All content obligations must match. A common word or one half of a
+    # two-topic request must not silently resolve to the most recent topic.
+    return terms<=words and all(any(phrase(form) for form in group) for group in concepts)
 
 
 def _upsert(conn, session, learner_id, turn, key, content, payload, kind='learner_statement'):
@@ -139,7 +162,10 @@ def originals(conn, learner_id, session_id, ids):
     session,auth=dialogue.scope(conn,learner_id,session_id)
     if not auth['grants']['personalization']['granted']:return local
     permitted=conn.execute('''select distinct t.id,t.session_id from learner_context_memory m
-        join ai_turn t on t.id=m.source_turn_id join chat_session s on s.id=t.session_id
+        join ai_turn t on (t.id=m.source_turn_id or exists(
+            select 1 from jsonb_array_elements(coalesce(m.provenance->'sources','[]'::jsonb)) source
+            where source->>'turn_id'=t.id::text))
+        join chat_session s on s.id=t.session_id
         join learner l on l.pseudonym_id=s.learner_pid
         where m.learner_id=%s and l.id=m.learner_id and t.learner_id=l.id and m.active
         and m.permission_epoch=%s and m.module_id is not distinct from %s
@@ -161,34 +187,36 @@ def search(conn, learner_id, session, auth, question, *, now=None):
     if not auth['grants']['personalization']['granted']:
         return {**result,'status':'consent_required'},[]
     now=(now or datetime.now(ZoneInfo('Asia/Ho_Chi_Minh'))).astimezone(ZoneInfo('Asia/Ho_Chi_Minh'))
-    days=2 if 'hôm kia' in norm(question) else 1 if 'hôm qua' in norm(question) else None
+    plain=unaccent(norm(question))
+    days=2 if 'hom kia' in plain else 1 if 'hom qua' in plain else None
     start=datetime.combine((now-timedelta(days=days)).date(),time.min,now.tzinfo) if days else None
     end=start+timedelta(days=1) if start else None
-    listing=bool(re.search(r'(?:tổng hợp|liệt kê|nhắc lại).*(?:chủ đề|câu hỏi)',question,re.I))
-    previous=bool(re.search(r'(?:cuộc (?:hội thoại|trò chuyện)|phiên) trước',question,re.I))
+    listing=bool(re.search(r'(?:tong hop|liet ke|nhac lai).*(?:chu de|cau hoi)',plain))
+    previous=bool(re.search(r'(?:cuoc (?:hoi thoai|tro chuyen)|phien) truoc',plain))
     from app.chat.conversation_request import clauses
-    subject,_=clauses(question)
-    stop=set('giải thích tiếp thêm bệnh tôi mình đã hỏi về hôm qua kia quay lại chủ đề ở cuộc hội thoại trước cũ phiên nội dung trao đổi thảo luận đó phần'.split())
-    terms={w for w in re.findall(r'\w+',norm(subject)) if w not in stop and len(w)>1}
+    from app.repo.content import glossary
+    terms,concepts=_query(question,glossary(conn))
+    from app.repo.memory_control import source_predicate
     # Existing scope index, strict module isolation, bounded conversation index.
-    rows=conn.execute('''select m.*,t.session_id,t.created_at asked_at,t.seq,
+    rows=conn.execute(f'''select m.*,t.id source_turn_id,t.session_id,t.created_at asked_at,t.seq,
         t.result->'_context_observation' observation from learner_context_memory m
-        join ai_turn t on t.id=m.source_turn_id join chat_session s on s.id=t.session_id
+        cross join lateral jsonb_array_elements(coalesce(m.provenance->'sources','[]'::jsonb)) source
+        join ai_turn t on t.id::text=source->>'turn_id' join chat_session s on s.id=t.session_id
         join learner l on l.pseudonym_id=s.learner_pid
         where m.learner_id=%s and l.id=m.learner_id and t.learner_id=l.id and m.active
         and m.permission_epoch=%s and m.module_id is not distinct from %s
         and s.module_id is not distinct from %s and s.id<>%s and t.status='completed'
+        and t.context->>'module_id' is not distinct from s.module_id
         and m.provenance->>'method'=%s and m.provenance->>'type'='discussion'
         and m.provenance->>'consent_record_id'=%s
+        and t.context->'consent'->'grants'->'personalization'->>'record_id'=%s
+        and {source_predicate()}
         and (%s::timestamptz is null or t.created_at>=%s) and (%s::timestamptz is null or t.created_at<%s)
-        and not exists(select 1 from unnest(%s::text[]) word
-            where strpos(lower(m.content || ' ' || coalesce(m.provenance->>'topic','')),word)=0)
-        order by t.created_at desc,t.id desc limit 257''',
+        order by t.created_at desc,t.id desc limit 4097''',
         (learner_id,session['context_epoch'],session['module_id'],session['module_id'],session['id'],VERSION,
-         str(auth['grants']['personalization']['record_id']),start,start,end,end,
-         [] if listing or previous else sorted(terms))).fetchall()
-    result['index_limit_reached']=len(rows)>256
-    rows=rows[:256]
+         str(auth['grants']['personalization']['record_id']),str(auth['grants']['personalization']['record_id']),start,start,end,end)).fetchall()
+    result['index_limit_reached']=len(rows)>4096
+    rows=rows[:4096]
     if previous and rows:
         latest=rows[0]['session_id'];rows=[r for r in rows if r['session_id']==latest]
     from app.chat.reference_resolver import ordinal_request
@@ -203,12 +231,12 @@ def search(conn, learner_id, session, auth, question, *, now=None):
         wanted=str(target['id']) if target else None
         rows=[r for r in rows if str(r['source_turn_id'])==wanted]
         listing=False;terms=set()
-    # Match explicit subjects/content without guessing semantic medical equivalence.
-    if terms and not listing:
-        scored=[(len(terms & set(re.findall(r'\w+',norm(r['content']+' '+(r['provenance'].get('topic') or ''))))),r) for r in rows]
-        best=max((s for s,r in scored),default=0)
-        rows=[r for s,r in scored if s==best and best>0 and s==len(terms)]
-    if not rows:return result,[]
+    if not listing and not exact_previous and (terms or concepts):
+        rows=[r for r in rows if _match(r,terms,concepts)]
+    result['index_limit_reached']=result['index_limit_reached'] or len(rows)>256
+    rows=rows[:256]
+    result['match_method']='approved_glossary_and_normalized_terms'
+    if not rows:return {**result,'status':'ambiguous' if result['index_limit_reached'] else 'not_found'},[]
     # Explicit correction remains context, never silently present rejected subject as current.
     topics={norm(r['provenance'].get('replacement') or r['provenance'].get('topic') or r['content']) for r in rows}
     result['topics']=list(dict.fromkeys(r['provenance'].get('replacement') or r['provenance'].get('topic') or r['content'][:120] for r in rows))[:8]

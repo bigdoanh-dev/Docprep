@@ -3486,6 +3486,95 @@ paths:
       - learner
       security:
       - bearer: []
+  /v1/chat/sessions/{session_id}/summary:
+    get:
+      tags:
+      - chat
+      summary: Read an owned source-linked dialogue recap without a model call
+      operationId: conversation_recap
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Session Id
+      - name: after
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: After
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 64
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: state_version
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+          title: State Version
+      - name: memory_revision
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+          title: Memory Revision
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSummaryPage'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Forbidden
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Not Found
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+          description: Unprocessable Entity
+        '409':
+          description: summary_changed; summary_source_missing; context history provenance or recovery conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      x-roles:
+      - learner
+      security:
+      - bearer: []
   /v1/chat/sessions/{session_id}/preferences:
     post:
       tags:
@@ -9833,6 +9922,34 @@ components:
       required:
       - question
       title: ContextQuestion
+    ConversationSummaryPage:
+      properties:
+        summary:
+          additionalProperties: true
+          type: object
+          title: Summary
+        state_version:
+          type: integer
+          title: State Version
+        memory_revision:
+          type: integer
+          title: Memory Revision
+        total_visible_turns:
+          type: integer
+          title: Total Visible Turns
+        next_cursor:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Next Cursor
+      type: object
+      required:
+      - summary
+      - state_version
+      - memory_revision
+      - total_visible_turns
+      - next_cursor
+      title: ConversationSummaryPage
     ForgetNote:
       properties:
         memory_id:

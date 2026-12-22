@@ -1,5 +1,7 @@
 import { Sheet } from "./Sheet";
 import { parseMemoryCommand, executeMemoryCommand } from "../lib/memoryControl";
+import { isConversationSummaryCommand, summaryPagePath, type ConversationSummaryPage } from "../lib/conversationSummary";
+import { useActor } from "../app/identity";
 import {
   useEffect,
   useRef,
@@ -58,6 +60,7 @@ export function Conversation({
   intro?: ReactNode;
   quiz?: QuizContext;
 }) {
+  const actor = useActor();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [historyCursor, setHistoryCursor] = useState<string | null>(null),
     [historyBusy, setHistoryBusy] = useState(false),
@@ -68,6 +71,11 @@ export function Conversation({
   const [draft, setDraft] = useState("");
   const [memoryNotice, setMemoryNotice] = useState<{message:string;items:string[];error?:boolean}|null>(null);
   const [confirmMemoryForget,setConfirmMemoryForget]=useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [summaryPage, setSummaryPage] = useState<ConversationSummaryPage | null>(null);
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const [summaryError, setSummaryError] = useState("");
+  const summaryRequest = useRef(0);
   const memoryIntent = useRef<{text:string;key:string}|null>(null);
   const [busy, setBusy] = useState(false);
   const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
@@ -89,6 +97,8 @@ export function Conversation({
     setDraft("");
     setMemoryNotice(null);
     setConfirmMemoryForget(false);
+    summaryRequest.current += 1;
+    setSummaryOpen(false); setSummaryPage(null); setSummaryBusy(false); setSummaryError("");
     memoryIntent.current=null;
     if (sessionId !== null && sessionId === shown.current) return; // its turns are already here
     // `shown` is set only once the turns are really here (loaded, or started on this screen): set
@@ -204,6 +214,11 @@ export function Conversation({
   ) => {
     if (busy || historyLoading || historyCursor || historyError || !text.trim())
       return;
+    if (actor?.mode !== 'demo' && !detail && clarifies === undefined && !mode && !questionId && isConversationSummaryCommand(text)) {
+      setDraft(""); void loadSummary(); return;
+    }
+    summaryRequest.current += 1;
+    setSummaryOpen(false); setSummaryPage(null); setSummaryBusy(false);
     const command = !detail && clarifies === undefined && !mode ? parseMemoryCommand(text) : null;
     if (command?.action==='forget_all') {setConfirmMemoryForget(true);return;}
     if (command) {
@@ -272,6 +287,22 @@ export function Conversation({
     }
   };
 
+  async function loadSummary(previous?: ConversationSummaryPage) {
+    setSummaryOpen(true); setSummaryError("");
+    if (current === null) { setSummaryPage(null); return; }
+    const requestId = ++summaryRequest.current;
+    const gen = generationRef.current;
+    setSummaryBusy(true); setSummaryPage(null);
+    try {
+      const page = await api.get<ConversationSummaryPage>(summaryPagePath(current, previous));
+      if (requestId === summaryRequest.current && gen === generationRef.current) setSummaryPage(page);
+    } catch (error) {
+      if (requestId === summaryRequest.current && gen === generationRef.current) setSummaryError((error as Error).message);
+    } finally {
+      if (requestId === summaryRequest.current && gen === generationRef.current) setSummaryBusy(false);
+    }
+  }
+
   const loadMoreHistory = async () => {
     if (!historyCursor || sessionId === null || historyBusy) return;
     const gen = generationRef.current;
@@ -329,6 +360,7 @@ export function Conversation({
         }}
       >
         {intro}
+        {actor?.mode !== 'demo' && current !== null && !questionId && !historyLoading && <button className="btn" disabled={busy || summaryBusy} onClick={() => void loadSummary()}>Tóm tắt hội thoại</button>}
         {historyLoading && (
           <p className="tutor-loading" role="status">
             Đang mở cuộc trò chuyện…
@@ -439,6 +471,30 @@ export function Conversation({
       {busy && activeTurnId && <button type="button" onClick={() => {
         void cancelTurn(activeTurnId).catch((error: Error) => setHistoryError(error.message));
       }}>Hủy lượt AI</button>}
+      <Sheet open={summaryOpen} onClose={() => { summaryRequest.current += 1; setSummaryOpen(false); setSummaryBusy(false); setSummaryPage(null); }} title="Tóm tắt hội thoại">
+        <p>Bản rút gọn từ hội thoại được phép sử dụng. Nội dung AI là câu trả lời lịch sử, cần đối chiếu học liệu khi dùng lại.</p>
+        {summaryBusy && <p role="status">Đang đọc hội thoại…</p>}
+        {summaryError && <p className="warn" role="alert">{summaryError}</p>}
+        {!summaryBusy && !summaryError && !summaryPage?.summary.entries.length && <p>Chưa có lượt hội thoại hợp lệ để tóm tắt.</p>}
+        {summaryPage && <div className="stack">
+          <p>Đang xem {summaryPage.summary.entries.length} trên {summaryPage.total_visible_turns} lượt được phép. {summaryPage.next_cursor !== null ? 'Còn nội dung ở trang tiếp theo.' : ''}</p>
+          {summaryPage.summary.topics.length > 0 && <p><strong>Chủ đề trong trang:</strong> {summaryPage.summary.topics.map(t => t.title).join('; ')}</p>}
+          {summaryPage.summary.pending?.original_question && <p><strong>Yêu cầu đang làm rõ:</strong> {summaryPage.summary.pending.original_question}</p>}
+          {summaryPage.summary.corrections.length > 0 && <div><h3>Đính chính</h3><ul>{summaryPage.summary.corrections.map(c => <li key={c.source_turn_id}>{c.question}</li>)}</ul></div>}
+          {summaryPage.summary.open_items.length > 0 && <div><h3>Nội dung chưa giải quyết trong trang</h3><ul>{summaryPage.summary.open_items.map(c => <li key={c.source_turn_id}>{c.question} — {c.status === 'needs_clarification' ? 'cần làm rõ' : 'chưa đủ bằng chứng'}</li>)}</ul></div>}
+          {summaryPage.summary.entries.map(entry => <article key={entry.source_turn_id}>
+            <h3>Lượt {entry.turn}{entry.topic ? ` · ${entry.topic}` : ''}</h3>
+            <p><strong>Bạn hỏi:</strong> {entry.question || 'Câu hỏi dài; xem nội dung gốc trong lịch sử.'}</p>
+            {entry.conditions.length > 0 && <p><strong>Điều kiện đã nêu:</strong> {entry.conditions.join('; ')}</p>}
+            {entry.assistant && <p style={{whiteSpace:'pre-wrap'}}><strong>AI đã trả lời:</strong> {entry.assistant}</p>}
+            {entry.assistant && <p className="muted">{entry.assistant_verification === 'historically_corpus_supported' ? 'Đã được kiểm chứng tại lượt gốc; chưa tái kiểm chứng cho yêu cầu mới.' : 'Nội dung AI chưa được xác minh; không dùng làm bằng chứng.'}</p>}
+            {entry.personalized_answer_omitted && <p>Đã ẩn câu trả lời cá nhân hóa không còn quyền sử dụng.</p>}
+            {(entry.truncated || entry.assistant_truncated) && <p className="muted">Đã lược một phần. Xem lại lượt gốc trong lịch sử để có đầy đủ ngữ cảnh.</p>}
+          </article>)}
+          {summaryPage.next_cursor !== null && <button className="btn" disabled={summaryBusy} onClick={() => void loadSummary(summaryPage)}>Xem trang tiếp</button>}
+        </div>}
+        <button className="btn" disabled={summaryBusy} onClick={() => void loadSummary()}>Tải lại từ đầu</button>
+      </Sheet>
       <Sheet open={confirmMemoryForget} onClose={()=>!busy&&setConfirmMemoryForget(false)} title="Quên toàn bộ bộ nhớ?">
         <p>Nội dung đã lưu và ngữ cảnh từ hội thoại cũ sẽ không được dùng lại. Lịch sử chat vẫn được giữ. Nội dung mới vẫn có thể được ghi nhớ khi có consent.</p>
         <button className="btn primary" disabled={busy} onClick={async()=>{

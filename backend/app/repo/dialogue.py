@@ -67,12 +67,8 @@ def original(conn, learner_id, session_id, ids):
 
 
 def summary_sources(conn, learner_id, session_id, ids):
-    from app.repo.memory_control import source_predicate
-    return conn.execute(f'''select t.id,t.seq,left(u.text,300) question,length(u.text)>300 truncated from ai_turn t
-        join chat_session s on s.id=t.session_id join learner l on l.pseudonym_id=s.learner_pid
-        join chat_message u on u.id=t.user_message_id and u.session_id=s.id and u.role='user'
-        where l.id=%s and t.learner_id=l.id and s.id=%s and t.status='completed' and t.id=any(%s::uuid[]) and {source_predicate()}
-        order by t.seq''',(learner_id,session_id,list(ids))).fetchall()
+    # Build the recap from both original messages, not a 300-character preview.
+    return original(conn,learner_id,session_id,ids)
 
 
 def state(conn, session_id):
@@ -99,9 +95,13 @@ def request_summary(conn, session, rows):
     old=latest_summary(conn,session['id'],session['context_epoch']);base=old['version'] if old else 0
     version=conn.execute('select coalesce(max(version),0)+1 n from conversation_summary where session_id=%s',(session['id'],)).fetchone()['n']
     jid=uuid4()
+    from app.repo.memory_control import revision
+    from app.chat.conversation_summary import METHOD
+    owner=conn.execute('select id from learner where pseudonym_id=%s',(session['learner_pid'],)).fetchone()
     conn.execute('''insert into conversation_summary(id,session_id,version,base_version,status,covered_turn_ids,provenance,permission_epoch)
         values(%s,%s,%s,%s,'pending',%s,%s,%s)''',
-        (jid,session['id'],version,base,[r['id'] for r in rows],Jsonb({'method':'extractive-original-turns-v1','scope':'service',
+        (jid,session['id'],version,base,[r['id'] for r in rows],Jsonb({'method':METHOD,'scope':'service',
+         'memory_revision':revision(conn,owner['id']),
          'source_state_version':session['state_version']}),session['context_epoch']))
     return jid
 
@@ -118,8 +118,11 @@ def publish_summary(conn, job, data):
                          where s.id=%s''',(job['session_id'],)).fetchone()
     if not owner:return False
     session, authorization=scope(conn,owner['id'],job['session_id'])
+    from app.repo.memory_control import revision, visible_ids
     fresh=latest_summary(conn,session['id'],session['context_epoch'])
-    if session['context_epoch']!=job['permission_epoch'] or (fresh['version'] if fresh else 0)!=job['base_version']:
+    if (session['context_epoch']!=job['permission_epoch'] or (fresh['version'] if fresh else 0)!=job['base_version']
+        or job['provenance'].get('memory_revision',revision(conn,owner['id']))!=revision(conn,owner['id'])
+        or set(map(str,job['covered_turn_ids']))!=visible_ids(conn,owner['id'],job['covered_turn_ids'])):
         conn.execute("update conversation_summary set status='invalid' where id=%s and lease_token=%s",(job['id'],job['lease_token']))
         return False
     row=conn.execute("""update conversation_summary set status='ready',data=%s,lease_until=null

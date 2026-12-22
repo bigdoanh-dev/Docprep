@@ -132,8 +132,14 @@ def facts(q,pack):
         result['restored_question']=restored
         result['conditions']=clauses(restored)[1]
     inherited=(cross or {}).get('inherited_conditions',[])
+    if not inherited and len(refs)==1 and kind in ('near','turn','topic','entity','entity_or_topic') and task=='explain' and not c:
+        source=by.get(refs[0],{})
+        inherited=source.get('conditions',clauses(source.get('question',''))[1])
     if inherited and not result['conditions']:
-        result['restored_question']=(restored or q)+' '+ ' '.join(inherited)
+        from app.chat.conversation_request import request_surface
+        # Append to the request surface: leaving a trailing "giúp mình" in
+        # the middle would make the validator mistake framing for an entity.
+        result['restored_question']=(restored or request_surface(q).rstrip(' .?!'))+' '+ ' '.join(inherited)
         result['conditions']=inherited
     from app.chat.pending_slots import augment
     return augment(q,pack,result)
