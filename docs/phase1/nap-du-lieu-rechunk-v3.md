@@ -2,7 +2,7 @@
 
 Người gửi: Nguyễn Hoàng Dũng · Gói tạo ngày 07/12/2026 · Code: nhánh `feat/yhdp-corpus-rechunk`, commit `ca0dbde`
 
-> **Gói dữ liệu không nằm trong Git.** Thư mục `.local/` bị `.gitignore` loại trừ, nên `git pull` chỉ lấy được code và file hướng dẫn này. File `yhdp-rechunk-demo-v3.json` được gửi trực tiếp (Zalo/Drive); liên hệ người gửi để nhận. Nếu chưa nạp gói, Chat dùng bộ seed mẫu `demo-2026-10-09` trong `backend/seed/content/documents.yaml` (31 passage), không phải dữ liệu rechunk.
+> **Gói dữ liệu đã có trong Git** (từ 22/12/2026, nhánh `feat/yhdp-corpus-rechunk`): `.local/content/yhdp-rechunk-demo-v3.json` và `.local/content/yhdp-rechunk-demo-v3.chunks.txt`. Thư mục `.local/` vẫn bị `.gitignore` loại trừ; hai file này được thêm riêng bằng `git add -f`, nên sau khi pull, gói nằm sẵn đúng thư mục công cụ publisher đọc (bỏ qua bước 2). Nếu chưa nạp gói, Chat dùng bộ seed mẫu `demo-2026-10-09` trong `backend/seed/content/documents.yaml` (31 passage), không phải dữ liệu rechunk.
 >
 > Không dùng `yhdp-rechunk-demo-v1.json`/`v2.json` (942 đoạn, thiếu 9 tài liệu bổ sung ngày 05–07/12). Không cần chạy lại `rechunk` từ `data.zip` và file Word gốc: kết quả chạy lại là chunk chưa gắn nhãn, chưa duyệt.
 
@@ -58,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File scripts/setup-phase1.ps1
 - Lần cài mới **không** thêm `-SkipSeed`, vì bước nạp gói cần dữ liệu nền này.
 - Kiểm tra `.env.phase1` có `APP_ENV=dev`.
 
-**Bước 2. Chép gói vào thư mục được mount cho công cụ publisher:**
+**Bước 2. Chép gói vào thư mục được mount cho công cụ publisher** (bỏ qua nếu đã pull nhánh có gói, xem đầu file):
 
 ```powershell
 New-Item -ItemType Directory -Force .local\content | Out-Null
