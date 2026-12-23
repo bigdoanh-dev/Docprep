@@ -62,7 +62,6 @@ def validate_pipeline_configuration():
         'multi_query': ('PHASE_MULTI_RETRIEVAL_ENABLED', 'multi_retrieval'),
         'aspect': ('PHASE_ASPECT_RERANK_ENABLED', 'aspect_rerank'),
         'coverage': ('PHASE_EVIDENCE_COVERAGE_ENABLED', 'evidence_coverage'),
-        'grounded': ('PHASE_GROUNDED_ANSWER_ENABLED', 'grounded_answer'),
     }
     active = {}
     for name, (key, section) in definitions.items():
@@ -74,7 +73,6 @@ def validate_pipeline_configuration():
         'multi_query': ('router',),
         'aspect': ('multi_query', 'router'),
         'coverage': ('aspect', 'multi_query', 'router'),
-        'grounded': ('coverage', 'aspect', 'multi_query', 'router'),
     }.items():
         if active[name] and not all(active[key] for key in required):
             raise RuntimeError('pipeline_configuration_invalid:' + name + '_dependencies_missing')

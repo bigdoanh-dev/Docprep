@@ -553,3 +553,60 @@ def test_chat_message_stores_routing_competency_code(conn, learner, clock):
     assert row['competency_code'] == 'CI-22'
     mid_none = chat.add_message(conn, sid, 'assistant', 'Chưa rõ chủ đề.', clock(), state='answered', teaching={'routing': {'state': 'unresolved'}})
     assert conn.execute('select competency_code from chat_message where id=%s', (mid_none,)).fetchone()['competency_code'] is None
+
+
+def test_teaching_render_fixes_task_casing_review_payload_duplicate_patch_and_missing_numbers():
+    # 1. Capitalized Vietnamese openings still select the right B3/B4/B5 task & sections
+    assert teaching_render.task('Đánh giá nguyên tắc dinh dưỡng theo hướng dẫn Bộ Y tế.') == 'evaluate'
+    assert teaching_render.task('So sánh độ nhạy và độ đặc hiệu?') == 'compare'
+    assert teaching_render.task('Phân tích mối liên hệ giữa tăng huyết áp và tim mạch.') == 'explain'
+    assert teaching_render.task('Tính độ nhạy từ bảng 2x2.') == 'apply'
+    req_b5, _, _ = teaching_render.contract(teaching.TeachingPolicy('CI-38', 'Đái tháo đường', 'B5', 'learning', ''), 'Đánh giá nguyên tắc dinh dưỡng?')
+    assert req_b5 == ['answer', 'criterion', 'judgement']
+
+    # 2. Review payload omits raw JSON schema guide and includes section titles
+    seen_reviews = []
+    def ask_ok(task, system, user):
+        if task == 'render':
+            return fixture('B2')
+        if 'Check type: teaching_requirements\n' in user:
+            seen_reviews.append(json.loads(user.split('Check type: teaching_requirements\n')[1]))
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+    res = teaching_render.render(ask_ok, 'Độ nhạy và độ đặc hiệu khác nhau thế nào?', CLAIMS, [PASSAGE],
+                                 teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'mock_exam', ''))
+    assert res.failure is None and seen_reviews
+    assert 'lesson chứa' not in seen_reviews[0]['teaching_requirements']
+    assert 'Ý chính\n' in seen_reviews[0]['response']
+
+    # 3. Duplicate section triggers targeted unit patch instead of full rewrite
+    seen_repair_targets = []
+    def ask_dup(task, system, user):
+        if task == 'render':
+            req = json.loads(user)
+            if 'repair_units' in req:
+                seen_repair_targets.append(set(req['repair_units']))
+                return {'patches': {'explain.0': fixture('B2')['lesson']['explain'][0]}}
+            bad = fixture('B2')
+            bad['lesson']['explain'] = [bad['lesson']['answer'][0]]
+            return bad
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+    res_dup = teaching_render.render(ask_dup, 'Giải thích độ nhạy và độ đặc hiệu?', CLAIMS, [PASSAGE],
+                                     teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'mock_exam', ''))
+    assert res_dup.failure is None and seen_repair_targets == [{'explain.0'}]
+
+    # 4. Missing base number names the exact missing number in repair feedback
+    num_passage = dataclasses.replace(PASSAGE, text=SOURCE + ' Ngưỡng đường huyết là 126 mg/dL.')
+    num_ref = next(k for k, r in teaching_render.references([num_passage]).items() if '126' in r['quote'])
+    num_claims = [*CLAIMS, Claim('Ngưỡng đường huyết là 126 mg/dL.', ['p1'])]
+    seen_errors = []
+    def ask_num(task, system, user):
+        if task == 'render':
+            req = json.loads(user)
+            if 'repair' in req:
+                seen_errors.append(req['repair']['validation_error'])
+                return {'patches': {k: unit(num_claims[int(k.split('.')[1])].text if k != 'answer.1' else 'Độ đặc hiệu là tỷ lệ xác định đúng người không có bệnh và ngưỡng là 126 mg/dL.', num_ref if k == 'answer.1' else 'r0') for k in req['repair_units']}}
+            return fixture('B2')
+        return {'verdicts': [{'i': int(i), 'verdict': 'yes'} for i in re.findall(r'^Claim (\d+):', user, re.M)]}
+    teaching_render.render(ask_num, 'Giải thích độ nhạy và ngưỡng đường huyết?', num_claims, [num_passage],
+                           teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'mock_exam', ''))
+    assert seen_errors and '126' in seen_errors[0]

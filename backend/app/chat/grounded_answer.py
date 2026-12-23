@@ -19,7 +19,7 @@ PROMPT=PROMPTS/'grounded_answer_v1.txt';NLI_PROMPT=PROMPTS/'conditional_nli_v1.t
 
 def config():return {'enabled':False,'output_tokens':1024,'nli_output_tokens':512,'max_claims':8,'repairs':1,'timeout_s':45,
                      'repair_min_seconds':45,'commit_seconds':5,'qualified_nli_models':[],**settings().get('grounded_answer',{})}
-def enabled():return os.environ.get('PHASE_GROUNDED_ANSWER_ENABLED','1' if config()['enabled'] else '0')=='1'
+def enabled():return bool(config()['enabled'])
 
 class Strict(BaseModel):model_config=ConfigDict(extra='forbid',strict=True)
 class DraftClaim(Strict):

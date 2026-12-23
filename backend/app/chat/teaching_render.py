@@ -28,7 +28,7 @@ Nếu một ý nối thông tin từ nhiều trích đoạn, evidence phải có
 Trả lời đủ câu hỏi; phần giải thích phải diễn giải ý nghĩa, không chỉ lặp định nghĩa hoặc gắn tiêu đề.
 Nếu được hỏi giải thích thuật ngữ, phải nói thuật ngữ đó nghĩa là gì trong đúng đối tượng và điều kiện của nguồn. Chỉ nhắc tên hoặc nói một chỉ số cao làm giảm hiện tượng đó chưa phải giải nghĩa thuật ngữ.
 Không tự thêm số liệu, ví dụ, tiêu chí, ngưỡng, quan hệ nhân quả hoặc lời khuyên. Không đổi đối tượng hay đơn vị.
-Giữ mức khẳng định của nguồn; không biến “giúp phòng” thành “đảm bảo” hay tự thêm mức “cao nhất”.
+Giữ mức khẳng định của nguồn; không dùng các cụm "đảm bảo", "bảo đảm", "chắc chắn", "tối ưu", "tốt nhất", "quan trọng nhất", "cao/lớn/nhiều nhất" hay "không bỏ sót ai" nếu trích đoạn nguồn đã chọn không có nguyên văn.
 Ở B1, giải nghĩa từng thuật ngữ được hỏi: đang xét ai, kết quả nào, và từ đó có nghĩa gì bằng lời thông thường. Ở B2, diễn giải ý nghĩa hoặc lý do và điểm khác biệt; không chỉ ghép định nghĩa. Giải thích mọi phần người học yêu cầu, kể cả thuật ngữ nằm ngoài các ý nền. Chỉ giải thích khi nguồn hỗ trợ; thiếu nguồn phải nói rõ giới hạn.
 Ví dụ là phần hỗ trợ tùy chọn: dùng [] nếu không thể trình bày đúng ví dụ nguồn. Không bỏ phần giải thích bắt buộc để thay bằng ví dụ.
 Không nhận xét năng lực, không tư vấn ca bệnh cụ thể, không dự đoán điểm thi. Chỉ xuất JSON."""
@@ -78,7 +78,7 @@ def _strengths(text):
 
 
 def task(question):
-    q = unaccent(question)
+    q = unaccent(question).lower()
     if re.search(r"\b(la gi|dinh nghia)\b", q) and not re.search(r"\b(so sanh|phan biet|danh gia xem|danh gia nhan dinh|nen chon|uu nhuoc diem)\b", q):
         return "concept"
     for name, pattern in [("evaluate", r"danh gia|uu nhuoc diem|lua chon|nen chon|tot hon|phu hop nhat|dung hay sai|tieu chi"),
@@ -215,6 +215,17 @@ def _structure(units, required, foundation, beginner, example):
             raise ValueError("Thiếu nội dung đã kiểm tra ở phần " + section)
 
 
+def _duplicate_ids(units):
+    seen, dups = set(), set()
+    for unit in units:
+        key = _key(unit["text"])
+        if key and key in seen:
+            dups.add(unit["_id"])
+        elif key:
+            seen.add(key)
+    return dups
+
+
 def _checked(ask, blocks, system, kind, diagnostics):
     if not blocks:
         return []
@@ -327,9 +338,20 @@ def render(ask, question, claims, passages, policy):
     def finish(reason, output=None):
         return Layout(output, reason, omitted_sections=tuple(sorted(omitted)), diagnostics=tuple(diagnostics))
 
-    def review(text):
-        return {'question': question, 'response': text, 'question_requirements': content['question_requirements'],
-                'teaching_requirements': policy.instruction() + '\n' + guide, 'sources': refs}
+    def displayed(items):
+        parts, previous = [], None
+        for unit in items:
+            section = unit['section']
+            title = ('Hiểu đơn giản' if beginner else 'Ý chính') if foundation and section == 'answer' else 'Giải thích từng ý' if beginner and section == 'explain' else TITLES[section]
+            parts.append((title + '\n' if section != previous else '') + unit['text'])
+            previous = section
+        return '\n'.join(parts)
+
+    def review(items):
+        # JSON layout is already enforced deterministically by _units()/_structure();
+        # pass displayed prose with headings and pedagogical rules only (never raw JSON guide).
+        return {'question': question, 'response': displayed(items), 'question_requirements': content['question_requirements'],
+                'teaching_requirements': policy.instruction(), 'sources': refs}
 
     def coverage_feedback(checks, offset=0):
         flags = checks[offset:]
@@ -391,7 +413,7 @@ def render(ask, question, claims, passages, policy):
                 _structure(units, required, foundation, beginner, example)
                 draft = '\n'.join(u['text'] for u in units)
                 valid = [u for u in units if u['_id'] not in problems and accepted.get(u['_id']) != (u['text'], u['source'])]
-                checks = _entailed(ask, [(u['text'], u['source']) for u in valid] + [(c.text, draft) for c in claims], review(draft), diagnostics)
+                checks = _entailed(ask, [(u['text'], u['source']) for u in valid] + [(c.text, draft) for c in claims], review(units), diagnostics)
                 for unit, ok in zip(valid, checks):
                     if ok:
                         accepted[unit['_id']] = (unit['text'], unit['source'])
@@ -415,12 +437,13 @@ def render(ask, question, claims, passages, policy):
                     omitted.add('example')
                     diagnostics.append({'stage': 'proof', 'code': 'example_omitted'})
             rewritten = '\n'.join(u['text'] for u in units)
-            if not numbers_in(' '.join(c.text for c in claims)) <= numbers_in(rewritten):
-                failure = 'Bản giảng thiếu số liệu gốc.'
+            missing_nums = sorted(numbers_in(' '.join(c.text for c in claims)) - numbers_in(rewritten))
+            if missing_nums:
+                failure = 'Bản giảng thiếu số liệu gốc: ' + ', '.join(missing_nums) + '.'
                 repair_targets = teaching_repair.targets(units, {u['_id'] for u in units if u['section'] == 'answer'}, {'*': failure})
                 continue
             unknown = [u for u in units if accepted.get(u['_id']) != (u['text'], u['source'])]
-            checks = _entailed(ask, [(u['text'], u['source']) for u in unknown] + [(c.text, rewritten) for c in claims], review(rewritten), diagnostics)
+            checks = _entailed(ask, [(u['text'], u['source']) for u in unknown] + [(c.text, rewritten) for c in claims], review(units), diagnostics)
             rejected = []
             for unit, ok in zip(unknown, checks):
                 if ok:
@@ -440,7 +463,7 @@ def render(ask, question, claims, passages, policy):
             _structure(units, required, foundation, beginner, example)
             final = '\n'.join(u['text'] for u in units)
             coverage = (checks[len(unknown):] if final == rewritten else
-                        _entailed(ask, [(c.text, final) for c in claims], review(final), diagnostics))
+                        _entailed(ask, [(c.text, final) for c in claims], review(units), diagnostics))
             if not all(coverage[:len(claims)]) or not numbers_in(' '.join(c.text for c in claims)) <= numbers_in(final):
                 failure, code = 'Bản giảng chưa giữ đủ nghĩa mọi ý nền sau kiểm nguồn.', 'base_coverage'
                 bad_ids = {u['_id'] for u in units if u['section'] == 'answer'}
@@ -472,5 +495,7 @@ def render(ask, question, claims, passages, policy):
         except (ValueError, TypeError, KeyError) as exc:
             failure = str(exc)
             diagnostics.append({'stage': 'structure', 'attempt': attempt + 1, 'code': 'structure_invalid'})
-            repair_targets = {}  # An invalid/missing overall shape needs a complete draft.
+            dup_ids = _duplicate_ids(units) if units else set()
+            repair_targets = (teaching_repair.targets(units, dup_ids, {'*': failure})
+                              if dup_ids and 'không lặp nguyên văn' in failure else {})
     return finish(failure)
