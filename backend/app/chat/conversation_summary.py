@@ -13,6 +13,24 @@ SCHEMA = 'conversation.summary.v2'
 METHOD = 'extractive-dialogue-v2'
 
 
+def spans_of(text):
+    """(start, end) of each sentence or line, without surrounding space."""
+    pieces = []
+    start = 0
+    for match in re.finditer(r'\n+|(?<=[.!?])\s+(?=[A-ZÀ-ỸĐ])', text):
+        pieces.append((start, match.start()))
+        start = match.end()
+    pieces.append((start, len(text)))
+    found = []
+    for lo, hi in pieces:
+        raw = text[lo:hi]
+        lo += len(raw) - len(raw.lstrip())
+        hi -= len(raw) - len(raw.rstrip())
+        if lo < hi:
+            found.append((lo, hi))
+    return found
+
+
 def quotes(text, *, budget=600, maximum=3):
     """Keep whole sentences/paragraphs, including negation, numbers and units.
 
@@ -20,19 +38,7 @@ def quotes(text, *, budget=600, maximum=3):
     return an explicit omission and let the caller link to the original turn.
     """
     text = clean(text or '')
-    pieces = []
-    start = 0
-    for match in re.finditer(r'\n+|(?<=[.!?])\s+(?=[A-ZÀ-ỸĐ])', text):
-        pieces.append((start, match.start()))
-        start = match.end()
-    pieces.append((start, len(text)))
-    candidates = []
-    for lo, hi in pieces:
-        raw = text[lo:hi]
-        lo += len(raw) - len(raw.lstrip())
-        hi -= len(raw) - len(raw.rstrip())
-        if lo < hi:
-            candidates.append((lo, hi))
+    candidates = spans_of(text)
     # The opening frames the answer, the end often preserves qualifications.
     # Middle sentences with conditions/negation/numbers are preferred to filler.
     priority = sorted(range(len(candidates)), key=lambda i: (
@@ -50,6 +56,40 @@ def quotes(text, *, budget=600, maximum=3):
     selected.sort()
     spans = [{'text': text[lo:hi], 'start': lo, 'end': hi} for lo, hi in selected]
     return spans, len(selected) < len(candidates)
+
+
+def key_sentence(question, answer):
+    """Answers lead with the answer: the first sentence bringing a number the question did not mention."""
+    text = re.sub(r'\s*\[\d+\]', '', clean(answer or ''))
+    # Headings ("Trả lời trực tiếp") carry no full stop.
+    found = [s for s in (text[lo:hi] for lo, hi in spans_of(text)) if s.endswith(('.', '!', '?'))]
+    asked = set(re.findall(r'\d+', question))
+    return next((s for s in found if set(re.findall(r'\d+', s)) - asked), found[0] if found else '')
+
+
+def brief(entries, answers):
+    """The 30-second view: one original sentence per turn, grouped by topic.
+
+    Nothing is rewritten, so no number or condition appears that the conversation did not say.
+    `answers` holds only the answers the learner may currently reuse.
+    """
+    groups = {}
+    topic = None
+    for e in entries:
+        correction = e['action'] == 'correct'
+        # "Không phải độ 2 mà là độ 3" belongs to the topic it corrects.
+        topic = topic if correction and topic else e['topic'] or topic
+        said = key_sentence(e['question'], answers.get(e['source_turn_id'])) if e['terminal_state'] == 'answered' else ''
+        asked = e['question'] or 'câu hỏi dài, xem trong lịch sử'
+        if said:
+            said += '' if e['assistant_verification'] == 'historically_corpus_supported' else ' (chưa kiểm chứng)'
+        elif e['terminal_state'] in ('needs_clarification', 'insufficient_evidence'):
+            said = 'Chưa trả lời được: ' + asked
+        else:
+            said = 'Bạn hỏi: ' + asked
+        groups.setdefault(topic or 'Nội dung khác', []).append(
+            {'turn': e['turn'], 'text': (f'Đính chính (bạn nói “{asked.rstrip(".")}”): ' if correction else '') + said})
+    return [{'title': title, 'points': points} for title, points in groups.items()]
 
 
 def build(sources, authorization, *, pending=None):
@@ -124,5 +164,6 @@ def page(conn, learner_id, session_id, *, after=0, limit=20, state_version=None,
     for source in sources:
         source['session_ordinal'] = positions[str(source['id'])]
     data = build(sources, auth, pending=state.pending_clarification)
+    data['brief'] = brief(data['entries'], {str(r['id']): r['answer'] for r in sources if authorized_answer(r, auth)})
     return {'summary': data, 'state_version': session['state_version'], 'memory_revision': revision,
             'total_visible_turns': len(rows), 'next_cursor': chosen[-1]['seq'] if len(remaining) > limit else None}

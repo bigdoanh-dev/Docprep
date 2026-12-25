@@ -7,6 +7,7 @@ export type SummaryEntry = {
 export type ConversationSummaryPage = {
   summary: {
     entries: SummaryEntry[];
+    brief?: { title: string; points: { turn: string; text: string }[] }[];
     topics: { title: string; source_turn_ids: string[] }[];
     corrections: { source_turn_id: string; question: string; topic: string | null }[];
     open_items: { source_turn_id: string; question: string; status: string }[];

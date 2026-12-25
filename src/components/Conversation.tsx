@@ -486,8 +486,10 @@ export function Conversation({
         {!summaryBusy && !summaryError && !summaryPage?.summary.entries.length && <p>Chưa có lượt hội thoại hợp lệ để tóm tắt.</p>}
         {summaryPage && <div className="stack">
           <p>Đang xem {summaryPage.summary.entries.length} trên {summaryPage.total_visible_turns} lượt được phép. {summaryPage.next_cursor !== null ? 'Còn nội dung ở trang tiếp theo.' : ''}</p>
-          {summaryPage.summary.topics.length > 0 && <p><strong>Chủ đề trong trang:</strong> {summaryPage.summary.topics.map(t => t.title).join('; ')}</p>}
+          {summaryPage.summary.brief?.map(group => <div key={group.title}><h3>{group.title}</h3><ul>{group.points.map(point => <li key={point.turn}>{point.text}</li>)}</ul></div>)}
           {summaryPage.summary.pending?.original_question && <p><strong>Yêu cầu đang làm rõ:</strong> {summaryPage.summary.pending.original_question}</p>}
+          {summaryPage.summary.entries.length > 0 && <details><summary>Xem chi tiết từng lượt</summary><div className="stack">
+          {summaryPage.summary.topics.length > 0 && <p><strong>Chủ đề trong trang:</strong> {summaryPage.summary.topics.map(t => t.title).join('; ')}</p>}
           {summaryPage.summary.corrections.length > 0 && <div><h3>Đính chính</h3><ul>{summaryPage.summary.corrections.map(c => <li key={c.source_turn_id}>{c.question}</li>)}</ul></div>}
           {summaryPage.summary.open_items.length > 0 && <div><h3>Nội dung chưa giải quyết trong trang</h3><ul>{summaryPage.summary.open_items.map(c => <li key={c.source_turn_id}>{c.question} — {c.status === 'needs_clarification' ? 'cần làm rõ' : 'chưa đủ bằng chứng'}</li>)}</ul></div>}
           {summaryPage.summary.entries.map(entry => <article key={entry.source_turn_id}>
@@ -499,6 +501,7 @@ export function Conversation({
             {entry.personalized_answer_omitted && <p>Đã ẩn câu trả lời cá nhân hóa không còn quyền sử dụng.</p>}
             {(entry.truncated || entry.assistant_truncated) && <p className="muted">Đã lược một phần. Xem lại lượt gốc trong lịch sử để có đầy đủ ngữ cảnh.</p>}
           </article>)}
+          </div></details>}
           {summaryPage.next_cursor !== null && <button className="btn" disabled={summaryBusy} onClick={() => void loadSummary(summaryPage)}>Xem trang tiếp</button>}
         </div>}
         <button className="btn" disabled={summaryBusy} onClick={() => void loadSummary()}>Tải lại từ đầu</button>
