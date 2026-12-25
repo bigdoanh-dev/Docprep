@@ -191,7 +191,7 @@ def test_original_renderer_uses_source_examples_longer_than_demo_limit():
 
 
 @pytest.mark.parametrize('failure', ['reference', 'number', 'missing', 'copied', 'coverage', 'partial'])
-def test_invalid_teaching_is_repaired_once_then_falls_back_without_weakening_checks(failure):
+def test_invalid_teaching_is_repaired_then_falls_back_without_weakening_checks(failure):
     policy = teaching.TeachingPolicy('sang-loc', 'Sàng lọc', 'B2', 'mock_exam', '')
     calls = []
     def ask(task, system, user):
@@ -207,7 +207,8 @@ def test_invalid_teaching_is_repaired_once_then_falls_back_without_weakening_che
         return {'verdicts': [{'i': i, 'verdict': 'partial' if failure == 'partial' else 'no' if failure == 'coverage' and i == indices[-1] else 'yes'} for i in indices]}
     result = teaching_render.render(ask, 'So sánh độ nhạy và độ đặc hiệu?', CLAIMS, [PASSAGE], policy)
     assert result.claims is None and result.failure
-    assert calls.count('render') == 2
+    # An unusable first draft is redrafted twice; a malformed patch ends the repairs at once.
+    assert calls.count('render') == (3 if failure == 'missing' else 2)
 
 
 def test_numeric_repair_identifies_the_section_number_and_incomplete_reference():
@@ -296,7 +297,7 @@ def test_omitted_example_cannot_hide_a_missing_requested_explanation():
         indices = [int(i) for i in re.findall(r'^Claim (\d+):', user, re.M)]
         return {'verdicts': [{'i': i, 'verdict': 'no' if i == indices[-1] else 'yes'} for i in indices]}
     result = teaching_render.render(ask, question, CLAIMS, [PASSAGE], policy)
-    assert result.claims is None and calls.count('render') == 2
+    assert result.claims is None and calls.count('render') == 3
 
 
 @pytest.mark.parametrize('overclaim', [
@@ -470,7 +471,7 @@ def test_original_pipeline_selects_test_B2_preserves_stage_A_and_keeps_checked_b
     base, adapted = prepared(), prepared(learner['id'])
     assert (base.system, base.user, base.passages) == (adapted.system, adapted.user, adapted.passages)
     assert adapted.policy.bloom == 'B2' and adapted.policy.profile_kind == 'mock_exam'
-    gateway = FakeGateway([birth_dose_json(conn), '{}', '{}'])
+    gateway = FakeGateway([birth_dose_json(conn), '{}', '{}', '{}'])
     outcome = next(v for k, v in generate(gateway, adapted) if k == 'done')
     assert outcome.state == 'answered' and outcome.adapted is False
     assert '24 giờ' in outcome.text and outcome.base_text == outcome.text

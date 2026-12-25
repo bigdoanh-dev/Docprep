@@ -302,7 +302,8 @@ def generate(gw: Gateway, prepared: Prepared) -> Iterator[Event]:
         by_id = {**by_id, **{p.id: p for p in prepared.policy.bridge}}   # a prerequisite bridge may be cited
         renderer = teaching_render.render if new_policy else adapt.render
         layout = renderer(lambda task, system, user: _ask_model(gw, task, system, user)[0],
-                              prepared.question, claims, passages, prepared.policy)
+                              prepared.question, claims, passages, prepared.policy,
+                              **({'remaining': getattr(gw, 'remaining_seconds', None)} if new_policy else {}))
         failure = layout.failure
         if layout.claims is not None and any(_PREDICTION.search(c.text) for c in layout.claims):
             failure = "prediction"

@@ -8,6 +8,7 @@ import pytest
 from app.chat import teaching, teaching_check, teaching_content, teaching_repair, teaching_render as tr
 from app.chat.pipeline import _ask_model
 from app.chat.retrieval import Passage
+from app.errors import ApiError
 from app.gateway import FakeGateway
 from tests.test_adaptive_teaching import fixture, PASSAGE, CLAIMS
 
@@ -300,3 +301,87 @@ def test_additional_explanation_sources_survive_even_when_not_cited_by_the_base(
 ])
 def test_negation_does_not_swallow_a_separate_positive_assertion(text,expected):
     assert tr._strengths(text)==expected
+
+
+def test_grades_named_in_the_question_are_not_missing_figures_but_every_real_number_still_is():
+    refs={'r2':{'passage_id':'v','quote':'Khuyến cáo thay đổi lối sống kết hợp dùng thuốc ngay trong mọi trường hợp.'}}
+    question='So sánh tăng huyết áp độ 1 và độ 2 theo hướng dẫn.'
+    def proof(text,q=question):
+        tr._proof({'section':'comparison','text':text,'evidence':[{'reference':'r2'}]},refs,None,q)
+    proof('Khác với độ 1, tăng huyết áp độ 2 cần dùng thuốc ngay.')
+    for text,missing in [('Tăng huyết áp độ 2 từ 160 mmHg cần dùng thuốc ngay.','160'),   # invented threshold
+                         ('Tăng huyết áp độ 3 cần dùng thuốc ngay.','3'),                 # grade nobody asked about
+                         ('Độ 2 dùng 2 thuốc ngay.','2'),                                 # same digit used as a dose
+                         ('Dùng thuốc nồng độ 2 mg ngay.','2'),('Pha ở nhiệt độ 2 rồi dùng ngay.','2'),
+                         ('Dùng thuốc độ 2,5 ngay.','2.5'),('Dùng độ 2 mg ngay.','2'),('Độ 1–2 dùng thuốc ngay.','1, 2')]:
+        with pytest.raises(ValueError,match='dùng số '+missing.replace('.','[.]')+' không'):proof(text)
+    with pytest.raises(ValueError,match='dùng số 2'):proof('Độ 2 cần dùng thuốc ngay.','Khi nào dùng thuốc ngay?')
+    with pytest.raises(ValueError,match='dùng số 2'):proof('Dùng thuốc nồng độ 2 ngay.','Dùng nồng độ 2 khi nào?')
+
+
+B2=teaching.TeachingPolicy('sang-loc','Sàng lọc','B2','learning','')
+
+
+@pytest.mark.parametrize('grade,shown',[('partial',True),('no',False)])
+def test_only_a_partial_pedagogy_grade_is_shown_and_only_after_a_repair_that_may_edit_the_answer(grade,shown):
+    repairs=[]
+    def ask(task,system,user):
+        if task=='render':
+            request=json.loads(user)
+            if 'repair_units' not in request:return fixture('B2')
+            repairs.append(set(request['repair_units']));lesson=fixture('B2')['lesson']
+            return {'patches':{k:lesson[k.split('.')[0]][int(k.split('.')[1])] for k in request['repair_units']}}
+        result=yes(user)
+        if 'Check type: teaching_requirements' in user:result['verdicts'][max(result['verdicts'],key=int)]=grade
+        return result
+    result=tr.render(ask,'So sánh hai chỉ số?',CLAIMS,[PASSAGE],B2)
+    assert (result.claims is not None)==shown and len(repairs)==(1 if shown else 2)
+    assert any(i.startswith('answer.') for i in repairs[0])
+    assert not shown or result.diagnostics[-1]['teaching']=='partial'
+
+
+def test_a_repair_that_breaks_a_verified_lesson_shows_that_lesson_not_the_broken_one():
+    def ask(task,system,user):
+        if task=='render':
+            request=json.loads(user)
+            if 'repair_units' not in request:return fixture('B2')
+            unit=fixture('B2')['lesson']['answer'][0]
+            return {'patches':{k:{**unit,'text':f'Ý bịa thêm ở phần {k} nói rằng cần đủ 95% số người bệnh trong mọi nhóm.'} for k in request['repair_units']}}
+        result=yes(user)
+        if 'Check type: teaching_requirements' in user:result['verdicts'][max(result['verdicts'],key=int)]='partial'
+        return result
+    result=tr.render(ask,'So sánh hai chỉ số?',CLAIMS,[PASSAGE],B2)
+    assert result.failure is None and '95%' not in ' '.join(c.text for c in result.claims)
+    assert '95' in result.diagnostics[-1]['repair_failure']
+
+
+def test_a_partial_source_grade_is_never_shown():
+    def ask(task,system,user):
+        if task=='render':return fixture('B2')
+        result=yes(user)
+        if 'Check type:' not in user:result['verdicts']['0']='partial'
+        return result
+    assert tr.render(ask,'So sánh hai chỉ số?',CLAIMS,[PASSAGE],B2).claims is None
+
+
+@pytest.mark.parametrize('text,expected',[
+    ('Điểm khác nhau lớn nhất là cách xử trí.','Điểm khác nhau đáng chú ý là cách xử trí.'),
+    ('Khác biệt quan trọng nhất là thuốc.','Khác biệt đáng chú ý là thuốc.'),
+    ('Đây không phải điểm khác nhau lớn nhất.','Đây không phải điểm khác nhau lớn nhất.'),
+    ('Nguy cơ cao nhất ở độ 2.','Nguy cơ cao nhất ở độ 2.'),       # a medical ranking still fails the check
+])
+def test_only_a_rhetorical_ranking_of_differences_is_softened(text,expected):
+    assert tr._soften(text)==expected
+
+
+def test_exhausted_turn_budget_or_time_falls_back_to_the_base_instead_of_losing_the_turn():
+    def ask(code):
+        def inner(task,system,user):
+            if task=='render':return {}
+            raise AssertionError
+        def spent(*_):raise ApiError(409,code,'x')
+        return spent if code else inner
+    assert tr.render(ask('turn_budget_exhausted'),'So sánh?',CLAIMS,[PASSAGE],B2).failure=='turn_budget'
+    with pytest.raises(ApiError):tr.render(ask('ai_cancelled'),'So sánh?',CLAIMS,[PASSAGE],B2)
+    late=tr.render(ask(None),'So sánh?',CLAIMS,[PASSAGE],B2,remaining=lambda:-1)
+    assert late.claims is None and late.diagnostics[-1]['code']=='repair_time'

@@ -1,18 +1,24 @@
 """Grounded B1–B5 rendering: references, assertion strength, coverage and teaching quality.
 
 An unverifiable optional example is removed as a whole. Mandatory teaching must
-still pass every check. One repair is allowed before falling back to the base.
+still pass every source check. Two repairs are allowed before falling back to the base.
+A lesson whose only flaw is a 'partial' pedagogy grade gets one repair, then is shown;
+if that repair breaks it, the version that passed every source check is shown.
 """
 import json
 import re
+import time
 from copy import deepcopy
 
 from app.chat.adapt import Layout
 from app.chat.postcheck import Claim, numbers_in
+from app.errors import ApiError
 from app.gateway import GatewayError, ModelUnavailable
 from app.text import unaccent
 from app.chat import teaching_check, teaching_content
+from app.chat.numeric_guard import UNIT
 
+REPAIRS = 2
 TITLES = {"answer": "Trả lời trực tiếp", "explain": "Giải thích ý nghĩa", "example": "Minh họa từ tài liệu",
           "terms": "Giải nghĩa thuật ngữ được hỏi",
           "takeaway": "Điều cần nhớ", "procedure": "Cách thực hiện", "interpretation": "Diễn giải kết quả",
@@ -75,6 +81,15 @@ def _strengths(text):
                     continue
             found.add(name)
     return found
+
+
+_CONTRAST = re.compile(r'\b(điểm khác(?: nhau| biệt)?|khác (?:nhau|biệt)) (?:lớn|quan trọng|nhiều) nhất\b', re.I)
+
+
+def _soften(text):
+    """'Điểm khác nhau lớn nhất' ranks differences the source never ranked; a negated ranking is left alone."""
+    return _CONTRAST.sub(lambda m: m[0] if re.search(r'\b(?:không|chưa)\b[^,.;!?]*$', text[:m.start()], re.I)
+                         else m[1] + ' đáng chú ý', text)
 
 
 def task(question):
@@ -158,6 +173,24 @@ def output_schema(context):
     return obj({'lesson' if foundation else 'sentences': obj(sections)})
 
 
+def _layout(data, required, foundation, most=None):
+    """Undo JSON slips that change no content: sections without their root key, a lone idea without its list, no example.
+    Then keep at most `most` explanation ideas."""
+    root = 'lesson' if foundation else 'sentences'
+    if isinstance(data, dict) and root not in data and set(data) | {'example'} == set(required) | {'example'}:
+        data = {root: data}
+    sections = data.get(root) if isinstance(data, dict) else None
+    if isinstance(sections, dict):
+        for name, value in sections.items():
+            if name not in ('terms', 'example') and isinstance(value, dict) and set(value) == {'evidence', 'text'}:
+                sections[name] = [value]
+        if 'example' in required:
+            sections.setdefault('example', [])
+        if most and isinstance(sections.get('explain'), list):
+            sections['explain'] = sections['explain'][:most]
+    return data
+
+
 def _units(data, required, foundation, beginner, example, terms=None):
     raw = data.get("lesson" if foundation else "sentences") if isinstance(data, dict) else None
     if not isinstance(raw, dict) or set(raw) != set(required):
@@ -237,7 +270,8 @@ def _checked(ask, blocks, system, kind, diagnostics):
             verdicts = teaching_check.decode(ask('check', instruction, user), len(blocks))
             if diagnostics is not None:
                 diagnostics.append({'stage': 'check', 'attempt': attempt + 1, 'code': 'checked',
-                                    'kind': kind, 'count': len(blocks), 'rejected': [i for i, v in enumerate(verdicts) if v != 'yes']})
+                                    'kind': kind, 'count': len(blocks), 'rejected': [i for i, v in enumerate(verdicts) if v != 'yes'],
+                                    'partial': [i for i, v in enumerate(verdicts) if v == 'partial']})
             return [v == 'yes' for v in verdicts]
         except teaching_check.CheckFormatError as exc:
             failure = exc
@@ -260,7 +294,12 @@ def _entailed(ask, items, review=None, diagnostics=None):
     return verdicts
 
 
-def _proof(unit, refs, example):
+# "độ 1" names a disease grade; "nồng độ 2 mg", "nhiệt độ 38", "độ 2,5" and "độ 1–2" stay numbers.
+_GRADE = re.compile(r'(?<!\w)(?<!nồng )(?<!nhiệt )(?<!tốc )(?<!mật )(?<!cường )độ\s+([1-5])'
+                    r'(?!\w|[.,/]\d|\s*[-–—]\s*\d|\s*' + UNIT + ')', re.I)
+
+
+def _proof(unit, refs, example, question=''):
     evidence = unit.get('evidence')
     if not isinstance(evidence, list) or not evidence or any(
             not isinstance(e, dict) or e.get('reference') not in refs for e in evidence):
@@ -274,12 +313,17 @@ def _proof(unit, refs, example):
         raise ValueError('Ví dụ chỉ dùng trích đoạn thuộc đúng ví dụ nguồn.')
     unit['source'] = '\n'.join(p['quote'] for p in proofs)
     unit['passage_ids'] = list(dict.fromkeys(p['passage_id'] for p in proofs))
+    if _strengths(unit['text']) - _strengths(unit['source']):
+        unit['text'] = _soften(unit['text'])
     errors = []
     leaked = re.findall(r'\b(?:' + known + r')\b', unit['text'])
     if leaked:
         errors.append('Phần ' + unit['section'] + ' chứa mã tham chiếu nội bộ trong lời văn. Chỉ đặt mã trong evidence; giảng trực tiếp cho người học, không kể quá trình kiểm tra hoặc sửa trích dẫn.')
     # Leaked IDs are rejected above, rather than misreported as clinical data.
     numerical_text = re.sub(r'\b(?:' + known + r')\b', '', unit['text'])
+    # A grade the learner asked about is a name, not a figure; the source check still judges its claims.
+    asked = set(_GRADE.findall(question))
+    numerical_text = _GRADE.sub(lambda m: '' if m[1] in asked else m[0], numerical_text)
     missing_numbers = numbers_in(numerical_text) - numbers_in(unit['source'])
     if missing_numbers:
         errors.append('Phần ' + unit['section'] + ' chọn ' +
@@ -296,19 +340,23 @@ def _proof(unit, refs, example):
 
 
 def _guide(required, foundation, beginner, example):
+    shape = ('Khuôn JSON: {"' + ('lesson' if foundation else 'sentences') + '":{' + ','.join(
+        f'"{s}":' + ('{...}' if s == 'terms' else '[]' if s == 'example' else '[Ý]') for s in required) + '}}. Mỗi phần là MẢNG kể cả khi chỉ có một ý. ')
     if foundation:
-        return ("lesson chứa answer (đủ ý gốc), explain (" + ('ít nhất hai ý' if beginner else 'các ý cần thiết để làm rõ ý nghĩa hoặc lý do') + "), example, takeaway (một ý). "
+        return (shape + "lesson chứa answer (đủ ý gốc), explain (" + ('ít nhất hai ý' if beginner else 'các ý cần thiết để làm rõ ý nghĩa hoặc lý do') + "), example, takeaway (một ý). "
                 "explain giải nghĩa bằng lời, không chép định nghĩa. " +
                 ("example là [] hoặc object " + ('given/calculation/meaning' if beginner else 'illustration/meaning') + ", mỗi khóa một ý; chỉ dùng ví dụ nguồn: " + example if example else "example phải là []."))
-    return ("sentences là object, mỗi khóa là mảng các ý cần thiết để trả lời đầy đủ: " + ', '.join(required) +
+    return (shape + "sentences là object, mỗi khóa là mảng các ý cần thiết để trả lời đầy đủ: " + ', '.join(required) +
             ". comparison đối chiếu cùng cơ sở và giải thích khác biệt; relationship giải thích quan hệ; procedure nêu cách làm và lý do; interpretation đọc kết quả; criterion nêu tiêu chí và căn cứ; judgement nối kết luận với tiêu chí và điều kiện.")
 
 
-def render(ask, question, claims, passages, policy):
+def render(ask, question, claims, passages, policy, remaining=None):
     from app.chat.compose import budget, estimate_tokens
     from app.chat import teaching_repair
     diagnostics, omitted = [], set()
     required, foundation, beginner = contract(policy, question)
+    # A remembered wish for short answers keeps the sections of the level and caps the explanation ideas.
+    most = 2 if 'concise' in policy.memory_hints else None
     base, supporting = teaching_content.sources(passages, claims, policy)
     # Retain explanation sources from the same authorized topic. Trim only
     # supporting material to the existing prompt budget, never a base claim.
@@ -317,11 +365,14 @@ def render(ask, question, claims, passages, policy):
         refs = references(selected_passages)
         example = next((m.group() for p in selected_passages if (m := re.search(r"Ví dụ(?:\s|:).*?(?:[.!?](?=\s+[A-ZÀ-Ỹ]|$)|$)", p.text, re.S))), None) if foundation else None
         guide = _guide(required, foundation, beginner, example)
+        if most:
+            guide += f'\nNgười học muốn câu trả lời ngắn: explain tối đa {most} ý; mỗi ý giải thích và takeaway là một câu, tối đa 30 từ.'
         content = teaching_content.packet(question, claims, refs)
         terms = {r['id']: r['focus'] for r in content['question_requirements'] if r.get('focus')}
         if terms:
             guide += '\nterms là OBJECT, mỗi ID yêu cầu có một ý giải nghĩa riêng theo teaching_contract.terms. Nêu rõ hiện tượng nghĩa là gì, đang xét ai và kết quả thực tế nào; không chỉ dịch tên hoặc nói một chỉ số cao làm giảm hiện tượng. Không dùng cùng một lời giải nghĩa cho hai thuật ngữ. Chỉ dùng nguồn; thiếu căn cứ phải nêu giới hạn trong đúng ô.'
         payload = {'question': question, 'verified_claims': [c.text for c in claims], 'references': refs,
+                   'documents': {p.id: p.document_title for p in selected_passages},
                    'content_packet': content, 'teaching_contract': {'required': required, 'foundation': foundation,
                                                                   'beginner': beginner, 'example': bool(example), 'terms': terms}}
         system = SYSTEM + '\n' + policy.instruction() + '\n' + guide
@@ -334,9 +385,23 @@ def render(ask, question, claims, passages, policy):
                         'base_claims': len(claims), 'supporting_passages': len(supporting)})
     data, failure, repair_targets, repair_feedback = None, 'malformed', {}, {}
     accepted = {}  # Only reuse verification for exactly the same text and sources in this render.
+    partial = None  # (claims, omitted sections) of a lesson that failed nothing but a 'partial' pedagogy grade.
 
     def finish(reason, output=None):
-        return Layout(output, reason, omitted_sections=tuple(sorted(omitted)), diagnostics=tuple(diagnostics))
+        sections = omitted
+        if output is None and partial:
+            diagnostics.append({'stage': 'complete', 'code': 'accepted', 'teaching': 'partial', 'repair_failure': reason})
+            (output, sections), reason = partial, None
+        return Layout(output, reason, omitted_sections=tuple(sorted(sections)), diagnostics=tuple(diagnostics))
+
+    def lesson(items):
+        out, previous = [], None
+        for unit in items:
+            section = unit['section']
+            title = ('Hiểu đơn giản' if beginner else 'Ý chính') if foundation and section == 'answer' else 'Giải thích từng ý' if beginner and section == 'explain' else TITLES[section]
+            out.append(Claim((title + '\n\n' if section != previous else '') + unit['text'], unit['passage_ids']))
+            previous = section
+        return out
 
     def displayed(items):
         parts, previous = [], None
@@ -360,7 +425,32 @@ def render(ask, question, claims, passages, policy):
                 'teaching_quality_failed': not flags[-1],
                 'coverage_instruction': 'Ưu tiên giải quyết từng yêu cầu chưa đạt. Với focus, phải diễn giải nghĩa của chính thuật ngữ đó, không chỉ nhắc tên hoặc nói chỉ số cao làm giảm hiện tượng. Chỉ dùng nguồn; thiếu căn cứ phải nêu rõ giới hạn.'}
 
-    for attempt in range(2):
+    def cited(unit):
+        """With the document's name, so that naming the guideline is not judged as an unsupported fact."""
+        names = dict.fromkeys(p.document_title for p in selected_passages if p.id in unit['passage_ids'])
+        return unit['text'], 'Document: ' + '; '.join(names) + '\n' + unit['source']
+
+    def uncovered(flags):
+        """The answer units, when a base claim got lost: repair them together with the other errors, not after."""
+        return set() if all(flags[:len(claims)]) else {u['_id'] for u in units if u['section'] == 'answer'}
+
+    def droppable(ids):
+        """No repair left: leave out unsupported extra explanation. Structure and base coverage are still checked after."""
+        if not ids or any(i.split('.')[0] not in ('explain', 'comparison', 'relationship') for i in ids):
+            return False
+        diagnostics.extend({'stage': 'complete', 'code': 'unit_dropped', 'unit': i} for i in sorted(ids))
+        return True
+
+    def only_partial():
+        graded = next(d for d in reversed(diagnostics) if d.get('kind') == 'teaching' and d['code'] == 'checked')
+        return graded['count'] - 1 in graded['partial']
+
+    started = time.monotonic()
+    for attempt in range(REPAIRS + 1):
+        # Running out of turn time would lose the verified base answer, so skip a last repair that may not fit.
+        if attempt > 1 and remaining and remaining() < 1.5 * (time.monotonic() - started) / attempt:
+            diagnostics.append({'stage': 'repair', 'attempt': attempt + 1, 'code': 'repair_time'})
+            return finish(failure)
         request = deepcopy(payload)
         if data is not None:
             # Keep the draft on the server. Repeating the entire rejected text
@@ -374,7 +464,7 @@ def render(ask, question, claims, passages, policy):
             request['repair_units'] = {key: {field: target[field] for field in ('section', 'validation_error')}
                                        for key, target in repair_targets.items()}
         call_system = system + ('\nChỉ xuất {"patches":{ID:{"evidence":[{"reference":"r0"}],"text":"..."}}}; trả đúng các ID repair_units, không viết lại phần khác.'
-                                if repair_targets else '\nMỗi ý tập trung một việc; giải nghĩa bằng lời; không ép ngắn làm thiếu ý.')
+                                if repair_targets else '\nMỗi ý tập trung một việc; giải nghĩa bằng lời' + ('.' if most else '; không ép ngắn làm thiếu ý.'))
         if estimate_tokens(call_system + json.dumps(request, ensure_ascii=False)) > budget():
             return finish('prompt_budget')
         units, problems = [], {}
@@ -387,7 +477,7 @@ def render(ask, question, claims, passages, policy):
                     diagnostics.append({'stage': 'repair', 'attempt': attempt + 1, 'code': 'repair_format'})
                     return finish(failure)
             else:
-                data = deepcopy(response)
+                data = _layout(deepcopy(response), required, foundation, most)
             diagnostics.append({'stage': 'render', 'attempt': attempt + 1, 'code': 'unit_patch' if repair_targets else 'draft',
                                 'units': list(repair_targets)})
             repair_targets = {}
@@ -398,14 +488,16 @@ def render(ask, question, claims, passages, policy):
             units = _units(candidate, required, foundation, beginner, example, terms)
             for unit in units:
                 try:
-                    _proof(unit, refs, example)
+                    _proof(unit, refs, example, question)
                 except ValueError as exc:
                     problems[unit['_id']] = str(exc)
                     codes = [code for marker, code in [('dùng số', 'source_number'), ('khẳng định', 'assertion_strength'), ('mã tham chiếu nội bộ', 'reference_leak')] if marker in str(exc)]
                     for code in codes or ['source_reference']:
                         diagnostics.append({'stage': 'proof', 'attempt': attempt + 1, 'code': code, 'unit': unit['_id']})
+            if attempt == REPAIRS and droppable(problems):
+                units, problems = [u for u in units if u['_id'] not in problems], {}
             if problems:
-                if attempt == 1:
+                if attempt == REPAIRS:
                     return finish(next(iter(problems.values())))
                 # A numerical/reference error must not hide independent meaning
                 # errors until the only repair has already been spent. Check the
@@ -413,7 +505,7 @@ def render(ask, question, claims, passages, policy):
                 _structure(units, required, foundation, beginner, example)
                 draft = '\n'.join(u['text'] for u in units)
                 valid = [u for u in units if u['_id'] not in problems and accepted.get(u['_id']) != (u['text'], u['source'])]
-                checks = _entailed(ask, [(u['text'], u['source']) for u in valid] + [(c.text, draft) for c in claims], review(units), diagnostics)
+                checks = _entailed(ask, [cited(u) for u in valid] + [(c.text, draft) for c in claims], review(units), diagnostics)
                 for unit, ok in zip(valid, checks):
                     if ok:
                         accepted[unit['_id']] = (unit['text'], unit['source'])
@@ -422,14 +514,14 @@ def render(ask, question, claims, passages, policy):
                         diagnostics.append({'stage': 'meaning', 'attempt': attempt + 1, 'code': 'unit_not_entailed', 'unit': unit['_id']})
                 repair_feedback = coverage_feedback(checks, len(valid))
                 failure = next(iter(problems.values()))
-                repair_targets = teaching_repair.targets(units, problems, problems)
+                repair_targets = teaching_repair.targets(units, {*problems, *uncovered(checks[len(valid):])}, {'*': 'Thiếu ý nền.', **problems})
                 continue
             _structure(units, required, foundation, beginner, example)
             if isinstance(root, dict) and 'example' not in omitted and data['lesson'].get('example') != []:
                 try:
                     examples = [u for u in _units(data, required, foundation, beginner, example, terms) if u['section'] == 'example']
                     for unit in examples:
-                        _proof(unit, refs, example)
+                        _proof(unit, refs, example, question)
                     _structure([*units, *examples], required, foundation, beginner, example)
                     index = next(i for i, u in enumerate(units) if u['section'] == 'takeaway')
                     units[index:index] = examples
@@ -443,7 +535,7 @@ def render(ask, question, claims, passages, policy):
                 repair_targets = teaching_repair.targets(units, {u['_id'] for u in units if u['section'] == 'answer'}, {'*': failure})
                 continue
             unknown = [u for u in units if accepted.get(u['_id']) != (u['text'], u['source'])]
-            checks = _entailed(ask, [(u['text'], u['source']) for u in unknown] + [(c.text, rewritten) for c in claims], review(units), diagnostics)
+            checks = _entailed(ask, [cited(u) for u in unknown] + [(c.text, rewritten) for c in claims], review(units), diagnostics)
             rejected = []
             for unit, ok in zip(unknown, checks):
                 if ok:
@@ -455,10 +547,12 @@ def render(ask, question, claims, passages, policy):
             if any(u['section'] == 'example' for u in rejected):
                 units = [u for u in units if u['section'] != 'example']
                 omitted.add('example')
+            if attempt == REPAIRS and droppable(mandatory_bad):
+                units, mandatory_bad = [u for u in units if u['_id'] not in mandatory_bad], set()
             if mandatory_bad:
                 failure = 'Ý giảng chưa được nguồn hỗ trợ; chưa giữ đủ nghĩa mọi ý nền sau kiểm nguồn.'
                 repair_feedback = coverage_feedback(checks, len(unknown))
-                repair_targets = teaching_repair.targets(units, mandatory_bad, {'*': failure})
+                repair_targets = teaching_repair.targets(units, mandatory_bad | uncovered(checks[len(unknown):]), {'*': failure})
                 continue
             _structure(units, required, foundation, beginner, example)
             final = '\n'.join(u['text'] for u in units)
@@ -473,18 +567,14 @@ def render(ask, question, claims, passages, policy):
                 bad_ids = {f"terms.{r['id']}" for r in missing if r.get('focus')}
                 if any(not r.get('focus') for r in missing):
                     bad_ids |= {u['_id'] for u in units if u['section'] not in ('answer', 'example', 'terms')}
-            elif not coverage[-1]:
+            elif not coverage[-1] and not (attempt and only_partial()):
+                if only_partial():
+                    partial = lesson(units), set(omitted)
                 failure, code = 'Bản giảng chưa giải thích đủ yêu cầu câu hỏi hoặc chưa thực hiện đúng khung giảng.', 'teaching_quality'
-                bad_ids = {u['_id'] for u in units if u['section'] not in ('answer', 'example')}
+                bad_ids = {u['_id'] for u in units if u['section'] != 'example'}
             else:
-                out, previous = [], None
-                for unit in units:
-                    section = unit['section']
-                    title = ('Hiểu đơn giản' if beginner else 'Ý chính') if foundation and section == 'answer' else 'Giải thích từng ý' if beginner and section == 'explain' else TITLES[section]
-                    out.append(Claim((title + '\n\n' if section != previous else '') + unit['text'], unit['passage_ids']))
-                    previous = section
-                diagnostics.append({'stage': 'complete', 'code': 'accepted'})
-                return finish(None, out)
+                diagnostics.append({'stage': 'complete', 'code': 'accepted', 'teaching': 'yes' if coverage[-1] else 'partial'})
+                return finish(None, lesson(units))
             diagnostics.append({'stage': 'coverage', 'attempt': attempt + 1, 'code': code})
             repair_feedback = coverage_feedback(coverage)
             repair_targets = teaching_repair.targets(units, bad_ids, {'*': failure})
@@ -492,6 +582,10 @@ def render(ask, question, claims, passages, policy):
             return finish('checker_format')
         except (GatewayError, ModelUnavailable):
             return finish('model_error')
+        except ApiError as exc:
+            if exc.code != 'turn_budget_exhausted':
+                raise
+            return finish('turn_budget')
         except (ValueError, TypeError, KeyError) as exc:
             failure = str(exc)
             diagnostics.append({'stage': 'structure', 'attempt': attempt + 1, 'code': 'structure_invalid'})
