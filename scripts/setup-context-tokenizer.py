@@ -21,7 +21,8 @@ if args.from_environment:
     if not enabled or values.get('PHASE_MODEL_PROVIDER','disabled') in ('disabled','scripted'):
         print('Context tokenizer: AI or Memory disabled; no download required.')
         raise SystemExit(0)
-    args.model=values.get('YHDP_LLM_MODEL','')
+    # Hosted dev/test generators are counted with Qwen 3.5 (context_pack.tokenizer).
+    args.model='qwen3.5:9b' if values.get('PHASE_MODEL_PROVIDER') in ('anthropic','google') else values.get('YHDP_LLM_MODEL','')
 manifests=[json.loads(path.read_text()) for path in sorted((root/'backend/config').glob('context-tokenizer*.json'))]
 manifest=next((m for m in manifests if args.model in m['models']),None)
 if manifest is None:

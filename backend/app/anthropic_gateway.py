@@ -88,7 +88,7 @@ class HostedGateway(OllamaGateway):
             raise GatewayError('model_role_not_configured')
         validate_prompt(system, messages)
         from app.chat.production import output_reserve
-        output_limit=output_reserve(self)
+        output_limit=output_reserve(self,task)
         if task=='aspect_rerank':
             from app.chat.evidence_policy import config
             output_limit=min(output_limit,config()['output_tokens'])

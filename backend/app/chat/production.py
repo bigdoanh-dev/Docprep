@@ -21,7 +21,7 @@ STAGES=frozenset(('context','router','retrieval','reranking','verification','gen
 
 def config():
     c=settings()['production_controls']
-    for k in ('max_model_calls','max_input_units','max_output_tokens','default_output_tokens','model_timeout_s','commit_reserve_s','circuit_failures','circuit_cooldown_s','trace_retention_days'):
+    for k in ('max_model_calls','max_input_units','max_output_tokens','default_output_tokens','render_output_tokens','model_timeout_s','commit_reserve_s','circuit_failures','circuit_cooldown_s','trace_retention_days'):
         if not isinstance(c[k],(int,float)) or isinstance(c[k],bool) or not math.isfinite(c[k]) or c[k]<=0:raise RuntimeError('invalid_production_controls')
     if not 0<=c['trace_sample_rate']<=1:raise RuntimeError('invalid_trace_sampling')
     return c
@@ -34,13 +34,16 @@ def input_units(method,args):
     return len(raw)+512
 
 
-def output_reserve(gateway):
-    return min(config()['default_output_tokens'],getattr(getattr(gateway,'hosted',None),'max_tokens',config()['default_output_tokens']))
+def output_reserve(gateway,task=None):
+    # Only hosted models get the longer render limit: it covers their thinking tokens too.
+    hosted=getattr(gateway,'hosted',None)
+    limit=config()['render_output_tokens' if hosted and task in ('render','answer') else 'default_output_tokens']
+    return min(limit,getattr(hosted,'max_tokens',limit))
 
 
 def reserve(conn,turn,method,args,gateway):
     if turn['kind']=='index':return 0,0
-    c=config();u=input_units(method,args);out=output_reserve(gateway) if method=='complete' else 0
+    c=config();u=input_units(method,args);out=output_reserve(gateway,args[0]) if method=='complete' else 0
     row=conn.execute('select count(*) n,coalesce(sum(greatest(input_reserved,coalesce(tokens_in,0))),0) i,coalesce(sum(greatest(output_reserved,coalesce(tokens_out,0))),0) o from ai_model_call where turn_id=%s',(turn['id'],)).fetchone()
     if row['n']>=c['max_model_calls'] or row['i']+u>c['max_input_units'] or row['o']+out>c['max_output_tokens']:
         raise ApiError(409,'turn_budget_exhausted','Lượt AI đã hết ngân sách xử lý.')

@@ -49,7 +49,7 @@ def test_answer_goes_to_gemma_as_json_with_the_key_in_a_header():
     body = json.loads(request.content)
     assert body['systemInstruction'] == {'parts': [{'text': 'system'}]}
     assert body['contents'] == [{'role': 'user', 'parts': [{'text': 'question'}]}]
-    assert body['generationConfig'] == {'responseMimeType': 'application/json', 'maxOutputTokens': 2048}
+    assert body['generationConfig'] == {'responseMimeType': 'application/json', 'maxOutputTokens': 3072}
 
 
 def test_bad_prompt_structure_and_unknown_roles_never_reach_the_api():

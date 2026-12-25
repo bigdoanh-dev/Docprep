@@ -149,6 +149,7 @@ production_controls:
   max_input_units: 262144
   max_output_tokens: 49152
   default_output_tokens: 3072
+  render_output_tokens: 4096   # lessons and answers, hosted models only; at 3072 Haiku cut some off
   model_timeout_s: 120
   commit_reserve_s: 5
   circuit_failures: 3

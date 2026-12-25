@@ -4,7 +4,7 @@ from psycopg.types.json import Jsonb
 import json
 import os
 import psycopg
-from app.config import settings, BACKEND_DIR
+from app.config import app_env, settings, BACKEND_DIR
 from app.errors import ApiError
 from app.privacy import clean
 from app.repo import dialogue, long_term
@@ -35,6 +35,10 @@ def enabled():
 
 def tokenizer(model=None):
     model = model or config()['model']
+    if app_env() in ('dev', 'test') and model.startswith(('claude-', 'gemini-', 'gemma-')):
+        # shortcut: hosted models publish no tokenizer, so Qwen 3.5 counts approximate theirs;
+        # use the provider's count_tokens API before relying on these budgets outside dev/test.
+        model = 'qwen3.5:9b'
     # Model-specific assets; a Qwen 2.5 tokenizer must never count Qwen 3.5 prompts.
     family = 'qwen3.5-9b' if model in ('qwen3.5:9b', 'qwen3.5:9b-q4_K_M') else 'qwen2.5-3b'
     directory = os.environ.get('CONTEXT_TOKENIZER_PATH') or str(BACKEND_DIR.parent/'.local/tokenizers'/family)
