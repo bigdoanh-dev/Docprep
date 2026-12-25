@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "demo-profile-view-v1",
+  "learningProfile": {
+    "profileKind": "learning",
+    "asOf": "2026-12-24",
+    "profileVersion": "uat-b1",
+    "topics": [
+      {
+        "topicId": "CI-39",
+        "topicLabel": "Tăng huyết áp",
+        "estimatedBloomLevel": "B1",
+        "status": "estimated_demo"
+      }
+    ]
+  },
+  "mockExamProfile": {
+    "profileKind": "mock_exam",
+    "asOf": "2026-12-24",
+    "profileVersion": "uat-b1",
+    "topics": [
+      {
+        "topicId": "CI-39",
+        "topicLabel": "Tăng huyết áp",
+        "estimatedBloomLevel": "B1",
+        "status": "estimated_demo"
+      }
+    ]
+  }
+}
