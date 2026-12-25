@@ -74,6 +74,16 @@ def test_list_topics_is_literal_bounded_and_zero_model_calls(memory):
     assert 'Dengue là gì?' in d.text and 'Tăng huyết áp là gì?' in d.text
 
 
+def test_a_new_question_after_the_colon_does_not_hide_the_named_topic(memory):
+    """TC-03: "Tiếp tục … về X ở phiên trước: <câu hỏi mới>" failed because the new question's words were never in Memory."""
+    grant(memory)
+    complete(memory,'Tăng huyết áp ở người từ 65 tuổi trở lên có mục tiêu bao nhiêu?');drain(memory)
+    b=session(memory)
+    ask=lambda subject:pack(b,f'Tiếp tục nội dung tôi đã hỏi về {subject} ở phiên trước: nhóm tuổi đó có biến chứng gì?').data['cross_session_reference']['status']
+    assert ask('tăng huyết áp')=='resolved'
+    assert ask('Dengue')==ask('tăng huyết áp và Dengue')=='not_found'
+
+
 def test_ambiguous_previous_session_and_time_reference(memory):
     grant(memory);a=complete(memory,'Dengue là gì?')
     complete(memory,'Tăng huyết áp là gì?');drain(memory)

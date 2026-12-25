@@ -90,7 +90,7 @@ def route(question,pack,tok,gateway):
                 {'calls':0,'backend_path':'cross_session_empty_history','prompt_version':prompt_version()})
         if cross['status'] not in ('resolved','list'):
             return Decision(None,'needs_clarification',
-                'Bạn vui lòng nêu chủ đề hoặc thời điểm của cuộc hội thoại cần tìm. Memory liên phiên cần quyền cá nhân hóa hiện hành.',
+                'Mình chưa xác định được nội dung cũ bạn đang nhắc tới. Bạn nêu rõ chủ đề (ví dụ: tăng huyết áp) hoặc ngày đã hỏi nhé.',
                 {'calls':0,'gate':'cross_session_'+cross['status'],'prompt_version':prompt_version(),
                  'cross_session_pending':{'question':question,'topics':cross.get('topics',[])}})
         if cross['status']=='list':
@@ -192,6 +192,7 @@ def route(question,pack,tok,gateway):
             if exc.code in ('route_privacy_blocked','route_reference_forbidden','route_safety_blocked'):raise
             validation_failures.append(exc.code)
             detail={'route_history_reference_required':'recall_history requires a referenced visible turn. With empty history, an explicit standalone medical question has intent=knowledge; do not invent turn IDs.',
+                    'route_entity_unsupported':'Copy each entity name verbatim from the question or a referenced turn. For "X độ 1 và độ 2" the names are "X độ 1" and "độ 2"; write the full name only in resolved_question and search queries.',
                     'route_entity_missing':'Use literal subject names, excluding generic source framing such as "Theo giáo trình," or a transition prefix. Keep every explicitly named subject.',
                     'route_condition_missing':'Keep ALL unquoted qualifiers, including khi/đối với/ngoại trừ/trong trường hợp, negations and values, in resolved_question and at least one search query. Never drop a population or exception.',
                     'route_retrieval_required':'Only a pure supported formatting operation may reuse an answer without retrieval. Explanation, analysis or simpler teaching needs a knowledge/follow_up plan with retrieval and preserved instructions.',

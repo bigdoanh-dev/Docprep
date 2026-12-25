@@ -67,7 +67,7 @@ def named(question):
     # Generic retrieval framing is not part of an explicitly named subject.
     # Only the extraction surface changes; the original request still carries
     # its source requirement, conditions and negations through plan validation.
-    source=re.search(r'\s+(?:dựa trên|theo)\s+(?:nguồn(?: tài liệu)?|tài liệu)\s+(?:trong|của)\s+thư viện[.!?]*$',q,re.I)
+    source=re.search(r'\s+(?:(?:dựa trên|theo)\s+(?:nguồn(?: tài liệu)?|tài liệu)\s+(?:trong|của)\s+thư viện|theo\s+(?:khuyến cáo|hướng dẫn(?:\s+của\s+bộ\s+y\s+tế)?|tài liệu|giáo trình(?:\s+hiện\s+hành)?))[.!?]*$',q,re.I)
     if source and not any(a<=source.start()+1<b for a,b in (m.span() for m in re.finditer(r'[“\"][^”\"]+[”\"]',q))):
         q=q[:source.start()].rstrip(' ,;:')
     conversation_reference=bool(re.search(r'(?:cuộc (?:hội thoại|trò chuyện)|phiên)\s+(?:trước|cũ)',q,re.I))

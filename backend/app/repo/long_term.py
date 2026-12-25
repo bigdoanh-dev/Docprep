@@ -38,7 +38,7 @@ def _query(question, glossary):
     from app.chat.normalise import normalise
     from app.chat.conversation_request import clauses
     subject,_=clauses(question)
-    stop=set(unaccent('giải thích tiếp thêm bệnh tôi mình em đã hỏi về hôm qua kia quay lại chủ đề ở cuộc hội thoại trước cũ phiên nội dung trao đổi thảo luận đó phần hãy bạn giúp với muốn tìm hiểu là gì như thế nào').split())
+    stop=set(unaccent('giải thích tiếp tục thêm bệnh tôi mình em đã hỏi về hôm qua kia quay lại chủ đề ở cuộc hội thoại trò chuyện trước cũ phiên session nội dung trao đổi thảo luận đó phần hãy bạn giúp với muốn tìm hiểu là gì như thế nào').split())
     parsed=normalise(subject,[g for g in glossary if not g.get('ambiguous')])
     loose={unaccent(w) for w in parsed.loose if unaccent(w) not in stop and len(w)>1}
     concepts=[list(dict.fromkeys(unaccent(norm(form)) for form in group)) for group in parsed.concepts]
@@ -232,7 +232,10 @@ def search(conn, learner_id, session, auth, question, *, now=None):
         rows=[r for r in rows if str(r['source_turn_id'])==wanted]
         listing=False;terms=set()
     if not listing and not exact_previous and (terms or concepts):
-        rows=[r for r in rows if _match(r,terms,concepts)]
+        # "Tiếp tục … về X ở phiên trước: <câu hỏi mới>": the new question may use words the old turn never had.
+        head=question.partition(':')[0]
+        framed=_query(head,glossary(conn)) if head!=question and requested(head) else (set(),[])
+        rows=[r for r in rows if _match(r,terms,concepts)] or [r for r in rows if any(framed) and _match(r,*framed)]
     result['index_limit_reached']=result['index_limit_reached'] or len(rows)>256
     rows=rows[:256]
     result['match_method']='approved_glossary_and_normalized_terms'

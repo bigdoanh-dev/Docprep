@@ -44,6 +44,8 @@ def invoke(q,p,pack=None):
     'dựa trên nguồn trong thư viện',
     'dựa trên tài liệu trong thư viện',
     'theo nguồn tài liệu của thư viện',
+    'theo hướng dẫn',
+    'theo hướng dẫn của Bộ Y tế',
 ])
 def test_library_explanation_keeps_source_framing_out_of_entity_name(framing):
     from app.chat.reference_resolver import named
@@ -155,6 +157,19 @@ def test_schema_repair_is_bounded_and_standalone_invalid_is_technical_failure():
         calls.append(args);return '{}' if len(calls)==1 else json.dumps(plan_for(q))
     d=router.route(q,pack_for(q),context_pack.tokenizer(),FakeGateway(reply))
     assert d.plan and len(calls)==2
+
+
+def test_expanded_entity_name_gets_a_specific_repair_and_is_still_never_accepted():
+    q='So sánh tăng huyết áp độ 1 và độ 2 theo hướng dẫn.'
+    expanded=plan_for(q,('Tăng huyết áp độ 1','Tăng huyết áp độ 2'),intent='compare')
+    literal=plan_for(q,('tăng huyết áp độ 1','độ 2'),intent='compare')
+    calls=[]
+    def reply(*args):
+        calls.append(args);return json.dumps(expanded if len(calls)==1 else literal,ensure_ascii=False)
+    gw=FakeGateway(reply);d=router.route(q,pack_for(q),context_pack.tokenizer(),gw)
+    assert [e.name for e in d.plan.resolved_entities]==['tăng huyết áp độ 1','độ 2']
+    assert d.trace['validation_failures']==['route_entity_unsupported'] and 'verbatim' in gw.calls[1]['system']
+    d,g=invoke(q,expanded);assert d.plan is None and len(g.calls)==2
 
 
 def test_unresolved_ambiguous_context_asks_clarification_never_raw_retrieval():
