@@ -1,13 +1,30 @@
 """Compile authorized presentation preferences; raw notes never become instructions."""
+import re
 from dataclasses import replace
 from app.chat.teaching import TeachingPolicy, folded
 
 
 HINTS = {
-    'concise': 'Ưu tiên diễn đạt ngắn gọn, giữ đủ ý và bước hỗ trợ cần cho mức Bloom hiện tại.',
+    'concise': 'Người học muốn câu trả lời ngắn: mỗi ý một câu gọn, chỉ giữ số ý giải thích tối thiểu, bỏ chi tiết câu hỏi không cần. '
+               'Vẫn giữ đủ mọi ý nền, mọi mức phân loại, ngưỡng, nhóm và điều kiện được hỏi; giữ khung Bloom hiện tại.',
     'detailed': 'Ưu tiên diễn giải chi tiết và làm rõ các bước khi phù hợp câu hỏi, giữ khung Bloom hiện tại.',
     'examples': 'Ưu tiên làm rõ bằng ví dụ có sẵn trong nguồn; không tạo ví dụ hoặc số liệu mới.',
 }
+
+
+# Whole, simple statements only (folded text): a negation, a second clause or a question never matches.
+_WISH = r'(?:(?:hay|vui long) )?(?:(?:toi|minh|em) (?:thich|muon) )?(?:cau )?'
+_VERB = r'(?:tra loi|giai thich)(?: cho)?(?: (?:toi|minh|em))?(?: that)? '
+FORMS = {
+    'concise': _WISH + _VERB + r'(?:ngan gon|ngan|gon)(?: (?:thoi|nhe|hon))*',
+    'detailed': _WISH + _VERB + r'chi tiet(?: (?:nhe|hon))*',
+    'examples': r'(?:toi|minh|em) (?:thich|muon)(?: co)? vi du(?: minh hoa)?',
+}
+
+
+def hint(content):
+    text = folded(content)
+    return next((name for name, form in FORMS.items() if re.fullmatch(form, text)), None)
 
 
 def preferences(context):
@@ -15,21 +32,16 @@ def preferences(context):
         return ()
     # Match whole, simple preference statements only. Unknown/compound/negative
     # notes remain data for the Router, not instructions to the answer generator.
-    forms = {
-        'toi thich cau tra loi ngan': 'concise',
-        'toi thich giai thich chi tiet': 'detailed',
-        'toi thich vi du minh hoa': 'examples',
-    }
     selected = []
     dimensions = set()
     for item in context.get('authorized_learner_preferences', []):
         if (item.get('verification') != 'user_preference' or item.get('medical_evidence') is not False
                 or item.get('source') != 'explicit_user_note'):
             continue
-        hint = forms.get(folded(item.get('content', '')).strip(' .!?'))
-        dimension = 'length' if hint in ('concise', 'detailed') else hint
-        if hint and dimension not in dimensions:
-            selected.append(hint)
+        name = hint(item.get('content', ''))
+        dimension = 'length' if name in ('concise', 'detailed') else name
+        if name and dimension not in dimensions:
+            selected.append(name)
             dimensions.add(dimension)
     return tuple(selected)
 
@@ -58,3 +70,6 @@ def apply(prepared, hints, payload):
     if not isinstance(prepared.policy, TeachingPolicy):
         return
     prepared.teaching = {**(prepared.teaching or {}), **prepared.policy.metadata()}
+    # The base answer follows the preference too: it is what the learner reads when no lesson passes its checks.
+    if prepared.policy.memory_hints and prepared.system:
+        prepared.system += '\n\n' + '\n'.join(HINTS[h] for h in prepared.policy.memory_hints)

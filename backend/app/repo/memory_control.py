@@ -124,7 +124,8 @@ def remember(conn,lid,key,content,module=None):
         (lid,module,owner['context_epoch'],mk)).fetchone()
     if old:return _finish(conn,lid,op,False,memory_id=str(old['id']))
     from app.repo.long_term import STYLE
-    kind='learning_preference' if STYLE.search(content) else 'learner_statement'
+    from app.chat.memory_teaching import hint
+    kind='learning_preference' if STYLE.search(content) or hint(content) else 'learner_statement'
     provenance={'type':'explicit_note','method':VERSION,'source':'authenticated_user_request','source_operation_id':str(op['id']),
         'scope':'personalization','verification':'user_preference' if kind=='learning_preference' else 'learner_statement',
         'medical_evidence':False,'version':1,'consent_record_id':str(auth['grants']['personalization']['record_id']),
