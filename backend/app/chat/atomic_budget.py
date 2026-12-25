@@ -30,7 +30,7 @@ def groups(entries):
 
 def pack(evidence,verdict,plan,tok,window,*,context=None,learner_context=None):
     from app.chat import grounded_answer as grounded
-    cfg=coverage.config();system=pipeline._prompt('answer_v1')+RULES
+    cfg=coverage.config();system=pipeline._prompt('answer_v2')+RULES
     use_grounded=grounded.enabled()
     if use_grounded:
         cfg={**cfg,'generator_reserve':grounded.config()['output_tokens'],'scope_output_tokens':grounded.config()['nli_output_tokens']}

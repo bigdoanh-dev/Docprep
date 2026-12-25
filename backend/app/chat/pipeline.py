@@ -168,14 +168,16 @@ def _end(steps: list[Step], kind: str, done: Step | None = None) -> Iterator[Eve
 
 
 def _ask_model(gw: Gateway, task: str, system: str, user: str) -> tuple[dict | None, ModelResult]:
-    """One call, plus one retry with the same prompt when the reply is not a JSON object."""
+    """One call, plus one retry with the same prompt when the reply is not a JSON object or an answer has no claims."""
     version = settings()["prompt_versions"][task]
     messages = [{"role": "user", "content": user}]
     from app.chat import teaching_check
     teaching_verification = task == 'check' and teaching_check.count(user) is not None
     result = gw.complete(task, system, messages, version)
     data = parse_model_json(result.text, unique_keys=teaching_verification)
-    if data is None and not teaching_verification:
+    # The model sometimes quotes its sources and stops there, which would read to the learner as "no material".
+    stopped = task == 'answer' and data is not None and data.get('insufficient') is not True and not data.get('claims')
+    if (data is None or stopped) and not teaching_verification:
         result = gw.complete(task, system, messages, version)
         data = parse_model_json(result.text)
     return data, result
@@ -404,7 +406,7 @@ def prepare_answer(conn, query: str, module_id: str | None = None, detail: bool 
     if detail:
         parts.append(Part("instruction", "Yêu cầu thêm: giải thích chi tiết hơn câu trả lời trước.\n"))
     parts.append(Part("instruction", "\n"))
-    system = _prompt("answer_v1")
+    system = _prompt("answer_v2")
     sent = compose(parts, passages, system=system)
     if not new_teaching:
         policy = personalize.for_turn(conn, learner_id, list(dict.fromkeys(
@@ -444,7 +446,7 @@ def prepare_followup(conn, query, mode, session_id, *, learner_id=None, profile_
     steps=[]
     yield from _begin(steps,trace.read_step(passages))
     yield from _end(steps,'read')
-    system = _prompt('answer_v1')
+    system = _prompt('answer_v2')
     sent = compose([Part('instruction', f"{instructions.get(mode,'')}\n"), Part('question', f"Yêu cầu: {query}\n"),
                     Part('previous_answer', f"Trả lời trước: {last['text']}\n")], passages, system=system)
     policy = metadata = None

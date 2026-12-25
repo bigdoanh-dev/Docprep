@@ -32,7 +32,7 @@ def test_sse_event_order_and_logging(learner_api, conn, fake_gw):
     rows = conn.execute("select * from chat_message where session_id=%s order by id", (sid,)).fetchall()
     assert [r["role"] for r in rows] == ["user", "assistant"] and rows[0]["text"] == Q
     a = rows[1]
-    assert a["state"] == "answered" and a["prompt_version"] == "answer-v1" and a["model_version"] == "fake"
+    assert a["state"] == "answered" and a["prompt_version"] == "answer-v2" and a["model_version"] == "fake"
     assert a["corpus_version"] == "demo-2026-10-09" and "tc-p02" in a["retrieved_passage_ids"]
     assert a["id"] == final["message_id"] and a["format"] == "text"
     assert conn.execute("select learner_pid, title from chat_session where id=%s", (sid,)).fetchone() == {
