@@ -103,9 +103,10 @@ dashboard:
 # Phase 2 Memory Builder. Enable only with a hash-verified tokenizer for the selected model.
 # It prepares the Router ContextPack but does not rewrite questions or generate medical answers.
 memory_context: {enabled: false, model: 'qwen2.5:3b', context_window: 4096, output_reserve: 768,
-                 summary_threshold: 1200, summary_min_turns: 12, summary_batch: 64}
+                 summary_threshold: 1200, summary_min_turns: 12, summary_batch: 64,
+                 session_notice_turns: 12}   # suggest a new conversation from this turn, or as soon as history is trimmed
 
-router: {enabled: false, max_output_tokens: 1024, timeout_s: 90, retries: 1, max_input_tokens: 3072, query_token_budget: 512, max_queries: 6}
+router: {enabled: false, max_output_tokens: 2048, timeout_s: 90, retries: 1, max_input_tokens: 3072, query_token_budget: 512, max_queries: 6}
 
 multi_retrieval: {enabled: false, branch_k: 30, candidate_count: 12, candidate_tokens: 2304, per_slot: 1,
                   query_tokens: 128, batch_tokens: 512, max_queries: 6, statement_ms: 5000,

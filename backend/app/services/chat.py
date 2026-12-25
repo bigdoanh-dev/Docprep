@@ -127,9 +127,10 @@ def list_messages(conn, learner: dict, session_id: int, cursor: str | None, limi
               "searched": m["searched"] or [], "suggestions": suggested.get(m["id"], []), "trace": m["trace"] or [],
               "trace_summary": _summary(m["citations"] or [], m["claims_checked"], m["claims_removed"])} for m in page]
     if with_modes:
-        modes = {r['id']:r['mode'] for r in conn.execute("""select m.id,t.payload->>'mode' as mode
+        extra = {r.pop('id'):r for r in conn.execute("""select m.id,t.payload->>'mode' as mode,
+                   t.result->'final'->>'session_limit' as session_limit
             from chat_message m join ai_turn t on t.id=m.ai_turn_id where m.id=any(%s)""", ([m['id'] for m in page],))}
-        for item in items: item['mode']=modes.get(item['id'])
+        for item in items: item.update(extra.get(item['id'], {}))
     return {"items": items, "next_cursor": _encode(page[-1]["id"]) if len(rows) > limit else None}
 
 

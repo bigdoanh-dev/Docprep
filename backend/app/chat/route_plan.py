@@ -234,7 +234,8 @@ def validate(plan,question,pack,*,allowed_topics=()):
         # tails are not qualifiers. Keep multiple conditions and negations intact.
         for condition in clauses(scoped_question,include_contraindications=True,qualifiers_only=True)[1]:
             fragment=norm(re.sub(r'\s+(?:được mô tả|được trình bày)\s+(?:ra sao|như thế nào)\s*[.?!]*$','',condition,flags=re.I)).strip(' .?!')
-            if fragment not in norm(plan.resolved_question) or not any(fragment in norm(q.text) for q in plan.search_queries):
+            # A query holds 400 characters, so a longer condition can only be kept in resolved_question.
+            if fragment not in norm(plan.resolved_question) or len(fragment)<=400 and not any(fragment in norm(q.text) for q in plan.search_queries):
                 raise ApiError(422,'route_condition_missing','Không được làm mất điều kiện hoặc phủ định trong query.')
         for condition in pointer['conditions']:
             if norm(condition) not in norm(plan.resolved_question) or not any(norm(condition) in norm(q.text) for q in plan.search_queries):

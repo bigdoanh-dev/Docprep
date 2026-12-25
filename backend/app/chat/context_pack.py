@@ -25,6 +25,7 @@ class DialogueCache:
 def config():
     return {'enabled':False,'model':'qwen2.5:3b','context_window':4096,'output_reserve':768,
             'summary_threshold':1200,'summary_min_turns':12,'summary_batch':64,
+            'session_notice_turns':12,
             **settings().get('memory_context',{})}
 
 
@@ -59,12 +60,20 @@ class ContextPack:
     def router_json(self):return json.dumps(self.data,ensure_ascii=False,separators=(',',':'))
 
 
+def answer_core(text):
+    """History keeps only the answer section of a lesson: its explanation repeats it and crowds out older turns and topics."""
+    from app.chat.teaching_render import TITLES
+    parts=text.split('\n\n');heads={*TITLES.values(),'Hiểu đơn giản','Ý chính','Giải thích từng ý'}
+    found=[i for i,part in enumerate(parts) if part in heads]
+    return '\n\n'.join(parts[:found[1]]) if len(found)>1 and found[0]==0 else text
+
+
 def _view(row, auth, tok):
     from app.chat.conversation_request import clauses
     allow=authorized_answer(row,auth)
     checked=row['state']=='answered' and bool(row.get('claims_checked')) and bool(row.get('citations'))
     return {'turn':str(row['seq']), 'question':clean(row['question']), 'conditions':clauses(clean(row['question']))[1],
-            'assistant':clean(row.get('answer') or '') if allow else None,
+            'assistant':clean(answer_core(row.get('answer') or '')) if allow else None,
             'provenance':{'user':'learner_statement','assistant':'historically_corpus_supported' if checked else 'unverified_ai_claim',
                           'medical_evidence':False,'personalized_answer_omitted':not allow},'truncated':False}
 
@@ -262,6 +271,9 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
     visible_aliases={v['turn'] for layer in ('recent_messages','relevant_historical_turns') for v in data[layer]}
     visible_aliases.update(v['turn'] for v in (data.get('conversation_summary') or {}).get('entries',[]))
     reference_map={alias:ident for ident,alias in aliases.items() if alias in visible_aliases}
+    own={aliases[str(r['id'])] for r in rows}
+    diagnostics.update(session_turns=len(rows),history_trimmed=bool(own-visible_aliases) or any(
+        v['truncated'] for layer in ('recent_messages','relevant_historical_turns') for v in data[layer] if v['turn'] in own))
     data['topic_registry']=[]
     for position,t in enumerate(registry.values(),1):
         sources=[aliases[i] for i in dict.fromkeys([t.first_turn_id,*t.turn_ids]) if i in aliases and aliases[i] in reference_map]
@@ -270,6 +282,12 @@ def _build(conn, learner_id, session_id, question, *, tok, before_seq, cache, co
         data['topic_registry'].append(item)
         if count()>limit:data['topic_registry'].pop()
     return ContextPack(data,tuple(reference_map.values()),count(),limit,tok.version,diagnostics,reference_map,tuple(selected_notes))
+
+
+def session_limit(pack):
+    """Why the learner should move to a new conversation, or None. The turn being answered counts too."""
+    if pack.diagnostics['history_trimmed']:return 'history_trimmed'
+    return 'many_turns' if pack.diagnostics['session_turns']+1>=config()['session_notice_turns'] else None
 
 
 def record_completed(conn, learner_id, session_id, turn_id, tok, observation=None, authorization_snapshot=None):

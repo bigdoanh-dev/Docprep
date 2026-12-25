@@ -10,6 +10,7 @@ from app.schemas.common import Citation
 
 ChatState = Literal["answered", "insufficient_evidence", "declined", "needs_clarification"]
 TutorMode = Literal['auto','giai_thich','so_sanh','vi_du','tom_tat','kiem_tra','cham','ngan_gon','don_gian']
+SessionLimit = Literal['history_trimmed','many_turns']
 # "table" and "calc" are reserved: R1.0 only ever sends "text".
 AnswerFormat = Literal["text", "table", "calc"]
 
@@ -155,7 +156,7 @@ class FinalEvent(Schema):
     @classmethod
     def __get_pydantic_json_schema__(cls, core_schema, handler):
         schema=handler.resolve_ref_schema(super().__get_pydantic_json_schema__(core_schema,handler))
-        schema['required']=[k for k in schema.get('required',[]) if k not in ('evidence_status','evidence_coverage','answer_verification')]
+        schema['required']=[k for k in schema.get('required',[]) if k not in ('evidence_status','evidence_coverage','answer_verification','session_limit')]
         return schema
 
     state: ChatState | None
@@ -165,6 +166,7 @@ class FinalEvent(Schema):
     turn_status: Literal['completed', 'failed', 'cancelled', 'interrupted'] | None = None
     error: dict | None = None
     trace_id: str | None = None
+    session_limit: SessionLimit | None = Field(default=None, description='Why the learner should continue in a new conversation: earlier turns no longer fit the context, or there are many turns.')
     answer_verification: dict | None = Field(default=None, description='Checked-answer summary; draft medical text is never streamed.')
     evidence_status: Literal['full','partial','insufficient','conflicting'] | None = None
     evidence_coverage: list[EvidenceAspectCoverage] = Field(default_factory=list, description='Per-aspect published evidence verdict; conversation memory is not corpus evidence.')
@@ -185,6 +187,7 @@ class FinalEvent(Schema):
 class ChatMessage(Schema):
     id: int
     mode: TutorMode | None = None
+    session_limit: SessionLimit | None = None
     role: Literal["user", "assistant"]
     text: str
     created_at: datetime

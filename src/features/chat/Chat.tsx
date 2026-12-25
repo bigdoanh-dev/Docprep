@@ -71,6 +71,12 @@ export function Chat({
     setQuery("");
   };
 
+  const newChat = () => {
+    selectSession(null);
+    setAsk(undefined);
+    setNewChatVersion((v) => v + 1);
+  };
+
   useEffect(() => {
     if (id !== null && Number.isFinite(id) && id > 0) {
       const search = `?s=${id}`;
@@ -185,11 +191,7 @@ export function Chat({
             className="tutor-icon-button"
             aria-label="Cuộc trò chuyện mới"
             title="Cuộc trò chuyện mới"
-            onClick={() => {
-              selectSession(null);
-              setAsk(undefined);
-              setNewChatVersion((v) => v + 1);
-            }}
+            onClick={newChat}
           >
             <SquarePen size={19} />
           </button>
@@ -289,6 +291,7 @@ export function Chat({
             autoSend={id === null ? ask : undefined}
             resume={id === null && !ask ? sessions[0] : undefined}
             onResume={(sid) => selectSession(sid)}
+            onNewSession={newChat}
             onSession={(sid) => {
               selectSession(sid, true);
               setTick((v) => v + 1);

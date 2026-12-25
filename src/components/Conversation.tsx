@@ -19,6 +19,7 @@ import {
   applyEvent,
   failTurn,
   fromStored,
+  sessionLimit,
   startTurn,
   type TurnView,
 } from "../lib/chatTurn";
@@ -46,6 +47,7 @@ export function Conversation({
   autoSend,
   resume,
   onResume,
+  onNewSession,
   intro,
   quiz,
 }: {
@@ -57,6 +59,7 @@ export function Conversation({
   autoSend?: string; // a new conversation that starts with this question at once
   resume?: { id: number; title: string; updated_at: string }; // offered on the welcome screen
   onResume?: (id: number) => void;
+  onNewSession?: () => void; // offered when this conversation has grown too long
   intro?: ReactNode;
   quiz?: QuizContext;
 }) {
@@ -187,6 +190,7 @@ export function Conversation({
     lastTurn?.role === "assistant" &&
     lastTurn.view.phase === "done" &&
     lastTurn.view.mode === "kiem_tra";
+  const limit = onNewSession && sessionLimit(turns.flatMap((t) => (t.role === "assistant" ? [t.view] : [])));
   const lastQuestion = [...turns]
     .reverse()
     .find((t) => t.role === "user" && t.text !== FOLLOW_UP) as
@@ -514,6 +518,14 @@ export function Conversation({
         <strong>Thao tác bộ nhớ: </strong>{memoryNotice.message}
         {memoryNotice.items.length>0 && <ul>{memoryNotice.items.map((item,i)=><li key={i}>{item}</li>)}</ul>}
         <a href="/profile">Mở Profile để xem hoặc chọn mục cần quên</a>
+      </div>}
+      {limit && <div className="notice stack" role="status">
+        <p><strong>Cuộc trò chuyện đã dài. </strong>
+        {limit === "history_trimmed"
+          ? "AI không còn đọc được đầy đủ các lượt trước nên có thể trả lời thiếu ngữ cảnh. "
+          : "AI có thể khó theo sát các nội dung đã trao đổi. "}
+        Bạn nên chuyển sang cuộc trò chuyện mới; cuộc này vẫn được lưu trong lịch sử.</p>
+        <div><button type="button" className="btn" onClick={onNewSession}>Mở cuộc trò chuyện mới</button></div>
       </div>}
       <form className="footer tutor-composer" onSubmit={onSubmit}>
         <div className="tutor-composer-box">

@@ -430,10 +430,11 @@ class ChatWorker:
                 return router.Decision(None,'declined','Nếu đây là tình huống đang xảy ra, hãy liên hệ ngay cơ sở cấp cứu hoặc nhân viên y tế gần nhất. Mình không tư vấn cho ca bệnh cụ thể.',{'gate':safety(question),'calls':0,'prompt_version':router.VERSION})
             if model is None:raise TurnStopped('context_tokenizer_model_unknown')
             pack=context_pack.build(conn,turn['learner_id'],turn['session_id'],question,
-                tok=context_pack.tokenizer(model),before_seq=turn['seq'],system_prompt=router.system(),
+                tok=context_pack.tokenizer(model),before_seq=turn['seq'],system_prompt=router.system_for(question,context_pack.tokenizer(model)),
                 output_reserve=router.config()['max_output_tokens'],
                 context_window=min(getattr(getattr(gateway,'cfg',None),'context',None) or context_pack.config()['context_window'],router.config()['max_input_tokens']+router.config()['max_output_tokens']),
                 cache=context_pack.DialogueCache(self.coord.r,self.coord.p),authorization_snapshot=turn['context']['consent'])
+        turn['_session_limit']=context_pack.session_limit(pack)
         turn['_memory_source_ids']=list(pack.source_turn_ids)
         turn['_memory_note_ids']=list(pack.memory_note_ids)
         from app.chat.memory_teaching import preferences
@@ -442,7 +443,12 @@ class ChatWorker:
         bounded={**turn,'deadline_at':min(turn['deadline_at'],utcnow()+timedelta(seconds=router.config()['timeout_s']))}
         from app.chat import coverage
         if coverage.enabled():turn['_generation_context']=pack.data
-        decision=router.route(question,pack,context_pack.tokenizer(model),TurnGateway(self,bounded))
+        try:decision=router.route(question,pack,context_pack.tokenizer(model),TurnGateway(self,bounded))
+        except TurnStopped as exc:
+            # A plan cut off by the output cap fails the same way every time: ask for a shorter question.
+            if str(exc)=='ai_output_truncated' or str(exc.__cause__)=='hosted_output_truncated':
+                raise ApiError(422,'context_budget_exceeded','Kế hoạch xử lý vượt giới hạn đầu ra.') from exc
+            raise
         refs=decision.plan.referenced_turn_ids if decision.plan else [pack.reference_map[a] for a in (pack.data.get('cross_session_reference') or {}).get('sources',[]) if a in pack.reference_map]
         pending=(decision.trace.get('reference_facts') or {}).get('pending') or {}
         origin=pending.get('origin_turn_id')
@@ -948,6 +954,7 @@ class ChatWorker:
                     final['evidence_status']=turn['_evidence_coverage']['status']
                     final['evidence_coverage']=[{k:v for k,v in r.items() if k in ('aspect_id','status','evidence_ids','reason','independent')} for r in turn['_evidence_coverage']['aspects']]
                 final['trace_id'] = context.trace_id
+                if turn.get('_session_limit'):final['session_limit']=turn['_session_limit']
                 if turn.get('_answer_verification'):
                     v=turn['_answer_verification']
                     final['answer_verification']={'checked':v.get('checked',False),'repair_rounds':v.get('repair_rounds',0),'model_calls':len(v.get('calls',[])),'reason':v.get('reason')}
@@ -1005,7 +1012,13 @@ class ChatWorker:
                 log.warning('terminal_cache_unavailable',extra={'turn_id':str(turn['id'])})
         except Exception as exc:
             code = exc.code if isinstance(exc, ApiError) else str(exc) if isinstance(exc, TurnStopped) else "ai_failed"
+            # With no history in the prompt, only the question itself can be too long; a new conversation would not help.
+            if code=='router_input_budget_exceeded' and not turn.get('_memory_source_ids'):code='context_budget_exceeded'
+            session_full='Cuộc trò chuyện này đã quá dài nên mình không đọc đủ ngữ cảnh để trả lời. Hãy mở cuộc trò chuyện mới và nhắc lại ngắn gọn điều bạn cần hỏi.'
             message={
+                'context_budget_exceeded':'Câu hỏi quá dài nên mình chưa xử lý được. Hãy rút gọn hoặc tách thành nhiều câu ngắn rồi gửi lại.',
+                'router_input_budget_exceeded':session_full,
+                'context_reference_budget_exceeded':session_full,
                 'memory_changed':'Bộ nhớ đã thay đổi. Lượt cũ đã dừng; hãy gửi yêu cầu mới.',
                 'route_invalid':'Chưa lập được kế hoạch xử lý hợp lệ. Bạn vui lòng nêu rõ đối tượng và nội dung muốn hỏi.',
                 'semantic_task_conflict':'Kế hoạch xử lý mâu thuẫn với tác vụ đã xác định. Chưa thực hiện truy xuất hoặc thay đổi chủ đề.',

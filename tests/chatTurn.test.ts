@@ -7,6 +7,7 @@ import {
   chipLabel,
   failTurn,
   fromStored,
+  sessionLimit,
   startTurn,
   type StoredMessage,
   type TurnView,
@@ -216,4 +217,23 @@ test('history acknowledgement does not offer knowledge teaching actions', () => 
  const checked={...history,citations:[CITE],summary:{sources:1,claims_checked:1,claims_removed:0}};
  assert.equal(hasKnowledgeEvidence(checked),true);
  assert.equal(hasKnowledgeEvidence({...checked,summary:{sources:1,claims_checked:0,claims_removed:1}}),false);
+});
+
+test("a new conversation is suggested by the latest finished answer, live or stored", () => {
+  const final = (session_limit?: string) =>
+    applyEvent(startTurn(), "final", { state: "answered", message_id: 1, session_limit });
+  assert.equal(sessionLimit([]), null);
+  assert.equal(sessionLimit([final()]), null);
+  assert.equal(sessionLimit([final(), final("many_turns")]), "many_turns");
+  assert.equal(sessionLimit([final("history_trimmed"), startTurn()]), "history_trimmed"); // no blinking while one arrives
+  assert.equal(sessionLimit([final("history_trimmed"), final()]), null); // the learner made the AI forget the history
+  assert.equal(sessionLimit([final("many_turns"), failTurn(startTurn(), "Mất kết nối")]), "many_turns");
+});
+
+test("only a full conversation asks for a new one; a question that is too long does not", () => {
+  const failed = (code: string) => failTurn(startTurn(), "x", code);
+  assert.equal(sessionLimit([failed("router_input_budget_exceeded")]), "history_trimmed");
+  assert.equal(sessionLimit([failed("context_budget_exceeded")]), null);
+  assert.equal(canRetryTurn(failed("router_input_budget_exceeded")), false);
+  assert.equal(canRetryTurn(failed("context_budget_exceeded")), false);
 });

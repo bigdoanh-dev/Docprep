@@ -18,6 +18,15 @@ def system():
         return SYSTEM
     return (PROMPT.with_name('router_v3.txt') if os.environ.get('PHASE_ROUTER_PROMPT_VERSION')=='router-v3' else PROMPT).read_text()
 
+# The plan repeats the question twice; past a quarter of the output cap the copy alone cuts the plan off.
+LONG_QUESTION='''
+LONG QUESTION: do not copy current_question. original_question is exactly "=" and the backend fills in the text. resolved_question is "=" when the question stands alone, otherwise ONLY the short part that needs history, rewritten with grounded names. Keep descriptions and queries short.'''
+
+def is_long(question,tok):
+    return os.environ.get('PHASE_ROUTER_ARCHITECTURE') not in ('compact','deterministic') and tok.count(question)>config()['max_output_tokens']//4
+
+def system_for(question,tok):return system()+(LONG_QUESTION if is_long(question,tok) else '')
+
 def prompt_version():return 'router-v3' if os.environ.get('PHASE_ROUTER_PROMPT_VERSION')=='router-v3' else VERSION
 
 def json_schema(context=None):
@@ -111,7 +120,7 @@ def route(question,pack,tok,gateway):
     if pointer['requested'] and not pointer['certain']:
         return Decision(None,'needs_clarification','Bạn muốn hỏi về bệnh, mũi tiêm hoặc chỉ số nào? Hãy nêu rõ đối tượng và chi tiết cần giữ.',
             {'calls':0,'prompt_version':prompt_version(),'resolver':pointer,'gate':'unresolved_demonstrative_reference'})
-    prompt=system();user=pack.router_json()
+    prompt=system_for(question,tok);user=pack.router_json()
     resolver_hint=None
     if pointer['requested']:
         resolver_hint=pointer
@@ -143,6 +152,9 @@ def route(question,pack,tok,gateway):
             plan=RoutePlan.model_validate_json(result.text)
         except ValidationError:
             invalid+=1;validation_failures.append('route_schema_invalid');feedback='\nREPAIR: Schema invalid. Return EVERY key with correct types, no extra keys.';continue
+        if is_long(question,tok):
+            rest=plan.resolved_question.strip()
+            plan=plan.model_copy(update={'original_question':question,'resolved_question':question if rest in ('=',question) else question+'\n'+rest})
         for field in ('search_queries','rescue_queries'):
             unique={}
             for query in getattr(plan,field):

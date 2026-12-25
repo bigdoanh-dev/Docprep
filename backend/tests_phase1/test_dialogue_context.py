@@ -401,3 +401,41 @@ def test_preference_api_explicit_provenance_live_consent_and_idempotent_source(m
         consent.withdraw(conn,lid,'personalization',utcnow())
     assert c.post(url,json=body).status_code==403 and not pack(memory,'Sở thích học?').data['authorized_learner_preferences']
     assert len(paused[0][2].calls)==before
+
+
+def test_long_session_is_reported_when_turns_pile_up_or_history_stops_fitting(memory,monkeypatch):
+    def limit(**options):return context_pack.session_limit(pack(memory,'Nó là gì?',**options))
+    assert limit() is None
+    for _ in range(3):complete(memory,'Dengue là gì?')
+    assert limit() is None
+    base=context_pack.config()
+    monkeypatch.setattr(context_pack,'config',lambda:{**base,'session_notice_turns':4})
+    assert limit()=='many_turns'                                      # three past turns and this one
+    complete(memory,'Dengue là gì? '+'Câu hỏi chi tiết. '*60)
+    assert limit()=='many_turns'
+    assert limit(context_window=1024,output_reserve=256)=='history_trimmed'  # past turns no longer fit
+
+
+@pytest.mark.parametrize('code,history,stored,phrase',[
+    ('context_budget_exceeded',[],'context_budget_exceeded','rút gọn'),
+    ('router_input_budget_exceeded',[],'context_budget_exceeded','rút gọn'),       # the question alone is too long
+    ('router_input_budget_exceeded',['t'],'router_input_budget_exceeded','cuộc trò chuyện mới'),
+    ('context_reference_budget_exceeded',['t'],'context_reference_budget_exceeded','cuộc trò chuyện mới')])
+def test_over_limit_says_what_the_learner_can_do(memory,monkeypatch,code,history,stored,phrase):
+    paused=memory[0];t=submit(paused,key=str(uuid4()),text='Dengue là gì?');worker,current=claim(paused)
+    def too_long(turn):
+        turn['_memory_source_ids']=history;raise ApiError(422,code,'x')
+    monkeypatch.setattr(worker,'plan_route',too_long);worker.run(current)
+    error=row(paused,t['id'])['error']
+    assert error['code']==stored and phrase in error['message_vi'] and 'thử lại' not in error['message_vi']
+
+
+def test_session_limit_reaches_the_live_answer_and_the_history(memory,monkeypatch):
+    from app.chat import router
+    paused=memory[0];monkeypatch.setattr(context_pack,'session_limit',lambda pack:'many_turns')
+    monkeypatch.setenv('PHASE_ROUTER_ENABLED','1')
+    monkeypatch.setattr(router,'route',lambda *a,**k:router.Decision(None,'answered','Chào bạn!',{'calls':0}))
+    saved=complete(memory,'Xin chào')
+    assert saved['result']['final']['session_limit']=='many_turns'
+    items=paused[0][1][0].get(f'/v1/chat/sessions/{paused[2]}/messages').json()['items']
+    assert [i['session_limit'] for i in items]==[None,'many_turns']

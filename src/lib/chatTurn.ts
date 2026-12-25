@@ -37,6 +37,8 @@ export type ChatSuggestion = {
 export type SearchedSource = { document: string; range: string };
 export type NearestChapter = { passage_id: string; label_vi: string };
 export type ClarifyOption = { term: string; label_vi: string; query: string; topic_id?: string | null };
+// Why the learner should continue in a new conversation, decided by the server.
+export type SessionLimit = "history_trimmed" | "many_turns";
 // A message of `GET /chat/sessions/{id}/messages`.
 export type StoredMessage = {
   id: number;
@@ -59,6 +61,7 @@ export type StoredMessage = {
   // tutor suggests asking next.
   mode?: string | null;
   follow_ups?: string[];
+  session_limit?: SessionLimit | null;
 };
 
 export type TurnView = {
@@ -81,6 +84,7 @@ export type TurnView = {
   errorCode?: string;
   mode: string | null;
   followUps: string[];
+  sessionLimit: SessionLimit | null;
 };
 
 export function startTurn(): TurnView {
@@ -103,6 +107,7 @@ export function startTurn(): TurnView {
     error: null,
     mode: null,
     followUps: [],
+    sessionLimit: null,
   };
 }
 
@@ -158,6 +163,7 @@ export function applyEvent(view: TurnView, event: string, data: any): TurnView {
       suggestions: data.suggestions ?? [],
       mode: data.mode ?? null,
       followUps: data.follow_ups ?? [],
+      sessionLimit: data.session_limit ?? null,
     };
   }
   return view;
@@ -175,8 +181,21 @@ export function failTurn(view: TurnView, message: string, code?: string): TurnVi
   };
 }
 
+// The conversation no longer fits the context: only a new conversation helps.
+const SESSION_FULL = ['router_input_budget_exceeded', 'context_reference_budget_exceeded'];
+
+// Sending the same thing again would fail the same way.
 export function canRetryTurn(view: TurnView): boolean {
-  return view.errorCode !== 'mandatory_nli_model_not_qualified';
+  return !['mandatory_nli_model_not_qualified', 'context_budget_exceeded', ...SESSION_FULL].includes(view.errorCode ?? '');
+}
+
+/** Whether to suggest a new conversation, judged by the latest finished answer so the notice does not blink while one arrives. */
+export function sessionLimit(views: TurnView[]): SessionLimit | null {
+  for (const view of [...views].reverse()) {
+    if (view.phase === 'failed' && SESSION_FULL.includes(view.errorCode ?? '')) return 'history_trimmed';
+    if (view.phase === 'done') return view.sessionLimit;
+  }
+  return null;
 }
 
 /** An answer of the history, shown as it was when it was given. */
@@ -199,6 +218,7 @@ export function fromStored(message: StoredMessage): TurnView {
     understood: message.understood ?? null,
     mode: message.mode ?? null,
     followUps: message.follow_ups ?? [],
+    sessionLimit: message.session_limit ?? null,
   };
 }
 
