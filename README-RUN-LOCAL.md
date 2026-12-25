@@ -1,5 +1,17 @@
 # Chạy AI Tutor / DocPrep trên Windows
 
+## Bật chatbot AI trên nhánh `feat/personalization-consent` (25/12/2026)
+
+Cần Docker Desktop và Ollama trên máy, đã chạy `ollama pull bge-m3`. Chạy tại thư mục gốc repo:
+
+1. `powershell -ExecutionPolicy Bypass -File scripts/setup-phase1.ps1` (tạo `.env.phase1` và `backend/.env` nếu chưa có; AI đang tắt).
+2. Trong `.env.phase1`: `PHASE_MODEL_PROVIDER=anthropic`, `PHASE_CONTEXT_ENABLED=1`, `PHASE_ROUTER_ENABLED=1`, `PHASE_ALLOW_UNVERIFIED_CORPUS=1`.
+3. Trong `backend/.env`: `ANTHROPIC_API_KEY=<khóa của bạn>`. Nếu file này có từ trước, script **không ghi đè**: tự sửa `YHDP_ANTHROPIC_MODEL=claude-haiku-5-5`, `YHDP_ANTHROPIC_EFFORT=low`, `YHDP_OLLAMA_URL=http://host.docker.internal:11434`.
+4. Chạy lại lệnh ở bước 1 để tải tokenizer và tạo lại container (`docker compose restart` không nạp cấu hình mới).
+5. Nạp bộ tài liệu đã dùng khi kiểm thử (1.415 đoạn, có sẵn trong Git): [docs/phase1/nap-du-lieu-rechunk-v3.md](docs/phase1/nap-du-lieu-rechunk-v3.md). Ở bước 4 của file đó, giữ `PHASE_MODEL_PROVIDER=anthropic` thay vì `ollama`.
+
+Kịch bản kiểm thử và kết quả: [docs/uat/kich-ban-test-4-van-de.md](docs/uat/kich-ban-test-4-van-de.md). Các mục bên dưới được viết cho nhánh cũ hơn.
+
 Hướng dẫn cho nhánh `feat/alpha-v1-backend`, sử dụng backend Phase 1: hai Business API, hai Chat Orchestrator, PostgreSQL, Redis và Caddy. AI đang tắt (`PHASE_MODEL_PROVIDER=disabled`); các chức năng nghiệp vụ và lịch sử vẫn sử dụng API/database thật. Nút dùng dữ liệu trải nghiệm là chế độ demo riêng trong trình duyệt.
 
 ## 1. Chuẩn bị
